@@ -1,4 +1,6 @@
 import { PublicTournament } from './features/tournaments/PublicTournament'
+import { TaxonomyAdmin } from './features/games/Taxonomy'
+import { Metagame } from './features/games/Metagame'
 import { useCallback, useEffect, useState } from 'react'
 import { fetchHealth, pendingHealth, type HealthCheck } from './features/system/health'
 import { GamesCatalog } from './features/games/GamesCatalog'
@@ -68,7 +70,7 @@ function Workspace() {
           <span className="brand-name">Tournament Manager</span>
           <span className="brand-subtitle">Developer workspace</span>
         </div>
-        <span className="milestone">SLICE 14</span>
+        <span className="milestone">SLICE 15</span>
       </header>
 
       <main className="main-content">
@@ -109,12 +111,14 @@ function Workspace() {
         {profile && <DeckLibrary key={`decks-${profile.id}`} onSessionExpired={expireSession} />}
         {profile && <Registrations key={`registrations-${profile.id}`} onSessionExpired={expireSession} />}
         <GamesCatalog canCreate={profile?.canManageCatalog ?? false} />
+        {profile?.canManageCatalog && <TaxonomyAdmin key={`taxonomy-${profile.id}`} onAccessLost={expireSession} />}
+        <Metagame />
 
         <div className="next-step">
           <span className="next-tag">LO QUE SIGUE</span>
           <div>
-            <h2>Slice 15 · Taxonomía y metajuego</h2>
-            <p>Clasificar estrategias y consultar representación y rendimiento histórico.</p>
+            <h2>Herramientas de desarrollo</h2>
+            <p>Swagger UI queda como siguiente mejora acordada.</p>
           </div>
           <span className="next-arrow" aria-hidden="true">→</span>
         </div>

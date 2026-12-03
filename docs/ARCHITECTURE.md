@@ -1,6 +1,6 @@
 # Arquitectura — Tournament Manager
 
-Estado: Slice 14 (publicación con consentimiento individual). La separación estricta de proyectos se mantiene desde el bootstrap.
+Estado: Slice 15 (taxonomía y metajuego con privacidad). La separación estricta de proyectos se mantiene desde el bootstrap.
 
 ## Decisiones
 
@@ -160,3 +160,11 @@ Regenerar conserva SwissRound por número/revisión; las asignaciones anuladas t
 PublicationVersion serializa publicación/retiro frente a reapertura, que limpia PublishedAt en el mismo commit. VisibilityVersion protege cambios de consentimiento y reemplazos de snapshot; PublicSnapshotNumber identifica exactamente la presentación autorizada. Migración con defaults privados.
 
 IPublishedTournaments es el puerto para lectura pública consistente. Infrastructure usa RepeatableRead para unir estado de publicación, participantes, consentimientos y resultados sin mezclar momentos distintos; solo consulta texto de snapshots autorizados. Application calcula clasificación con Domain y proyecta DTO público específico. API anónima separada de controles administrativos autenticados/CSRF; no-store. React separa ruta pública por hash de la pantalla privada y presenta texto escapado. No se despliega la API a Internet.
+
+## Slice 15
+
+GameFormat y GameArchetype son entradas de catálogo inmutables por juego, con ámbito opcional de formato. CatalogAdmin crea mediante GameTaxonomyHandler; EF protege nombres duplicados por ámbito, incluyendo NULLS NOT DISTINCT para arquetipos sin formato. No hay edición ni borrado de catálogo en este slice.
+
+DeckClassification valida pertenencia a juego/formato. DeckRevision y TournamentDeckSnapshot copian IDs y nombres, sin reconstruirlos desde referencias vivas. IMetagameSource obtiene datos consistentes en RepeatableRead y proyecta únicamente metadatos autorizados, sin texto de cartas. Domain calcula resultados vigentes y puntos históricos; Application entrega DTO público separado por torneo/formato con cobertura. React presenta tablas y barras de popularidad sin copiar cálculos de dominio.
+
+La migración AddGameTaxonomy conserva históricos sin clasificar. El consentimiento existente sigue ligado al snapshot exacto; reemplazarlo lo invalida. Ver [Slice 15](slices/15-METAJUEGO.md).

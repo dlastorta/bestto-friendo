@@ -125,3 +125,11 @@ button span { margin-right: 6px; font-size: 17px; }
 .game-card .selection-rule { margin-top: 20px; padding-top: 14px; border-top: 1px solid #30445f; color: #a6b9d0; }
 .selection-rule strong { color: #dbeafd; }
 @media (max-width: 800px) { .catalog-layout { grid-template-columns: 1fr; } .games-section { margin-top: 58px; } }
+
+.metagame { margin-block: 32px; }
+.metagame article { margin-block: 24px; padding: 20px; border: 1px solid #30425d; border-radius: 8px; }
+.metagame-table { overflow-x: auto; }
+.metagame table { width: 100%; border-collapse: collapse; }
+.metagame th, .metagame td { padding: 12px; text-align: left; border-bottom: 1px solid #30425d; }
+.metagame caption { text-align: left; padding-block: 12px; }
+.metagame meter { display: block; width: 100px; height: 16px; }

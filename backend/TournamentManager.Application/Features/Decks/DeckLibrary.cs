@@ -5,10 +5,10 @@ using TournamentManager.Domain.Decks;
 namespace TournamentManager.Application.Features.Decks;
 
 public sealed record DeckSummary(Guid Id, Guid GameId, string Name, int Revision, int Version, bool IsArchived);
-public sealed record DeckRevisionDto(int Number, string Name, string ListText, IReadOnlyList<Guid> FactionIds);
+public sealed record DeckRevisionDto(int Number, string Name, string ListText, IReadOnlyList<Guid> FactionIds, Guid? FormatId = null, string? FormatName = null, Guid? ArchetypeId = null, string? ArchetypeName = null);
 public sealed record DeckDto(Guid Id, Guid GameId, bool IsArchived, int Version, DeckRevisionDto Current);
-public sealed record CreateDeck(Guid GameId, string? Name, string? ListText, Guid[]? FactionIds);
-public sealed record EditDeck(string? Name, string? ListText, Guid[]? FactionIds, int ExpectedVersion);
+public sealed record CreateDeck(Guid GameId, string? Name, string? ListText, Guid[]? FactionIds, Guid? FormatId = null, Guid? ArchetypeId = null);
+public sealed record EditDeck(string? Name, string? ListText, Guid[]? FactionIds, int ExpectedVersion, Guid? FormatId = null, Guid? ArchetypeId = null);
 public sealed record ArchiveDeck(int ExpectedVersion);
 
 public interface IDeckLibrary
@@ -19,7 +19,7 @@ public interface IDeckLibrary
     Task SaveAsync(Deck deck, CancellationToken ct);
 }
 
-public sealed class DeckLibraryHandler(ICurrentAccount current, IPlayerProfiles profiles, IGameCatalog games, IDeckLibrary library)
+public sealed class DeckLibraryHandler(ICurrentAccount current, IPlayerProfiles profiles, IGameCatalog games, IDeckLibrary library, IGameTaxonomy taxonomy)
 {
     private async Task<Guid> OwnerAsync(CancellationToken ct)
     {
@@ -48,7 +48,8 @@ public sealed class DeckLibraryHandler(ICurrentAccount current, IPlayerProfiles 
         var ownerId = await OwnerAsync(ct);
         var game = await games.FindAsync(command.GameId, ct)
             ?? throw new DeckRuleViolationException("El juego no existe.");
-        var deck = Deck.Create(ownerId, game, command.Name, command.ListText, command.FactionIds);
+        var classification = await ClassificationResolver.ResolveAsync(taxonomy, game.Id, command.FormatId, command.ArchetypeId, ct);
+        var deck = Deck.Create(ownerId, game, command.Name, command.ListText, command.FactionIds, classification);
         await library.AddAsync(deck, ct);
         return ToDto(deck);
     }
@@ -59,7 +60,8 @@ public sealed class DeckLibraryHandler(ICurrentAccount current, IPlayerProfiles 
         if (deck is null) return null;
         var game = await games.FindAsync(deck.GameId, ct)
             ?? throw new DeckRuleViolationException("El juego no existe.");
-        deck.Edit(game, command.Name, command.ListText, command.FactionIds, command.ExpectedVersion);
+        var classification = await ClassificationResolver.ResolveAsync(taxonomy, game.Id, command.FormatId, command.ArchetypeId, ct);
+        deck.Edit(game, command.Name, command.ListText, command.FactionIds, command.ExpectedVersion, classification);
         await library.SaveAsync(deck, ct);
         return ToDto(deck);
     }
@@ -74,6 +76,6 @@ public sealed class DeckLibraryHandler(ICurrentAccount current, IPlayerProfiles 
     }
 
     private static DeckRevisionDto ToDto(DeckRevision revision) =>
-        new(revision.Number, revision.Name, revision.ListText, revision.FactionIds.ToArray());
+        new(revision.Number, revision.Name, revision.ListText, revision.FactionIds.ToArray(), revision.FormatId, revision.FormatName, revision.ArchetypeId, revision.ArchetypeName);
     private static DeckDto ToDto(Deck deck) => new(deck.Id, deck.GameId, deck.IsArchived, deck.Version, ToDto(deck.CurrentRevision));
 }

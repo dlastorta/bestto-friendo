@@ -16,20 +16,20 @@ public sealed class Deck
     public IReadOnlyCollection<DeckRevision> Revisions => _revisions.AsReadOnly();
     public DeckRevision CurrentRevision => _revisions.Single(item => item.Number == CurrentRevisionNumber);
 
-    public static Deck Create(Guid ownerPlayerId, Game game, string? name, string? listText, IEnumerable<Guid>? factionIds)
+    public static Deck Create(Guid ownerPlayerId, Game game, string? name, string? listText, IEnumerable<Guid>? factionIds, DeckClassification? classification = null)
     {
         if (ownerPlayerId == Guid.Empty) throw new DeckRuleViolationException("El mazo requiere un propietario.");
         var deck = new Deck { Id = Guid.NewGuid(), OwnerPlayerId = ownerPlayerId, GameId = game.Id };
-        deck.AddRevision(game, name, listText, factionIds);
+        deck.AddRevision(game, name, listText, factionIds, classification);
         return deck;
     }
 
-    public void Edit(Game game, string? name, string? listText, IEnumerable<Guid>? factionIds, int expectedVersion)
+    public void Edit(Game game, string? name, string? listText, IEnumerable<Guid>? factionIds, int expectedVersion, DeckClassification? classification = null)
     {
         EnsureVersion(expectedVersion);
         if (IsArchived) throw new DeckConflictException("El mazo está archivado y no se puede editar.");
         if (game.Id != GameId) throw new DeckRuleViolationException("No se puede cambiar el juego de un mazo existente.");
-        AddRevision(game, name, listText, factionIds);
+        AddRevision(game, name, listText, factionIds, classification);
     }
 
     public void Archive(int expectedVersion)
@@ -46,15 +46,17 @@ public sealed class Deck
             throw new DeckConflictException("El mazo cambió. Recargá su versión antes de guardar.");
     }
 
-    private void AddRevision(Game game, string? name, string? listText, IEnumerable<Guid>? factionIds)
+    private void AddRevision(Game game, string? name, string? listText, IEnumerable<Guid>? factionIds, DeckClassification? classification)
     {
+        if (classification is not null && classification.GameId != game.Id)
+            throw new DeckRuleViolationException("La clasificación pertenece a otro juego.");
         var normalizedName = (name ?? string.Empty).Trim();
         if (normalizedName.Length is < 2 or > 120)
             throw new DeckRuleViolationException("El nombre del mazo debe tener entre 2 y 120 caracteres.");
         var factions = factionIds?.ToArray();
         game.EnsureValidFactionSelection(factions);
         // La lista se conserva literalmente: no se parsea, normaliza ni valida por cartas.
-        _revisions.Add(new DeckRevision(Id, CurrentRevisionNumber + 1, normalizedName, listText ?? string.Empty, factions!));
+        _revisions.Add(new DeckRevision(Id, CurrentRevisionNumber + 1, normalizedName, listText ?? string.Empty, factions!, classification));
         CurrentRevisionNumber++;
         Version++;
     }
@@ -64,12 +66,18 @@ public sealed class DeckRevision
 {
     private Guid[] _factionIds = [];
     private DeckRevision() { }
-    internal DeckRevision(Guid deckId, int number, string name, string listText, Guid[] factionIds)
+    internal DeckRevision(Guid deckId, int number, string name, string listText, Guid[] factionIds, DeckClassification? classification)
     {
         DeckId = deckId; Number = number; Name = name; ListText = listText;
         _factionIds = factionIds.ToArray();
+        FormatId = classification?.FormatId; FormatName = classification?.FormatName;
+        ArchetypeId = classification?.ArchetypeId; ArchetypeName = classification?.ArchetypeName;
     }
     public Guid DeckId { get; private set; }
+    public Guid? FormatId { get; private set; }
+    public string? FormatName { get; private set; }
+    public Guid? ArchetypeId { get; private set; }
+    public string? ArchetypeName { get; private set; }
     public int Number { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string ListText { get; private set; } = string.Empty;

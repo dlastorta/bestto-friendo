@@ -69,11 +69,17 @@ public sealed class TournamentDeckSnapshot
     {
         RegistrationId = registrationId; SourceDeckId = deck.Id; SourceRevision = deck.CurrentRevisionNumber;
         GameId = deck.GameId; Name = deck.CurrentRevision.Name; ListText = deck.CurrentRevision.ListText;
+        FormatId = deck.CurrentRevision.FormatId; FormatName = deck.CurrentRevision.FormatName;
+        ArchetypeId = deck.CurrentRevision.ArchetypeId; ArchetypeName = deck.CurrentRevision.ArchetypeName;
         _factionIds = deck.CurrentRevision.FactionIds.ToArray(); PresentedAt = now;
         Number = number; ActorPlayerId = actorPlayerId; Reason = reason;
     }
     public Guid RegistrationId { get; private set; }
     public Guid SourceDeckId { get; private set; }
+    public Guid? FormatId { get; private set; }
+    public string? FormatName { get; private set; }
+    public Guid? ArchetypeId { get; private set; }
+    public string? ArchetypeName { get; private set; }
     public int SourceRevision { get; private set; }
     public Guid GameId { get; private set; }
     public string Name { get; private set; } = string.Empty;

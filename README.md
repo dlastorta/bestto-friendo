@@ -157,3 +157,9 @@ Antes del primer cierre, «Reemplazar únicamente la última ronda» en rondas s
 Después de finalizar, el organizador puede confirmar «Publicar torneo» y compartir el enlace público sin login. «Retirar publicación» lo vuelve inaccesible; reabrir para correcciones también lo retira automáticamente y requiere republicar después del nuevo cierre.
 
 En «Mis inscripciones», cada jugador puede autorizar compartir el nombre y la lista de su presentación, o retirar ese permiso. La biblioteca sigue privada; reemplazar una presentación invalida el permiso anterior. Las listas se muestran literalmente como texto. Ver [contratos y privacidad](docs/slices/14-PUBLICACION.md).
+
+## Slice 15 — Taxonomía y metajuego
+
+Los administradores del catálogo crean formatos y arquetipos por juego. En la biblioteca, cada jugador puede seleccionar formato y arquetipo; la revisión y la presentación conservan su clasificación histórica. No se validan cartas ni se infieren estrategias automáticamente.
+
+La sección pública «Metajuego» permite consultar por juego, formato y torneo. Muestra popularidad de las presentaciones autorizadas, cobertura y resultados/puntos de partidas jugadas según las reglas históricas de cada torneo. No mezcla puntajes entre torneos ni incluye byes, forfeits o rondas anuladas como enfrentamientos. Revocar consentimiento o retirar publicación excluye datos al volver a consultar. Ver [contratos y verificación](docs/slices/15-METAJUEGO.md).

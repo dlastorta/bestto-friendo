@@ -1,7 +1,7 @@
 import { AuthenticationError, csrfHeaders } from '../identity/api'
 
 export type DeckSummary = { id: string; gameId: string; name: string; revision: number; version: number; isArchived: boolean }
-export type DeckRevision = { number: number; name: string; listText: string; factionIds: string[] }
+export type DeckRevision = { number: number; name: string; listText: string; factionIds: string[]; formatId?: string | null; formatName?: string | null; archetypeId?: string | null; archetypeName?: string | null }
 export type Deck = { id: string; gameId: string; isArchived: boolean; version: number; current: DeckRevision }
 
 export async function deckRequest<T>(path = '', method = 'GET', body?: unknown): Promise<T> {

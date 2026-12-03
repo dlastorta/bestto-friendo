@@ -8,7 +8,8 @@ public sealed record RegistrationInvitation(Guid TournamentId, string Name, Guid
 public sealed record ParticipantStatus(Guid PlayerId, string DisplayName, bool HasPresentedDeck);
 public sealed record MyRegistration(Guid TournamentId, string Name, Guid GameId, bool HasPresentedDeck, string Status = "Draft");
 public sealed record PresentedDeck(Guid SourceDeckId, int SourceRevision, Guid GameId, string Name,
-    string ListText, IReadOnlyList<Guid> FactionIds, DateTimeOffset PresentedAt, int Number, Guid ActorPlayerId, string Reason);
+    string ListText, IReadOnlyList<Guid> FactionIds, DateTimeOffset PresentedAt, int Number, Guid ActorPlayerId, string Reason,
+    Guid? FormatId = null, string? FormatName = null, Guid? ArchetypeId = null, string? ArchetypeName = null);
 public sealed record RegistrationDetail(Guid TournamentId, bool HasPresentedDeck, PresentedDeck? Deck, string Status = "Draft", bool DeckIsPublic = false, int VisibilityVersion = 0);
 public sealed record PresentDeck(Guid DeckId, int? ExpectedDeckVersion);
 public sealed record ReplacePresentedDeck(Guid DeckId, int? ExpectedDeckVersion, int? ExpectedPresentationVersion, string? Reason);
@@ -128,7 +129,7 @@ public sealed class TournamentRegistrationsHandler(ICurrentAccount current, IPla
     }
 
     private static PresentedDeck SnapshotDto(TournamentDeckSnapshot s) =>
-        new(s.SourceDeckId, s.SourceRevision, s.GameId, s.Name, s.ListText, s.FactionIds.ToArray(), s.PresentedAt, s.Number, s.ActorPlayerId, s.Reason);
+        new(s.SourceDeckId, s.SourceRevision, s.GameId, s.Name, s.ListText, s.FactionIds.ToArray(), s.PresentedAt, s.Number, s.ActorPlayerId, s.Reason, s.FormatId, s.FormatName, s.ArchetypeId, s.ArchetypeName);
     public async Task<RegistrationDetail?> SetVisibilityAsync(Guid id, SetDeckVisibility command, CancellationToken ct)
     {
         var player = await PlayerAsync(ct);

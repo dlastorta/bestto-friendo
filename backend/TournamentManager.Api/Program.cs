@@ -97,6 +97,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(TournamentManager.Api.Features.System.DevelopmentDocumentation.Configure);
 }
 
 app.UseAuthentication();

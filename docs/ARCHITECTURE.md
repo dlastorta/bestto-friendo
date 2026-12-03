@@ -168,3 +168,7 @@ GameFormat y GameArchetype son entradas de catálogo inmutables por juego, con �
 DeckClassification valida pertenencia a juego/formato. DeckRevision y TournamentDeckSnapshot copian IDs y nombres, sin reconstruirlos desde referencias vivas. IMetagameSource obtiene datos consistentes en RepeatableRead y proyecta únicamente metadatos autorizados, sin texto de cartas. Domain calcula resultados vigentes y puntos históricos; Application entrega DTO público separado por torneo/formato con cobertura. React presenta tablas y barras de popularidad sin copiar cálculos de dominio.
 
 La migración AddGameTaxonomy conserva históricos sin clasificar. El consentimiento existente sigue ligado al snapshot exacto; reemplazarlo lo invalida. Ver [Slice 15](slices/15-METAJUEGO.md).
+
+## Documentación interactiva después del MVP
+
+La API incorpora Swashbuckle.AspNetCore.SwaggerUI 11.0.1 únicamente como interfaz del documento Microsoft.AspNetCore.OpenApi existente. Program registra UI y OpenAPI dentro de IsDevelopment; no agrega SwaggerGen ni dependencias a las capas internas. Assets locales, validador remoto deshabilitado e interceptor de mismo origen con cookie y token CSRF renovado por escritura. No se modifican autenticación, autorización, persistencia ni reglas deportivas. Ver [Swagger UI](SWAGGER.md).

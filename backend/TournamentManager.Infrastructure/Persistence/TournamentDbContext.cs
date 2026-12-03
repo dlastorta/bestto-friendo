@@ -24,6 +24,27 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        var format = modelBuilder.Entity<GameFormat>();
+        format.ToTable("game_formats");
+        format.HasKey(x => x.Id);
+        format.Property(x => x.Id).ValueGeneratedNever();
+        format.Property(x => x.Name).HasMaxLength(120);
+        format.Property(x => x.NormalizedName).HasMaxLength(120);
+        format.HasIndex(x => new { x.GameId, x.NormalizedName }).IsUnique();
+        format.HasOne<Game>().WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Restrict);
+        var archetype = modelBuilder.Entity<GameArchetype>();
+        archetype.ToTable("game_archetypes");
+        archetype.HasKey(x => x.Id);
+        archetype.Property(x => x.Id).ValueGeneratedNever();
+        archetype.Property(x => x.Name).HasMaxLength(120);
+        archetype.Property(x => x.NormalizedName).HasMaxLength(120);
+        archetype.HasIndex(x => new { x.GameId, x.FormatId, x.NormalizedName }).IsUnique().AreNullsDistinct(false);
+        archetype.HasOne<Game>().WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Restrict);
+        archetype.HasOne<GameFormat>().WithMany().HasForeignKey(x => x.FormatId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DeckRevision>().Property(x => x.FormatName).HasMaxLength(120);
+        modelBuilder.Entity<DeckRevision>().Property(x => x.ArchetypeName).HasMaxLength(120);
+        modelBuilder.Entity<TournamentDeckSnapshot>().Property(x => x.FormatName).HasMaxLength(120);
+        modelBuilder.Entity<TournamentDeckSnapshot>().Property(x => x.ArchetypeName).HasMaxLength(120);
         var round = modelBuilder.Entity<SwissRound>();
         round.ToTable("swiss_rounds");
         round.HasKey(r => new { r.TournamentId, r.Number, r.Revision });

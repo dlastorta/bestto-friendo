@@ -272,6 +272,20 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Property<int>("Number")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("ArchetypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ArchetypeName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid?>("FormatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FormatName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("ListText")
                         .IsRequired()
                         .HasColumnType("text");
@@ -326,6 +340,39 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("games", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Games.GameArchetype", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("FormatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FormatId");
+
+                    b.HasIndex("GameId", "FormatId", "NormalizedName")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("GameId", "FormatId", "NormalizedName"), false);
+
+                    b.ToTable("game_archetypes", (string)null);
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Games.GameFaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -355,6 +402,32 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_game_factions_game_name");
 
                     b.ToTable("game_factions", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Games.GameFormat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("game_formats", (string)null);
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Players.Player", b =>
@@ -637,6 +710,20 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ActorPlayerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ArchetypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ArchetypeName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid?>("FormatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FormatName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<Guid>("GameId")
                         .HasColumnType("uuid");
 
@@ -907,12 +994,35 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Games.GameArchetype", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Games.GameFormat", null)
+                        .WithMany()
+                        .HasForeignKey("FormatId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TournamentManager.Domain.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Games.GameFaction", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Games.Game", null)
                         .WithMany("Factions")
                         .HasForeignKey("GameId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Games.GameFormat", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Games.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

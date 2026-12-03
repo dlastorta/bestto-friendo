@@ -17,6 +17,8 @@ using TournamentManager.Application.Features.Tournaments;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<TournamentManager.Application.Features.Games.GameTaxonomyHandler>();
+builder.Services.AddScoped<TournamentManager.Application.Features.Games.MetagameHandler>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentAccount, CurrentAccount>();
 builder.Services.AddScoped<RegisterAccountHandler>();
@@ -103,6 +105,7 @@ app.UseRateLimiter();
 app.MapIdentityEndpoints();
 app.MapSystemEndpoints();
 app.MapGameEndpoints();
+app.MapTaxonomyEndpoints();
 app.MapDeckEndpoints();
 app.MapTournamentEndpoints();
 app.MapRegistrationEndpoints();

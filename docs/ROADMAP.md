@@ -1,6 +1,6 @@
 # Roadmap — Tournament Manager
 
-Estado: Slices 01–13 integrados; Slice 14 en implementación y verificación. Actualizado el 2026-11-27.
+Estado: Slices 01–14 integrados; Slice 15 en implementación y verificación. Actualizado el 2026-12-03.
 
 ## Objetivo
 
@@ -34,7 +34,7 @@ Aplicación web para organizar torneos de distintos juegos, comenzando por el si
 | 12. Emparejamientos suizos | Generar rondas y prevenir rivales repetidos, respetando restricciones de bye y reglas definidas. | Emparejamientos válidos o error explicativo cuando las restricciones impiden generarlos. |
 | 13. Finalizar torneo | Cierre, clasificación final y conservación histórica. | Solo se finaliza bajo condiciones validadas; queda historial de correcciones. |
 | 14. Publicación | Página pública de resultados y metadatos permitidos. | Finalizar y publicar son acciones separadas; configuración de visibilidad de las listas. |
-| 15. Taxonomía y metajuego básico | Arquetipos/estrategias por juego o formato, clasificación manual y primeros gráficos. | Filtrar por juego, formato y torneo; popularidad por inscripciones y win rate por partidas efectivamente jugadas. |
+| 15. Taxonomía y metajuego básico | Arquetipos/estrategias por juego o formato, clasificación manual y primeros gráficos. | Filtrar por juego, formato y torneo; popularidad por inscripciones autorizadas; victorias/empates/derrotas y puntos históricos por torneo en partidas efectivamente jugadas (decisión confirmada de Slice 15, sin win rate). |
 
 ### Entregas intermedias sugeridas
 
@@ -88,8 +88,7 @@ Los módulos financieros son independientes de clasificación, emparejamiento y 
 ## Decisiones aún pendientes
 
 - Facciones principales/secundarias, combinación de colores y sus restricciones por juego/formato.
-- Qué campos de listas y estrategias son públicos, privados o visibles solo tras el cierre.
-- Políticas de finalización para Slice 13.
+- Ampliaciones de la política de visibilidad fuera de lo confirmado en Slices 14 y 15.
 - Variantes futuras de suizo fuera de la política confirmada en Slice 12.
 - Gestión de usuarios invitados y conciliación futura con una cuenta.
 
@@ -123,3 +122,7 @@ Cierre manual con todas las rondas completas, reapertura con motivo solo para co
 ## Slice 14 — Alcance confirmado
 
 Publicación y retiro por organizador propietario de torneos finalizados, lectura anónima por enlace. Presentaciones privadas salvo autorización individual y revocable del jugador. Reabrir retira publicación; cerrar nuevamente no republica automáticamente. Ver [detalle](slices/14-PUBLICACION.md).
+
+## Slice 15 — Alcance confirmado
+
+CatalogAdmin crea formatos/arquetipos; cada jugador clasifica su mazo opcionalmente y la presentación conserva una copia histórica. Estadísticas públicas solo de torneos publicados y presentaciones autorizadas, con cobertura y revocación. Rendimiento con resultados y puntos históricos por torneo, sin porcentaje agregado. Ver [contratos y verificación](slices/15-METAJUEGO.md).

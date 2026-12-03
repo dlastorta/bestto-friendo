@@ -15,6 +15,7 @@ describe('biblioteca personal', () => {
     let exists = false
     const history = [original]
     const requests = vi.fn(async (url: string, options?: RequestInit) => {
+      if (url.endsWith('/taxonomy')) return response({ formats: [], archetypes: [] })
       if (url === '/api/games') return response([game])
       if (url === '/api/auth/csrf') return response({ token: 'csrf' })
       if (url === '/api/decks' && options?.method === 'POST') {
@@ -45,7 +46,7 @@ describe('biblioteca personal', () => {
     await screen.findByText('Revisión 1 · Mazo privado')
     expect(requests).toHaveBeenCalledWith('/api/decks', expect.objectContaining({
       headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }),
-      body: JSON.stringify({ gameId: 'game', name: original.name, listText: original.listText, factionIds: ['blue'] }),
+      body: JSON.stringify({ gameId: 'game', name: original.name, listText: original.listText, factionIds: ['blue'], formatId: null, archetypeId: null }),
     }))
     fireEvent.change(screen.getByLabelText('Lista de cartas'), { target: { value: 'otra lista sin controles' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar revisión' }))
@@ -61,6 +62,7 @@ describe('biblioteca personal', () => {
 
   it('conserva el borrador cuando el servidor rechaza una versión desactualizada', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
+      if (url.endsWith('/taxonomy')) return response({ formats: [], archetypes: [] })
       if (url === '/api/games') return response([game])
       if (url === '/api/auth/csrf') return response({ token: 'csrf' })
       if (options?.method === 'PUT') return response({ message: 'El mazo cambió. Recargá su versión antes de guardar.' }, 409)
@@ -81,6 +83,7 @@ describe('biblioteca personal', () => {
     let expired = false
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/me') return response({ id: 'player', displayName: 'Ana', canManageCatalog: false }, expired ? 401 : 200)
+      if (url.endsWith('/taxonomy')) return response({ formats: [], archetypes: [] })
       if (url === '/api/games') return response([game])
       if (url.startsWith('/api/decks')) {
         if (url === '/api/decks/deck' || url.endsWith('/revisions')) { expired = true; return response({}, 401) }

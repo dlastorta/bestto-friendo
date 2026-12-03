@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<IPlayerProfiles, PlayerProfiles>();
         services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
         services.AddScoped<IGameCatalog, EfGameCatalog>();
+        services.AddScoped<IGameTaxonomy, EfGameTaxonomy>();
+        services.AddScoped<IMetagameSource, EfMetagameSource>();
         services.AddScoped<IDeckLibrary, EfDeckLibrary>();
         services.AddScoped<ITournamentDrafts, EfTournamentDrafts>();
         services.AddScoped<ITournamentRegistrations, EfTournamentRegistrations>();

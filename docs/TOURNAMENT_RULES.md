@@ -192,3 +192,11 @@ Solo el organizador propietario con rol vigente publica/retira un torneo finaliz
 La presentación (nombre y lista literal) permanece privada salvo autorización explícita de su jugador. El permiso pertenece a ese snapshot, puede revocarse y no da acceso a la biblioteca o al historial de presentaciones. Reemplazar la presentación exige autorizar nuevamente. El organizador no puede decidir por el jugador. Esta autorización constituye la ampliación explícita de la privacidad del Slice 06.
 
 Reabrir un torneo publicado retira su publicación atómicamente; volver a cerrar exige publicar otra vez. Retirar la publicación o el consentimiento impide nuevas lecturas públicas, sin prometer borrar copias previamente guardadas por terceros. Ver [Slice 14](slices/14-PUBLICACION.md).
+
+## Taxonomía y metajuego — Slice 15 (confirmado)
+
+CatalogAdmin gestiona formatos y arquetipos por juego. El jugador elige un arquetipo opcional para su mazo; revisiones y presentaciones conservan clasificación y nombres históricos, con origen declarado por el jugador. Sin clasificación automática ni edición del organizador sobre mazos ajenos.
+
+Las estadísticas públicas incluyen solo torneos publicados y presentaciones con consentimiento vigente. Mostrar cobertura y exclusiones; retirar publicación o consentimiento excluye nuevas consultas. La clasificación de presentaciones privadas no se revela ni se utiliza para categorizarlas públicamente.
+
+El usuario eligió resultados y puntos por torneo, no un porcentaje de rendimiento: victorias, empates, derrotas y puntos según StartedRules. Excluir byes, forfeits, pendientes y rondas anuladas de estos enfrentamientos, sin modificar los puntos de la tabla deportiva. Separar formatos y torneos; popularidad sobre inscripciones autorizadas de cada grupo. Sin arquetipo: Sin clasificar; sin partidas: Sin datos. Ver [contratos y casos](slices/15-METAJUEGO.md).

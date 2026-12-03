@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { listGames, type Game } from '../games/api'
 import { AuthenticationError } from '../identity/api'
+import { ClassificationFields } from '../games/Taxonomy'
 import { deckRequest, type Deck, type DeckRevision, type DeckSummary } from './api'
 
 export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void }) {
@@ -14,6 +15,8 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
   const [name, setName] = useState('')
   const [listText, setListText] = useState('')
   const [factions, setFactions] = useState<string[]>([])
+  const [formatId, setFormatId] = useState('')
+  const [archetypeId, setArchetypeId] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -47,10 +50,12 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
   }, [filter, archived, reload, fail])
 
   function reset() {
+    setFormatId(''); setArchetypeId('')
     setSelected(null); setHistory([]); setName(''); setListText(''); setFactions([]); setGameId(''); setError('')
   }
 
   function show(deck: Deck, revisions: DeckRevision[]) {
+    setFormatId(deck.current.formatId ?? ''); setArchetypeId(deck.current.archetypeId ?? '')
     setSelected(deck); setHistory(revisions); setGameId(deck.gameId); setName(deck.current.name)
     setListText(deck.current.listText); setFactions(deck.current.factionIds)
   }
@@ -70,7 +75,7 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
     event.preventDefault(); setBusy(true); setError('')
     try {
       const deck = await deckRequest<Deck>(selected ? `/${selected.id}` : '', selected ? 'PUT' : 'POST', {
-        gameId, name, listText, factionIds: factions, ...(selected ? { expectedVersion: selected.version } : {}),
+        gameId, name, listText, factionIds: factions, formatId: formatId || null, archetypeId: archetypeId || null, ...(selected ? { expectedVersion: selected.version } : {}),
       })
       if (mounted.current) {
         show(deck, [deck.current, ...history]); setReload(value => value + 1)
@@ -113,7 +118,7 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
         <form onSubmit={event => void save(event)}>
           <fieldset disabled={busy || selected?.isArchived}>
             <label>Nombre del mazo<input value={name} onChange={event => setName(event.target.value)} required /></label>
-            <label>Juego del mazo<select value={gameId} disabled={selected !== null} required onChange={event => { setGameId(event.target.value); setFactions([]) }}>
+            <label>Juego del mazo<select value={gameId} disabled={selected !== null} required onChange={event => { setGameId(event.target.value); setFactions([]); setFormatId(''); setArchetypeId('') }}>
               <option value="">Elegí un juego</option>{games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
             {game && <fieldset><legend>Facciones · entre {game.minimumFactions} y {game.maximumFactions}</legend>
@@ -122,6 +127,7 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
               </label>)}
             </fieldset>}
             <label>Lista de cartas<textarea rows={10} value={listText} onChange={event => setListText(event.target.value)} placeholder={'4 x Nombre de la carta\n2 x Otra carta'} /></label>
+            <ClassificationFields gameId={gameId} formatId={formatId} archetypeId={archetypeId} onChange={(f, a) => { setFormatId(f); setArchetypeId(a) }} />
             <p>Texto libre. Podés usar «N x Nombre de la carta»; se guarda tal como lo escribís, sin controles de cartas ni cantidades.</p>
             {!selected?.isArchived && <button type="submit">{busy ? 'Guardando…' : selected ? 'Guardar revisión' : 'Crear mazo'}</button>}
           </fieldset>
@@ -132,6 +138,7 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
         </div>}
         {history.length > 0 && <div><h3>Historial de revisiones</h3>{history.map(revision => <details key={revision.number}>
           <summary>Revisión {revision.number} · {revision.name}</summary>
+          <p>{revision.formatName ?? 'Sin formato'} · {revision.archetypeName ?? 'Sin clasificar'} · Declarado por el jugador</p>
           <p>{revision.factionIds.map(id => game?.factions.find(f => f.id === id)?.name ?? id).join(', ')}</p>
           <pre className="deck-text">{revision.listText || '(Lista vacía)'}</pre>
         </details>)}</div>}

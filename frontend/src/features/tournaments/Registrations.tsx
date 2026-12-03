@@ -5,7 +5,7 @@ import { tournamentRequest, TournamentPermissionError } from './api'
 import { Standings } from './Standings'
 
 type Entry = { tournamentId: string; name: string; gameId: string; hasPresentedDeck: boolean }
-type PresentedDeck = { name: string; listText: string; sourceRevision: number; number: number; reason: string; presentedAt: string }
+type PresentedDeck = { name: string; listText: string; sourceRevision: number; number: number; reason: string; presentedAt: string; formatName?: string | null; archetypeName?: string | null }
 type Detail = { tournamentId: string; hasPresentedDeck: boolean; deck: PresentedDeck | null; status: string; deckIsPublic: boolean; visibilityVersion: number }
 type Invitation = { tournamentId: string; name: string; gameId: string; status: string }
 
@@ -116,6 +116,7 @@ export function Registrations({ onSessionExpired }: { onSessionExpired: () => vo
       {selected && <article aria-label="Mi presentación">
         {selected.status !== 'Draft' && <Standings key={selected.tournamentId} tournamentId={selected.tournamentId} onAccessLost={onSessionExpired} />}
         {selected.deck && <><h3>{selected.deck.name}</h3><p>Presentación {selected.deck.number} · Revisión de origen: {selected.deck.sourceRevision}</p><pre>{selected.deck.listText}</pre></>}
+        {selected.deck && <p>{selected.deck.formatName ?? 'Sin formato'} · {selected.deck.archetypeName ?? 'Sin clasificar'} · Declarado por vos al presentar.</p>}
         {selected.status !== 'Draft' ? <p>El torneo comenzó: la presentación está bloqueada.</p> : <>
           <label>Mazo a presentar<select value={deckId} onChange={e => setDeckId(e.target.value)}>
             <option value="">Elegí un mazo propio</option>{decks.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -133,7 +134,7 @@ export function Registrations({ onSessionExpired }: { onSessionExpired: () => vo
         </>}
         {selected.deck && <section aria-label="Visibilidad de mi presentación">
           <p>{selected.deckIsPublic ? 'Autorizaste publicar esta presentación si el organizador publica el torneo.' : 'Tu presentación es privada. Solo vos podés autorizar su publicación.'}</p>
-          <p>La autorización incluye el nombre del mazo y su lista presentada, sin dar acceso a tu biblioteca. Podés retirarla cuando quieras.</p>
+          <p>La autorización incluye el nombre, la lista y la clasificación presentada para estadísticas públicas, sin dar acceso a tu biblioteca. Podés retirarla cuando quieras.</p>
           <button onClick={() => void run(async () => {
             const result = await registrationRequest<Detail>(`/${selected.tournamentId}/deck/visibility`, {
               visible: !selected.deckIsPublic, snapshotNumber: selected.deck!.number, expectedVersion: selected.visibilityVersion,

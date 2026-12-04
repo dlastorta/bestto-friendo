@@ -88,11 +88,18 @@ public sealed class IdentityEndpointsTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/games", new { })).StatusCode);
     }
 
-    internal static async Task RegisterAndLogin(HttpClient client, string email, string name)
+    internal static async Task RegisterAndLogin(HttpClient client, string email, string name, WebApplicationFactory<Program>? factory = null)
     {
         await IdentityTestSupport.SetCsrfAsync(client);
         Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/auth/register",
             new RegisterAccount(email, "a long password", name))).StatusCode);
+        if (factory is not null)
+        {
+            using var scope = factory.Services.CreateScope();
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser<Guid>>>();
+            var account = (await users.FindByEmailAsync(email))!;
+            Assert.True((await users.ConfirmEmailAsync(account, await users.GenerateEmailConfirmationTokenAsync(account))).Succeeded);
+        }
         var login = await client.PostAsJsonAsync("/api/auth/login", new LoginAccount(email, "a long password"));
         Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
         Assert.Contains(login.Headers.GetValues("Set-Cookie"), cookie => cookie.Contains("httponly", StringComparison.OrdinalIgnoreCase));

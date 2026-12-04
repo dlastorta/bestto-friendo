@@ -23,7 +23,7 @@ public sealed class PostgresMatchTests
     public async Task HttpMatchesEnforcePermissionsAndKeepAuditedCorrectionsWithHistoricalPoints()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         var path = $"/api/tournaments/{seed.TournamentId}/matches";
@@ -92,7 +92,7 @@ public sealed class PostgresMatchTests
     public async Task ConcurrentCreationOrCorrectionCommitsOnlyOneOperation(bool correction)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         await Start(owner, seed.TournamentId);

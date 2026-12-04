@@ -14,11 +14,11 @@ public sealed class PostgresStandingsTests
     public async Task ParticipantsAndOwnerSeeRebuiltPrivateTableButOutsidersCannot()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         using var stranger = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
-        await IdentityEndpointsTests.RegisterAndLogin(stranger, $"table-{Guid.NewGuid():N}@example.test", "Ajeno");
+        await IdentityEndpointsTests.RegisterAndLogin(stranger, $"table-{Guid.NewGuid():N}@example.test", "Ajeno", factory);
         var path = $"/api/tournaments/{seed.TournamentId}";
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path + "/standings")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(path + "/standings")).StatusCode);

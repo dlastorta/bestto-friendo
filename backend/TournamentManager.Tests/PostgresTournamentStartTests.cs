@@ -21,8 +21,8 @@ public sealed class PostgresTournamentStartTests
         WebApplicationFactory<Program> factory, HttpClient owner, HttpClient player)
     {
         var email = $"start-owner-{Guid.NewGuid():N}@example.test";
-        await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador");
-        await IdentityEndpointsTests.RegisterAndLogin(player, $"start-player-{Guid.NewGuid():N}@example.test", "Participante");
+        await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador", factory);
+        await IdentityEndpointsTests.RegisterAndLogin(player, $"start-player-{Guid.NewGuid():N}@example.test", "Participante", factory);
         var ownerId = (await owner.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
         var playerId = (await player.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
         using var scope = factory.Services.CreateScope();
@@ -52,7 +52,7 @@ public sealed class PostgresTournamentStartTests
     public async Task HttpStartAndReplacementPreservePrivateHistoryAndFrozenRules()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await Seed(factory, owner, player);
         var path = $"/api/tournaments/{seed.TournamentId}";
@@ -113,7 +113,7 @@ public sealed class PostgresTournamentStartTests
     public async Task ConcurrentStartAndWritesCannotBothCommit(string operation, bool startFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var seed = await Seed(factory, owner, player);
         using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
@@ -134,7 +134,7 @@ public sealed class PostgresTournamentStartTests
         else if (operation == "join")
         {
             using var newcomer = factory.CreateClient();
-            await IdentityEndpointsTests.RegisterAndLogin(newcomer, $"late-{Guid.NewGuid():N}@example.test", "Nuevo jugador");
+            await IdentityEndpointsTests.RegisterAndLogin(newcomer, $"late-{Guid.NewGuid():N}@example.test", "Nuevo jugador", factory);
             var id = (await newcomer.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
             var registration = TournamentRegistration.Create(write, id, DateTimeOffset.UtcNow);
             commit = () => regsB.AddAsync(registration, default);

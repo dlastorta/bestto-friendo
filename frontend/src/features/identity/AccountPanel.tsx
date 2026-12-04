@@ -1,3 +1,4 @@
+import { AccountSecurity } from './AccountSecurity'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AuthenticationError, currentProfile, identityRequest, type PlayerProfile } from './api'
 
@@ -37,7 +38,10 @@ export function AccountPanel({ onChange }: { onChange: (profile: PlayerProfile |
         const updated = await identityRequest<PlayerProfile>('/api/me', 'PUT', { displayName })
         setProfile(updated); onChange(updated); setMessage('Perfil actualizado.')
       } else {
-        if (registering) await identityRequest('/api/auth/register', 'POST', { email, password, displayName })
+        if (registering) {
+          await identityRequest('/api/auth/register', 'POST', { email, password, displayName })
+          setPassword(''); setRegistering(false); setMessage('Revisá tu correo y verificá tu email antes de iniciar sesión.'); return
+        }
         await identityRequest('/api/auth/login', 'POST', { email, password })
         const updated = await currentProfile()
         setProfile(updated); setDisplayName(updated?.displayName ?? ''); onChange(updated); setPassword('')
@@ -79,5 +83,6 @@ export function AccountPanel({ onChange }: { onChange: (profile: PlayerProfile |
           {registering ? 'Ya tengo cuenta' : 'Registrarme'}
         </button>}
     </form>
+    <AccountSecurity signedIn={!!profile} onSessionEnded={clearSession} />
   </section>
 }

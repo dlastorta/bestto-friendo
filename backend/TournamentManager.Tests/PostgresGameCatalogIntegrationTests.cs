@@ -22,7 +22,7 @@ public sealed class PostgresGameCatalogIntegrationTests
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true")
             return;
 
-        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        using var factory = AccountTestFactory.Create().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddAuthentication("CatalogTest")
                 .AddScheme<AuthenticationSchemeOptions, CatalogAdminTestAuthentication>("CatalogTest", _ => { })));
         using var client = factory.CreateClient();

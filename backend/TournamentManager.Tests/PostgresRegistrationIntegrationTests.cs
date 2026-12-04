@@ -20,11 +20,11 @@ public sealed class PostgresRegistrationIntegrationTests
     public async Task LinkAllowsJoiningWithoutDeck_AndOnlyPlayerCanReadPersistentSnapshot()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var stranger = factory.CreateClient();
         var email = $"registration-owner-{Guid.NewGuid():N}@example.test";
-        await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador");
-        await IdentityEndpointsTests.RegisterAndLogin(player, $"player-{Guid.NewGuid():N}@example.test", "Participante");
+        await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador", factory);
+        await IdentityEndpointsTests.RegisterAndLogin(player, $"player-{Guid.NewGuid():N}@example.test", "Participante", factory);
         var game = Game.Create($"Registration-{Guid.NewGuid():N}", ["Azul"], 1, 1);
         using (var scope = factory.Services.CreateScope())
         {
@@ -79,7 +79,7 @@ public sealed class PostgresRegistrationIntegrationTests
         (await owner.PostAsJsonAsync(invitePath, new { })).EnsureSuccessStatusCode();
         Assert.Null((await owner.GetFromJsonAsync<RegistrationDetail>(minePath))!.Deck);
         Assert.Equal(HttpStatusCode.NotFound, (await owner.PostAsJsonAsync(minePath + "/deck", new PresentDeck(deck.Id, updated.Version))).StatusCode);
-        await IdentityEndpointsTests.RegisterAndLogin(stranger, $"stranger-{Guid.NewGuid():N}@example.test", "Otro jugador");
+        await IdentityEndpointsTests.RegisterAndLogin(stranger, $"stranger-{Guid.NewGuid():N}@example.test", "Otro jugador", factory);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(minePath)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync(ownerPath + "/participants")).StatusCode);
 

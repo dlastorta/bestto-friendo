@@ -17,9 +17,9 @@ public sealed class PostgresDeckIntegrationTests
     public async Task RevisionsPersist_AndConcurrentEditsCannotOverwriteEachOther()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var client = factory.CreateClient();
-        await IdentityEndpointsTests.RegisterAndLogin(client, $"decks-{Guid.NewGuid():N}@example.test", "Jugador");
+        await IdentityEndpointsTests.RegisterAndLogin(client, $"decks-{Guid.NewGuid():N}@example.test", "Jugador", factory);
         var owner = (await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
         var game = Game.Create($"Decks-{Guid.NewGuid():N}", ["Azul", "Rojo"], 1, 2);
         using (var scope = factory.Services.CreateScope())
@@ -33,7 +33,7 @@ public sealed class PostgresDeckIntegrationTests
         Assert.Equal(original, (await client.GetFromJsonAsync<DeckDto>(path))!.Current.ListText);
         Assert.Equal(factions, (await client.GetFromJsonAsync<DeckDto>(path))!.Current.FactionIds);
         using var otherClient = factory.CreateClient();
-        await IdentityEndpointsTests.RegisterAndLogin(otherClient, $"other-{Guid.NewGuid():N}@example.test", "Otro jugador");
+        await IdentityEndpointsTests.RegisterAndLogin(otherClient, $"other-{Guid.NewGuid():N}@example.test", "Otro jugador", factory);
         Assert.Empty((await otherClient.GetFromJsonAsync<DeckSummary[]>("/api/decks"))!);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync(path + "/revisions")).StatusCode);

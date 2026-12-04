@@ -2,7 +2,7 @@ export type PlayerProfile = { id: string; displayName: string; canManageCatalog:
 
 export class AuthenticationError extends Error {
   constructor() {
-    super('Email o contraseña incorrectos, cuenta bloqueada o sesión vencida.')
+    super('Email o contraseña incorrectos, email sin verificar, cuenta bloqueada o sesión vencida.')
     this.name = 'AuthenticationError'
   }
 }

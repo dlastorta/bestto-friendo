@@ -18,13 +18,13 @@ public sealed class PostgresTournamentIntegrationTests
     public async Task DraftsPersist_KeepOwnersIsolated_AndRoleChangesApplyToExistingSessions()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient();
         using var other = factory.CreateClient();
         var email = $"organizer-{Guid.NewGuid():N}@example.test";
         var otherEmail = $"organizer-{Guid.NewGuid():N}@example.test";
-        await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador");
-        await IdentityEndpointsTests.RegisterAndLogin(other, otherEmail, "Otro organizador");
+        await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador", factory);
+        await IdentityEndpointsTests.RegisterAndLogin(other, otherEmail, "Otro organizador", factory);
         Assert.False((await owner.GetFromJsonAsync<PlayerProfile>("/api/me"))!.CanOrganizeTournaments);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync("/api/tournaments")).StatusCode);
         var game = Game.Create($"Tournament-{Guid.NewGuid():N}", ["Azul"], 1, 1);

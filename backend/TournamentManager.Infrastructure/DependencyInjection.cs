@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddIdentityCore<IdentityUser<Guid>>(options =>
         {
             options.User.RequireUniqueEmail = true;
+            options.SignIn.RequireConfirmedEmail = true;
             options.Password.RequiredLength = 12;
             options.Password.RequireDigit = false;
             options.Password.RequireLowercase = false;
@@ -42,7 +43,11 @@ public static class DependencyInjection
             options.Password.RequireNonAlphanumeric = false;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-        }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<TournamentDbContext>().AddSignInManager();
+        }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<TournamentDbContext>().AddSignInManager().AddDefaultTokenProviders();
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
+        services.AddScoped<IAccountRecovery, AccountRecovery>();
+        services.AddScoped<IExternalAccounts, ExternalAccounts>();
+        services.AddScoped<IAccountEmail, AccountEmail>();
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<IPlayerProfiles, PlayerProfiles>();
         services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();

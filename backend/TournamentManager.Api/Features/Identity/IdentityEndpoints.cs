@@ -61,7 +61,7 @@ public static class IdentityEndpoints
                 return Results.Unauthorized();
             var account = await accounts.AuthenticateAsync(command.Email, command.Password, ct);
             if (account is null) return Results.Unauthorized();
-            var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, account.Id.ToString()) };
+            var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, account.Id.ToString()), new("session-version", account.SecurityStamp) };
             if (account.CanManageCatalog) claims.Add(new(ClaimTypes.Role, "CatalogAdmin"));
             if (account.CanOrganizeTournaments) claims.Add(new(ClaimTypes.Role, "TournamentOrganizer"));
             var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme));

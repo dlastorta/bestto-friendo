@@ -3,7 +3,7 @@ using TournamentManager.Domain.Players;
 namespace TournamentManager.Application.Features.Identity;
 
 public sealed record PlayerProfile(Guid Id, string DisplayName, bool CanManageCatalog, bool CanOrganizeTournaments = false);
-public sealed record AuthenticatedAccount(Guid Id, bool CanManageCatalog, bool CanOrganizeTournaments = false);
+public sealed record AuthenticatedAccount(Guid Id, bool CanManageCatalog, bool CanOrganizeTournaments = false, string SecurityStamp = "");
 public sealed record AccountResult(Guid? AccountId, IReadOnlyDictionary<string, string[]> Errors, bool Conflict = false)
 {
     public bool Succeeded => AccountId.HasValue;

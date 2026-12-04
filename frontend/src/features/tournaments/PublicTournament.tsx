@@ -1,7 +1,9 @@
+import { PublicPlayoff, type PublicPlayoffData } from './Playoffs'
 import { useEffect, useState } from 'react'
 
 type Tie = { code: string; value: number; numerator: string; denominator: string }
 type Published = {
+  playoff?: PublicPlayoffData | null
   name: string; gameName: string; startedAt: string; finishedAt: string; publishedAt: string
   participants: { playerId: string; displayName: string; deck: { name: string; listText: string } | null }[]
   standings: { playerId: string; displayName: string; position: number; points: number; tieBreakers: Tie[] }[]
@@ -39,7 +41,8 @@ export function PublicTournament({ id }: { id: string }) {
       <h1>{data.name}</h1><p>{data.gameName} · Torneo finalizado</p>
       <p>Inicio: {new Date(data.startedAt).toLocaleString()} · Cierre: {new Date(data.finishedAt).toLocaleString()}</p>
       <p>Publicado: {new Date(data.publishedAt).toLocaleString()}</p>
-      <table><caption>Clasificación final</caption>
+      {data.playoff && <PublicPlayoff data={data.playoff} name={name} />}
+      <table><caption>{data.playoff ? 'Clasificación suiza' : 'Clasificación final'}</caption>
         <thead><tr><th scope="col">Puesto</th><th scope="col">Jugador</th><th scope="col">Puntos</th>{data.standings[0]?.tieBreakers.map(t => <th scope="col" key={t.code}>{tieName(t.code)}</th>)}</tr></thead>
         <tbody>{data.standings.map(r => <tr key={r.playerId}><td>{r.position}</td><th scope="row">{r.displayName}</th><td>{r.points}</td>{r.tieBreakers.map(t => <td key={t.code} title={`${t.numerator}/${t.denominator}`}>{t.code === 'OMWPercentage' ? `${(t.value * 100).toFixed(2)}%` : t.value}</td>)}</tr>)}</tbody>
       </table>

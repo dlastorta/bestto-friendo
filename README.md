@@ -124,9 +124,9 @@ Si se configura otra base, definir `ConnectionStrings__TournamentDb` para la apl
 
 En este equipo, Windows Smart App Control bloquea la DLL de dominio en los tests nativos. El backend se verifica con Ubuntu 24.04 en WSL y PostgreSQL aislado; el frontend se verifica con Node en Windows. No es necesario desactivar Smart App Control.
 
-## Siguiente slice
+## Slice actual
 
-**11 — Byes:** definir política de asignación y efecto histórico en desempates antes de implementar.
+**16 — Playoffs / Top 8:** ampliación opcional del suizo. Swagger continúa separado.
 
 ### Política de seguridad de dependencias
 
@@ -167,3 +167,9 @@ La sección pública «Metajuego» permite consultar por juego, formato y torneo
 ## Swagger UI — Desarrollo local
 
 Con la API en Development, abrir [Swagger UI](http://localhost:5080/swagger). Usa el OpenAPI existente y permite probar endpoints con la sesión por cookie; obtiene un token CSRF nuevo antes de cada escritura. No está disponible en Staging ni Production. Ver [instrucciones y verificaciones](docs/SWAGGER.md).
+
+## Slice 16 — Playoffs / Top 8
+
+Con ocho o más inscriptos y el suizo completo, el organizador puede generar un Top 8 opcional, revisar sus semillas e iniciarlo explícitamente. Los empates residuales se sortean y auditan. Antes del inicio se puede regenerar con motivo; después, el cuadro queda fijo. Cada fase requiere ganadores para avanzar. No hay empate, bye ni tercer puesto.
+
+La final debe tener ganador para cerrar. La publicación muestra campeón, subcampeón y cuadro separados de la tabla suiza; el metajuego sigue contando solo partidas suizas. Aplicar la migración `AddPlayoffs`, que conserva torneos anteriores sin Top y bloquea el downgrade si existe historial de playoffs. Ver [contratos y verificación](docs/slices/16-PLAYOFFS.md).

@@ -24,6 +24,7 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        PlayoffMapping.Configure(modelBuilder);
         var format = modelBuilder.Entity<GameFormat>();
         format.ToTable("game_formats");
         format.HasKey(x => x.Id);

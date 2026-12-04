@@ -1,3 +1,4 @@
+import { Playoffs } from './Playoffs'
 import { TournamentPublication } from './TournamentPublication'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { listGames, type Game } from '../games/api'
@@ -106,6 +107,7 @@ export function TournamentDrafts({ onAccessLost }: { onAccessLost: () => void })
           {selected.status !== 'Draft' && <TournamentMatches key={`matches-${selected.id}-${selected.status}`} status={selected.status} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {selected.status !== 'Draft' && <TournamentByes status={selected.status} key={`byes-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {selected.status !== 'Draft' && <SwissRounds status={selected.status} key={`rounds-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
+          {selected.status !== 'Draft' && <Playoffs key={`playoffs-${selected.id}-${selected.status}`} tournamentId={selected.id} onAccessLost={onAccessLost} onSaved={setSelected} />}
           {selected.status !== 'Draft' && <Standings key={`standings-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
         </article>}
       </div>

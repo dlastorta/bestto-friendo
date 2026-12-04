@@ -175,7 +175,7 @@ No comenzar una ronda sin completar asignaciones y resultados de todas las anter
 
 Antes de comenzar un Top 8, el organizador podrá corregir resultados de las rondas previas y regenerar explícitamente el cuadro usando la clasificación actualizada. Conservar el cuadro reemplazado en el historial; no reescribirlo silenciosamente. Es la extensión del criterio de regeneración de la última ronda al cuadro de playoffs aún no iniciado.
 
-Playoffs siguen fuera del MVP actual. El tratamiento de correcciones cuando el Top ya comenzó requiere una decisión futura; esta confirmación no autoriza anular partidas de playoffs ya disputadas.
+Playoffs quedan fuera del MVP original. El tratamiento de correcciones cuando el Top ya comenzó fue confirmado posteriormente en Slice 16, al final de este documento; no autoriza anular partidas de playoffs ya disputadas.
 
 ## Cierre y regeneración — Slice 13 (confirmado)
 
@@ -200,3 +200,7 @@ CatalogAdmin gestiona formatos y arquetipos por juego. El jugador elige un arque
 Las estadísticas públicas incluyen solo torneos publicados y presentaciones con consentimiento vigente. Mostrar cobertura y exclusiones; retirar publicación o consentimiento excluye nuevas consultas. La clasificación de presentaciones privadas no se revela ni se utiliza para categorizarlas públicamente.
 
 El usuario eligió resultados y puntos por torneo, no un porcentaje de rendimiento: victorias, empates, derrotas y puntos según StartedRules. Excluir byes, forfeits, pendientes y rondas anuladas de estos enfrentamientos, sin modificar los puntos de la tabla deportiva. Separar formatos y torneos; popularidad sobre inscripciones autorizadas de cada grupo. Sin arquetipo: Sin clasificar; sin partidas: Sin datos. Ver [contratos y casos](slices/15-METAJUEGO.md).
+
+## Playoffs — Slice 16 (confirmado el 2026-12-03)
+
+Top 8 opcional tras suizo completo, mínimo ocho jugadores, eliminación directa sin tercer puesto. Cruces 1–8, 4–5, 2–7, 3–6 y cuadro fijo. Igualdades residuales: sorteo auditado para semillas. Antes del inicio explícito se puede regenerar con historial; después, corregir el suizo no cambia el cuadro. Sin empates; cambiar ganador solo antes de generar la siguiente fase. Amplía el apartado de playoffs futuros; ver [política](slices/16-PLAYOFFS.md).

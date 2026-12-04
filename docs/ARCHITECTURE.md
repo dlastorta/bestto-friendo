@@ -1,6 +1,6 @@
 # Arquitectura — Tournament Manager
 
-Estado: Slice 15 (taxonomía y metajuego con privacidad). La separación estricta de proyectos se mantiene desde el bootstrap.
+Estado: Slice 16 (playoffs opcionales, con historia y publicación). La separación estricta de proyectos se mantiene desde el bootstrap.
 
 ## Decisiones
 
@@ -172,3 +172,11 @@ La migración AddGameTaxonomy conserva históricos sin clasificar. El consentimi
 ## Documentación interactiva después del MVP
 
 La API incorpora Swashbuckle.AspNetCore.SwaggerUI 11.0.1 únicamente como interfaz del documento Microsoft.AspNetCore.OpenApi existente. Program registra UI y OpenAPI dentro de IsDevelopment; no agrega SwaggerGen ni dependencias a las capas internas. Assets locales, validador remoto deshabilitado e interceptor de mismo origen con cookie y token CSRF renovado por escritura. No se modifican autenticación, autorización, persistencia ni reglas deportivas. Ver [Swagger UI](SWAGGER.md).
+
+## Slice 16
+
+`Tournament` contiene revisiones de `PlayoffBracket`, partidas y resultados inmutables. Domain ordena desde la tabla histórica y recibe una permutación del servidor para resolver exclusivamente igualdades residuales. Application genera esa permutación con `RandomNumberGenerator`, autoriza al propietario y usa los puertos existentes; no agrega una abstracción genérica de persistencia.
+
+Infrastructure carga el cuadro y su historial y confirma las mutaciones con `SaveChangesAsync`. `MatchesVersion`, `ResultsVersion` y `LifecycleVersion` coordinan generación, inicio, avance, correcciones y cierre. La migración `AddPlayoffs` agrega tablas independientes del suizo y referencias de cierre a cada revisión de resultado. El downgrade rechaza borrar historia existente.
+
+La lectura pública conserva la transacción RepeatableRead y proyecta únicamente semillas, enfrentamientos y resultados vigentes. Las partidas Top no ingresan a la tabla ni al metajuego suizo. React presenta los contratos, confirma operaciones y retira la vista ante pérdida de acceso. Ver [Slice 16](slices/16-PLAYOFFS.md).

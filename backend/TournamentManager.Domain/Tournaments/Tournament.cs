@@ -2,6 +2,49 @@ namespace TournamentManager.Domain.Tournaments;
 
 public sealed class Tournament
 {
+    private readonly List<PlayoffBracket> _playoffs = [];
+    public IReadOnlyCollection<PlayoffBracket> Playoffs => _playoffs.AsReadOnly();
+    public PlayoffBracket? CurrentPlayoff => _playoffs.MaxBy(p => p.Revision);
+
+    public void GeneratePlayoff(IReadOnlyCollection<Guid> participants, IReadOnlyCollection<TournamentMatch> matches,
+        IReadOnlyCollection<TournamentBye> byes, IReadOnlyList<Guid> draw, string? reason,
+        int expectedLifecycle, int expectedMatches, int expectedResults, Guid actor, DateTimeOffset now)
+    {
+        EnsureVersions(expectedLifecycle, expectedMatches, expectedResults);
+        var bracket = PlayoffBracket.Create(this, participants, matches, byes, draw, reason, actor, now);
+        _playoffs.Add(bracket);
+        MatchesVersion++;
+    }
+
+    public void StartPlayoff(int lifecycle, int matches, int results, Guid actor, DateTimeOffset now)
+    {
+        EnsurePlayoffWrite(lifecycle, matches, results, true);
+        CurrentPlayoff!.Start(this, actor, now);
+        MatchesVersion++;
+    }
+
+    public void AdvancePlayoff(int lifecycle, int matches, int results, Guid actor, DateTimeOffset now)
+    {
+        EnsurePlayoffWrite(lifecycle, matches, results, true);
+        CurrentPlayoff!.Advance(actor, now);
+        MatchesVersion++;
+    }
+
+    public void RecordPlayoffResult(Guid matchId, string? outcome, string? kind, string? reason, int expectedVersion,
+        int lifecycle, int matches, int results, Guid actor, DateTimeOffset now)
+    {
+        EnsurePlayoffWrite(lifecycle, matches, results, false);
+        CurrentPlayoff!.Record(matchId, outcome, kind, reason, expectedVersion, actor, now);
+        ResultsVersion++;
+    }
+
+    private void EnsurePlayoffWrite(int lifecycle, int matches, int results, bool structure)
+    {
+        EnsureVersions(lifecycle, matches, results);
+        if (CurrentPlayoff is null || Status is not (TournamentStatus.InProgress or TournamentStatus.Correction) ||
+            (structure && (Status != TournamentStatus.InProgress || FinishedAt is not null)))
+            throw new TournamentConflictException("El estado del torneo no permite esta operación de playoffs.");
+    }
     private readonly List<TournamentLifecycleEvent> _lifecycle = [];
     private Tournament() { }
 
@@ -49,10 +92,12 @@ public sealed class Tournament
         var activeByes = byes.Where(b => !b.IsSuperseded).ToArray();
         if (active.Length == 0) throw new TournamentConflictException("Se requiere al menos una ronda completa para finalizar.");
         RoundProgress.EnsureComplete(participants, active, activeByes);
+        if (CurrentPlayoff is { ChampionId: null })
+            throw new TournamentConflictException("Completá la final del Top 8 antes de finalizar el torneo.");
         Status = TournamentStatus.Finished;
         FinishedAt = now;
         LifecycleVersion++;
-        _lifecycle.Add(new(Id, LifecycleVersion, "Finished", "Cierre confirmado", actor, now, active, activeByes));
+        _lifecycle.Add(new(Id, LifecycleVersion, "Finished", "Cierre confirmado", actor, now, active, activeByes, CurrentPlayoff));
     }
 
     public void Reopen(string? reason, int expectedLifecycle, Guid actor, DateTimeOffset now)
@@ -77,6 +122,8 @@ public sealed class Tournament
 
     public void RecordMatchCreation()
     {
+        if (CurrentPlayoff is not null)
+            throw new TournamentConflictException("El suizo no admite nuevas asignaciones después de generar el Top.");
         if (Status != TournamentStatus.InProgress)
             throw new TournamentConflictException("El torneo debe estar en curso.");
         MatchesVersion++;

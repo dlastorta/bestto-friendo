@@ -43,7 +43,7 @@ export function TournamentLifecycle({ tournament, onSaved, onAccessLost }: {
           if (mounted.current) { setReview(latest); onSaved(latest) }
         })}>Revisar cierre</button>
         {review && <>
-          <p>Confirmá que querés finalizar. Se exige al menos una ronda y todos los jugadores asignados con todos los resultados cargados.</p>
+          <p>Confirmá que querés finalizar. Se exige suizo completo y, si hay Top 8, una final con ganador.</p>
           <button onClick={() => void run(async () => {
             const result = await tournamentRequest<Tournament>(`/${tournament.id}/finish`, {
               expectedLifecycleVersion: review.lifecycleVersion, expectedMatchesVersion: review.matchesVersion, expectedResultsVersion: review.resultsVersion,

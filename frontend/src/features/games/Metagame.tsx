@@ -31,7 +31,7 @@ export function Metagame() {
   }
   function clear() { request.current?.abort(); setReport(null); setBusy(false); setError(''); setTournamentId('') }
   return <section className="metagame" aria-label="Metajuego"><h2>Metajuego</h2>
-    <p>Solo torneos publicados y presentaciones autorizadas. Clasificación declarada por cada jugador al presentar su mazo. Popularidad dentro de cada formato y torneo. Resultados y puntos históricos por torneo; sin byes, forfeits ni rondas anuladas.</p>
+    <p>Solo torneos publicados y presentaciones autorizadas. Clasificación declarada por cada jugador al presentar su mazo. Popularidad dentro de cada formato y torneo. Resultados y puntos históricos del suizo por torneo; sin playoffs, byes, forfeits ni rondas anuladas.</p>
     <label>Juego del metajuego<select value={gameId} onChange={e => { clear(); setGameId(e.target.value); setFormatId('') }}><option value="">Elegí un juego</option>{games.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
     <label>Formato del metajuego<select value={formatId} onChange={e => { clear(); setFormatId(e.target.value) }}><option value="">Todos, separados por formato</option>{taxonomy.formats.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
     <button disabled={!gameId || busy} onClick={() => void load()}>Consultar metajuego</button>

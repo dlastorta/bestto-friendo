@@ -113,7 +113,7 @@ Los módulos financieros son independientes de clasificación, emparejamiento y 
 
 ## Playoffs futuros — Regeneración del cuadro
 
-Antes de iniciar un Top 8, permitir correcciones de resultados previos y regeneración explícita del cuadro desde la clasificación actualizada, preservando el cuadro reemplazado en el historial. Confirmado por el usuario; fuera de Slice 13 y del MVP actual. Queda pendiente definir qué ocurre si los playoffs ya comenzaron.
+Antes de iniciar un Top 8, permitir correcciones de resultados previos y regeneración explícita del cuadro desde la clasificación actualizada, preservando el cuadro reemplazado en el historial. Confirmado por el usuario; fuera de Slice 13 y del MVP original. La política posterior al inicio quedó confirmada en Slice 16, abajo.
 
 ## Slice 13 — Alcance confirmado
 
@@ -126,3 +126,7 @@ Publicación y retiro por organizador propietario de torneos finalizados, lectur
 ## Slice 15 — Alcance confirmado
 
 CatalogAdmin crea formatos/arquetipos; cada jugador clasifica su mazo opcionalmente y la presentación conserva una copia histórica. Estadísticas públicas solo de torneos publicados y presentaciones autorizadas, con cobertura y revocación. Rendimiento con resultados y puntos históricos por torneo, sin porcentaje agregado. Ver [contratos y verificación](slices/15-METAJUEGO.md).
+
+## Slice 16 — Playoffs / Top 8 (en implementación)
+
+Entrega autorizada después del MVP: Top 8 opcional, cuadro fijo, sorteo auditado, regeneración previa al inicio, avance, cierre y publicación. Ver [alcance y aceptación](slices/16-PLAYOFFS.md). Swagger permanece en su PR independiente.

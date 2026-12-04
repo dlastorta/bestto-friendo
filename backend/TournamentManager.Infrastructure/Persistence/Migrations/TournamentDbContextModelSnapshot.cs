@@ -537,6 +537,139 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("match_result_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffBracket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AlgorithmVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SourceMatchesVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SourceResultsVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StartedByPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("_seedOrder")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("seed_order");
+
+                    b.PrimitiveCollection<int[]>("_sourcePositions")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("source_positions");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorPlayerId");
+
+                    b.HasIndex("TournamentId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("playoff_brackets", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BracketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PlayerOneId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlayerTwoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerOneId");
+
+                    b.HasIndex("PlayerTwoId");
+
+                    b.HasIndex("BracketId", "Stage", "Slot")
+                        .IsUnique();
+
+                    b.ToTable("playoff_matches", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffResult", b =>
+                {
+                    b.Property<Guid>("MatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MatchId", "Number");
+
+                    b.ToTable("playoff_results", (string)null);
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.SwissRound", b =>
                 {
                     b.Property<Guid>("TournamentId")
@@ -778,6 +911,9 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("PlayoffBracketId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -795,6 +931,16 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("uuid[]")
                         .HasColumnName("match_ids");
+
+                    b.PrimitiveCollection<Guid[]>("_playoffMatchIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("playoff_match_ids");
+
+                    b.PrimitiveCollection<int[]>("_playoffResultNumbers")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("playoff_result_numbers");
 
                     b.PrimitiveCollection<int[]>("_resultNumbers")
                         .IsRequired()
@@ -1053,6 +1199,51 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffBracket", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("ActorPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
+                        .WithMany("Playoffs")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffMatch", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Tournaments.PlayoffBracket", null)
+                        .WithMany("Matches")
+                        .HasForeignKey("BracketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerOneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerTwoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffResult", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Tournaments.PlayoffMatch", null)
+                        .WithMany("Results")
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.SwissRound", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Players.Player", null)
@@ -1183,9 +1374,21 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Navigation("Factions");
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffBracket", b =>
+                {
+                    b.Navigation("Matches");
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffMatch", b =>
+                {
+                    b.Navigation("Results");
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.Tournament", b =>
                 {
                     b.Navigation("Lifecycle");
+
+                    b.Navigation("Playoffs");
 
                     b.Navigation("Rules");
 

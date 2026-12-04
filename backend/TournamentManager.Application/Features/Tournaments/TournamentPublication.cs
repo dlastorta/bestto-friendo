@@ -11,7 +11,7 @@ public sealed record PublicMatch(int Round, Guid PlayerOneId, Guid PlayerTwoId, 
 public sealed record PublicBye(int Round, Guid PlayerId, decimal Points);
 public sealed record PublicTournament(Guid Id, string Name, string GameName, DateTimeOffset StartedAt, DateTimeOffset FinishedAt,
     DateTimeOffset PublishedAt, IReadOnlyList<StandingDto> Standings, IReadOnlyList<PublicParticipant> Participants,
-    IReadOnlyList<PublicMatch> Matches, IReadOnlyList<PublicBye> Byes);
+    IReadOnlyList<PublicMatch> Matches, IReadOnlyList<PublicBye> Byes, PublicPlayoff? Playoff = null);
 
 // A consistent read of the publication and its permitted data; no credentials or private deck sources.
 public sealed record PublishedTournamentData(Tournament Tournament, string GameName, IReadOnlyList<PublicParticipant> Participants,
@@ -58,6 +58,6 @@ public sealed class PublicTournamentHandler(IPublishedTournaments published)
             {
                 var result = m.CurrentResult!; var points = result.Points(t.StartedRules);
                 return new PublicMatch(m.Round, m.PlayerOneId, m.PlayerTwoId, result.Outcome, result.Kind, points.One, points.Two);
-            }).ToArray(), data.Byes.Where(b => !b.IsSuperseded).Select(b => new PublicBye(b.Round, b.PlayerId, t.StartedRules.ByePoints)).ToArray());
+            }).ToArray(), data.Byes.Where(b => !b.IsSuperseded).Select(b => new PublicBye(b.Round, b.PlayerId, t.StartedRules.ByePoints)).ToArray(), PlayoffsHandler.ToPublic(t.CurrentPlayoff));
     }
 }

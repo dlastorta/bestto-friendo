@@ -27,7 +27,7 @@ internal sealed class EfTournamentDrafts(TournamentDbContext db) : ITournamentDr
         catch (DbUpdateConcurrencyException)
         { throw new TournamentConflictException("El torneo cambió. Recargá antes de guardar."); }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_tournament_rules" or "PK_tournament_lifecycle_events" })
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_tournament_rules" or "PK_tournament_lifecycle_events" or "PK_playoff_results" or "IX_playoff_brackets_TournamentId_Revision" or "IX_playoff_matches_BracketId_Stage_Slot" })
         { throw new TournamentConflictException("Las reglas cambiaron. Recargá antes de guardar."); }
     }
 }

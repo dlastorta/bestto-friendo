@@ -21,7 +21,7 @@ public sealed class PostgresByeTests
     {
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         using var third = factory.CreateClient();
-        await IdentityEndpointsTests.RegisterAndLogin(third, $"bye-{Guid.NewGuid():N}@example.test", "Tercero");
+        await IdentityEndpointsTests.RegisterAndLogin(third, $"bye-{Guid.NewGuid():N}@example.test", "Tercero", factory);
         var thirdId = (await third.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
         using var scope = factory.Services.CreateScope();
         var s = scope.ServiceProvider;
@@ -44,7 +44,7 @@ public sealed class PostgresByeTests
     public async Task HttpByesRequireOwnerRoleCsrfAndPreserveHistoricalPolicyAndPrivacy()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anon = factory.CreateClient();
         var (id, p) = await Seed(factory, owner, player);
         var path = $"/api/tournaments/{id}/byes";
@@ -104,7 +104,7 @@ public sealed class PostgresByeTests
     public async Task ConcurrentAssignmentsCommitOnlyOneAndRollbackTheOther(string conflict, bool byeFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await Seed(factory, owner, player);
         using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();

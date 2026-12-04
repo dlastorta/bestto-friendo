@@ -15,10 +15,10 @@ public sealed class PostgresIdentityIntegrationTests
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
 
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var client = factory.CreateClient();
         var email = $"player-{Guid.NewGuid():N}@example.test";
-        await IdentityEndpointsTests.RegisterAndLogin(client, email, "Jugador");
+        await IdentityEndpointsTests.RegisterAndLogin(client, email, "Jugador", factory);
         Assert.Equal("Jugador", (await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.DisplayName);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/games", new { })).StatusCode);
 

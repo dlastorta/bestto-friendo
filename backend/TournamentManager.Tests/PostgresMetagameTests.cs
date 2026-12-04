@@ -19,7 +19,7 @@ public sealed class PostgresMetagameTests
     public async Task TaxonomyAndReportsRespectRolesSnapshotsPublicationAndRevocation()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         var dto = (await owner.GetFromJsonAsync<TournamentDto>($"/api/tournaments/{seed.TournamentId}"))!;

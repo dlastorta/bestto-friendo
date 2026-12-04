@@ -26,7 +26,7 @@ public sealed class PostgresPlayoffTests
         for (var i = 0; i < 6; i++)
         {
             using var client = factory.CreateClient();
-            await IdentityEndpointsTests.RegisterAndLogin(client, $"top-{Guid.NewGuid():N}@example.test", $"Top jugador {i}");
+            await IdentityEndpointsTests.RegisterAndLogin(client, $"top-{Guid.NewGuid():N}@example.test", $"Top jugador {i}", factory);
             var id = (await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id; players.Add(id);
             var deck = Deck.Create(id, game, "Mazo privado", "LISTA SECRETA TOP", game.Factions.Select(f => f.Id));
             await s.GetRequiredService<IDeckLibrary>().AddAsync(deck, default);
@@ -48,7 +48,7 @@ public sealed class PostgresPlayoffTests
     public async Task HttpTopPersistsHistoryPermissionsClosureAndPrivatePublication()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anon = factory.CreateClient();
         var (id, players) = await Seed(factory, owner, player); var path = $"/api/tournaments/{id}";
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync(path + "/playoffs")).StatusCode);
@@ -108,7 +108,7 @@ public sealed class PostgresPlayoffTests
     public async Task StartingTopAndCorrectingSwissSerializeInEitherCommitOrder(bool topFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
+        using var factory = AccountTestFactory.Create(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await Seed(factory, owner, player);
         using (var setup = factory.Services.CreateScope())
         {
@@ -138,7 +138,7 @@ public sealed class PostgresPlayoffTests
     public async Task AdvancingAndChangingWinnerSerializeWithoutPartialStage(bool advanceFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, players) = await Seed(factory, owner, player);
         using (var setup = factory.Services.CreateScope())

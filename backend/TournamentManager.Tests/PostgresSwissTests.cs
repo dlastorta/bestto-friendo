@@ -16,7 +16,7 @@ public sealed class PostgresSwissTests
     public async Task HttpRoundsEnforceOwnerCsrfCompletionAndHistoricalPolicyWithoutLeakingDecks()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anon = factory.CreateClient();
         var (id, p) = await PostgresByeTests.Seed(factory, owner, player, false);
         var path = $"/api/tournaments/{id}/rounds";
@@ -77,7 +77,7 @@ public sealed class PostgresSwissTests
     public async Task WholeRoundConflictsAtomicallyWithGenerationManualAssignmentsAndCorrections(string operation, bool generationFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await PostgresByeTests.Seed(factory, owner, player, false);
         using (var seed = factory.Services.CreateScope())

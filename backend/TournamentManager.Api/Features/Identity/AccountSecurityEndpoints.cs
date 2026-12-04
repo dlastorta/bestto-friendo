@@ -1,0 +1,123 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using TournamentManager.Application.Features.Identity;
+
+namespace TournamentManager.Api.Features.Identity;
+
+public static class AccountSecurityEndpoints
+{
+    public static bool GoogleEnabled(IConfiguration config) =>
+        !string.IsNullOrWhiteSpace(config["Authentication:Google:ClientId"]) &&
+        !string.IsNullOrWhiteSpace(config["Authentication:Google:ClientSecret"]);
+
+    public static void Configure(WebApplicationBuilder builder)
+    {
+        var origin = builder.Configuration["Accounts:PublicBaseUrl"] ?? "http://localhost:5173";
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) || !string.IsNullOrEmpty(uri.UserInfo) ||
+            uri.AbsolutePath != "/" || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment) ||
+            (uri.Scheme != "https" && !(builder.Environment.IsDevelopment() && uri.Scheme == "http" && uri.IsLoopback)))
+            throw new InvalidOperationException("Accounts:PublicBaseUrl debe ser un origen HTTPS; HTTP solo en loopback Development.");
+        builder.Services.AddAuthentication().AddCookie(IdentityConstants.ExternalScheme, options =>
+        {
+            options.Cookie.Name = "TournamentManager.External";
+            options.Cookie.HttpOnly = true; options.Cookie.SameSite = SameSiteMode.Lax;
+            options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        });
+        if (!GoogleEnabled(builder.Configuration)) return;
+        builder.Services.AddAuthentication().AddGoogle(options =>
+        {
+            options.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
+            options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+            options.SignInScheme = IdentityConstants.ExternalScheme;
+            options.CallbackPath = "/api/auth/google/callback";
+            options.UsePkce = true; options.SaveTokens = false;
+            options.ClaimActions.MapJsonKey("google-email-verified", "verified_email", ClaimValueTypes.Boolean);
+            options.Events.OnRemoteFailure = context =>
+            {
+                context.HandleResponse(); context.Response.Redirect(origin.TrimEnd('/') + "/#account-google-error");
+                return Task.CompletedTask;
+            };
+        });
+    }
+
+    public static IEndpointRouteBuilder MapAccountSecurityEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var group = endpoints.MapGroup("/api/auth").WithTags("Account security").AddEndpointFilter<CsrfFilter>()
+            .AddEndpointFilter(async (context, next) =>
+            {
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
+                context.HttpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
+                return await next(context);
+            });
+        group.MapGet("/providers", (IConfiguration config) => Results.Ok(new { google = GoogleEnabled(config) }));
+        group.MapPost("/confirmation", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>
+        {
+            await recovery.RequestAsync(command.Email, false, ct); return Results.NoContent();
+        }).RequireRateLimiting("accounts");
+        group.MapPost("/recovery", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>
+        {
+            await recovery.RequestAsync(command.Email, true, ct); return Results.NoContent();
+        }).RequireRateLimiting("accounts");
+        group.MapPost("/confirm-email", async (EmailToken command, IAccountRecovery recovery, CancellationToken ct) =>
+            await recovery.ConfirmAsync(command.Email, command.Token, ct) ? Results.NoContent() : InvalidLink()).RequireRateLimiting("accounts");
+        group.MapPost("/reset-password", async (ResetAccountPassword command, IAccountRecovery recovery, CancellationToken ct) =>
+            await recovery.ResetAsync(command.Email, command.Token, command.Password, ct) ? Results.NoContent() : InvalidLink()).RequireRateLimiting("accounts");
+        group.MapGet("/methods", async (ICurrentAccount current, IExternalAccounts accounts, CancellationToken ct) =>
+            Results.Ok(await accounts.MethodsAsync(current.AccountId!.Value, ct))).RequireAuthorization();
+        group.MapPost("/google/unlink", async (ICurrentAccount current, IExternalAccounts accounts, HttpContext context, CancellationToken ct) =>
+        {
+            if (!await accounts.UnlinkGoogleAsync(current.AccountId!.Value, ct))
+                return Results.Conflict(new { message = "Necesitás una contraseña local antes de desvincular Google. Podés establecerla mediante recuperación por email." });
+            await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+            return Results.NoContent();
+        }).RequireAuthorization();
+        group.MapPost("/google/start", async (HttpContext context, IConfiguration config, ICurrentAccount current) =>
+        {
+            if (!GoogleEnabled(config)) return Results.NotFound();
+            var link = context.Request.Query["link"] == "true";
+            if (link && current.AccountId is null) return Results.Unauthorized();
+            await context.SignOutAsync(IdentityConstants.ExternalScheme);
+            var properties = new AuthenticationProperties { RedirectUri = "/api/auth/google/complete" };
+            properties.Items["flow"] = link ? "link" : "login";
+            if (link)
+            {
+                properties.Items["owner"] = current.AccountId!.Value.ToString();
+                properties.Items["stamp"] = context.User.FindFirstValue("session-version");
+            }
+            return Results.Challenge(properties, ["Google"]);
+        }).RequireRateLimiting("accounts");
+        group.MapGet("/google/complete", async (HttpContext context, IConfiguration config, IExternalAccounts accounts, ICurrentAccount current, CancellationToken ct) =>
+        {
+            var destination = (config["Accounts:PublicBaseUrl"] ?? "http://localhost:5173").TrimEnd('/') + "/";
+            var ticket = await context.AuthenticateAsync(IdentityConstants.ExternalScheme);
+            await context.SignOutAsync(IdentityConstants.ExternalScheme);
+            if (!ticket.Succeeded || ticket.Principal is null || ticket.Properties is null ||
+                !ticket.Properties.Items.TryGetValue("flow", out var flow) || flow is not ("login" or "link"))
+                return Results.Redirect(destination + "#account-google-error");
+            Guid? owner = null;
+            if (flow == "link")
+            {
+                if (!ticket.Properties.Items.TryGetValue("owner", out var ownerText) || !Guid.TryParse(ownerText, out var parsed) ||
+                    current.AccountId != parsed || !ticket.Properties.Items.TryGetValue("stamp", out var stamp) ||
+                    stamp != context.User.FindFirstValue("session-version"))
+                    return Results.Redirect(destination + "#account-google-error");
+                owner = parsed;
+            }
+            var principal = ticket.Principal;
+            var account = await accounts.GoogleAsync(principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                principal.FindFirstValue(ClaimTypes.Email) ?? "", bool.TryParse(principal.FindFirstValue("google-email-verified"), out var verified) && verified,
+                principal.FindFirstValue(ClaimTypes.Name), owner, ct);
+            if (account is null) return Results.Redirect(destination + "#account-google-error");
+            var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, account.Id.ToString()), new("session-version", account.SecurityStamp) };
+            if (account.CanManageCatalog) claims.Add(new(ClaimTypes.Role, "CatalogAdmin"));
+            if (account.CanOrganizeTournaments) claims.Add(new(ClaimTypes.Role, "TournamentOrganizer"));
+            await context.SignInAsync(IdentityConstants.ApplicationScheme,
+                new ClaimsPrincipal(new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme)), new AuthenticationProperties { IsPersistent = false });
+            return Results.Redirect(destination + "#account-google-success");
+        });
+        return endpoints;
+    }
+    private static IResult InvalidLink() => Results.BadRequest(new { message = "Enlace inválido, vencido o ya utilizado. La contraseña debe tener entre 12 y 128 caracteres." });
+}

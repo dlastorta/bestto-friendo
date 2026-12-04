@@ -1,6 +1,6 @@
 # Roadmap — Tournament Manager
 
-Estado: Slices 01–15 integrados. Mejora posterior al MVP en curso: Swagger UI para desarrollo. Actualizado el 2026-12-03.
+Estado: Slices 01–16 y Swagger UI integrados. Slice 17: seguridad de cuentas en implementación. Actualizado el 2026-12-04.
 
 ## Objetivo
 
@@ -130,3 +130,7 @@ CatalogAdmin crea formatos/arquetipos; cada jugador clasifica su mazo opcionalme
 ## Slice 16 — Playoffs / Top 8 (en implementación)
 
 Entrega autorizada después del MVP: Top 8 opcional, cuadro fijo, sorteo auditado, regeneración previa al inicio, avance, cierre y publicación. Ver [alcance y aceptación](slices/16-PLAYOFFS.md). Swagger permanece en su PR independiente.
+
+## Slice 17 — Seguridad de cuentas (en implementación)
+
+Verificación obligatoria de email, recuperación de contraseña e inicio/vinculación segura con Google. SMTP configurable y buzón local. Ver [alcance](slices/17-SEGURIDAD-CUENTAS.md).

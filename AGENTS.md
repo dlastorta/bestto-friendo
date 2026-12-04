@@ -10,17 +10,21 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slice actual: 16 — Playoffs / Top 8
+## Slice actual: 17 — Seguridad de cuentas
 
 **Permitido:** agregar Swagger UI solo en Development reutilizando el OpenAPI existente, sin modificar autorización ni CSRF. Mantener el catálogo de formatos/arquetipos por CatalogAdmin, clasificación opcional propia congelada en revisiones y snapshots; estadísticas públicas solo de torneos publicados y presentaciones autorizadas, con cobertura. Resultados y puntos históricos separados por torneo/formato, sin porcentaje de rendimiento. Ver docs/slices/15-METAJUEGO.md. Mantener publicar/retirar torneos finalizados por su organizador propietario, consulta anónima de resultados por enlace y autorización/revocación individual de la presentación propia según docs/slices/14-PUBLICACION.md. Reabrir retira publicación; volver a cerrar no republica. Mantener y cerrar torneos completos, reabrir con motivo exclusivamente para corregir resultados y volver a cerrar; regenerar explícitamente solo la última ronda antes del primer cierre, conservando versiones anuladas y resultados según docs/slices/13-CIERRE.md. Mantener y generar rondas suizas según docs/slices/12-SUIZO.md; asignación manual de byes según docs/slices/11-BYES.md; tabla por puntos para organizador propietario con rol vigente y jugadores inscriptos; puestos compartidos (1, 1, 3) si persiste igualdad tras los criterios congelados. Aplicar fórmulas versión 1 de docs/slices/10-DESEMPATES.md solo a nuevos inicios; versión 0 conserva puntos. Reconstruir desde resultados vigentes y StartedRules, sin totales persistidos ni listas de mazos. Ver `docs/slices/09-TABLA.md`. Mantener slices anteriores; el organizador propietario crea partidas por ronda en torneos en curso y carga/corrige resultados. Dos jugadores distintos inscriptos, una partida por jugador y ronda. Victoria/derrota o empate; forfeit con ganador y puntos normales. Correcciones con motivo e historial de actor/fecha. Puntos derivados exclusivamente de `StartedRules`. Ver `docs/slices/08-PARTIDAS.md`.
 
-**No permitido en este trabajo:** reclasificar snapshots iniciados, inferir categorías automáticamente, exponer clasificaciones sin consentimiento, mezclar puntos de distintos torneos, renombrar/borrar taxonomías históricas; regenerar rondas anteriores a la última o cualquier ronda después del primer cierre, sobrescribir/borrar historial, cancelación/edición independiente de byes, publicación de torneos no finalizados o de listas sin consentimiento del jugador, eliminación de torneos, cambio de reglas históricas, edición de contendientes o borrado de partidas/resultados, conciliación de invitados, Elo, legalidad/importación de cartas. Google sigue pendiente. Swagger UI y OpenAPI no se habilitan en Staging ni Production. Nunca exponer listas de mazos desde partidas.
+**No permitido en este trabajo:** reclasificar snapshots iniciados, inferir categorías automáticamente, exponer clasificaciones sin consentimiento, mezclar puntos de distintos torneos, renombrar/borrar taxonomías históricas; regenerar rondas anteriores a la última o cualquier ronda después del primer cierre, sobrescribir/borrar historial, cancelación/edición independiente de byes, publicación de torneos no finalizados o de listas sin consentimiento del jugador, eliminación de torneos, cambio de reglas históricas, edición de contendientes o borrado de partidas/resultados, conciliación de invitados, Elo, legalidad/importación de cartas. Google se implementa exclusivamente con las garantías del Slice 17. Swagger UI y OpenAPI no se habilitan en Staging ni Production. Nunca exponer listas de mazos desde partidas.
 
 **Seguridad temporal:** crear juegos requiere `CatalogAdmin`; administrar torneos requiere `TournamentOrganizer`. Inscripción por enlace y presentación propia requieren sesión, sin rol administrativo. Perfil, biblioteca, inscripciones y snapshots se determinan por la cuenta autenticada, sin privilegios sobre listas ajenas. Roles revalidados por petición; escrituras con CSRF. **No publicar la API en Internet** sin completar recuperación/verificación de email y revisar configuración HTTPS, claves de cookies y operación de cuentas.
 
 ## Alcance aprobado del Slice 16
 
 Implementar Top 8 opcional según `docs/slices/16-PLAYOFFS.md`. Esta ampliación permite generar y regenerar cuadros antes de iniciarlos, conservando historia; las restricciones anteriores siguen aplicando al suizo. Sorteo auditado, inicio explícito, avance por ganador, cierre y publicación. Mantener separación del puntaje suizo.
+
+## Alcance aprobado del Slice 17
+
+Implementar verificación de email, recuperación e inicio/vinculación con Google según `docs/slices/17-SEGURIDAD-CUENTAS.md`. Amplía la restricción anterior de Google pendiente. No habilita despliegue público ni concede roles.
 
 ## Enfoque arquitectónico
 
@@ -80,7 +84,12 @@ Dependencias permitidas: `Api -> Application`, `Api -> Infrastructure` (composit
 - Registrar cambios de alcance conscientemente; ninguna decisión pendiente se da por resuelta por accidente.
 - Si no están instalados SDKs, Docker o paquetes, reportar con precisión qué verificaciones no se pudieron ejecutar.
 
-## Definition of Done — Slice 15
+## Definition of Done — Slice 17
+
+- Confirmación obligatoria también para cuentas existentes; recuperación con tokens separados, vencimiento, uso único e invalidación de sesiones.
+- Google opcional por configuración, sin unión automática por email; vinculación desde la misma sesión, sin transferir identidades ni conceder roles.
+- SMTP configurable con buzón local, pruebas sin proveedores externos, CSRF, límites de abuso y secretos fuera del repositorio.
+- Conservar las garantías de slices anteriores siguientes.
 
 - Partidas manuales API/React solo para el organizador propietario, en torneo iniciado, con jugadores inscriptos distintos y sin duplicación por ronda.
 - Resultado y correcciones con historial inmutable, actor de sesión, fecha, tipo y motivo; versiones esperadas impiden sobrescrituras.

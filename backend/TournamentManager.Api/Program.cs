@@ -59,7 +59,7 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
                 return;
             }
             var account = await accounts.FindAccountAsync(id, context.HttpContext.RequestAborted);
-            if (account is null) { context.RejectPrincipal(); return; }
+            if (account is null || context.Principal?.FindFirstValue("session-version") != account.SecurityStamp) { context.RejectPrincipal(); return; }
             var identity = (ClaimsIdentity)context.Principal!.Identity!;
             foreach (var role in identity.FindAll(ClaimTypes.Role).ToArray()) identity.RemoveClaim(role);
             if (account.CanManageCatalog) identity.AddClaim(new Claim(ClaimTypes.Role, "CatalogAdmin"));
@@ -93,6 +93,7 @@ builder.Services.AddScoped<GetGameHandler>();
 // La API es la composition root: referencia Infraestructura solo aquí para registrar dependencias.
 builder.Services.AddInfrastructure(builder.Configuration);
 
+AccountSecurityEndpoints.Configure(builder);
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -105,6 +106,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapIdentityEndpoints();
+app.MapAccountSecurityEndpoints();
 app.MapSystemEndpoints();
 app.MapGameEndpoints();
 app.MapTaxonomyEndpoints();

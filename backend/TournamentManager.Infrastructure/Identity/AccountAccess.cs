@@ -10,7 +10,7 @@ namespace TournamentManager.Infrastructure.Identity;
 internal sealed class AccountAccess(
     UserManager<IdentityUser<Guid>> users,
     SignInManager<IdentityUser<Guid>> signIn,
-    TournamentDbContext context) : IAccountAccess
+    TournamentDbContext context, IAccountRecovery recovery) : IAccountAccess
 {
     public async Task<AccountResult> RegisterAsync(string email, string password, Player player, CancellationToken ct)
     {
@@ -27,6 +27,7 @@ internal sealed class AccountAccess(
             context.Players.Add(player);
             await context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+            await recovery.RequestAsync(email, false, ct);
             return new(account.Id, new Dictionary<string, string[]>());
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
@@ -42,16 +43,16 @@ internal sealed class AccountAccess(
         if (account is null) return null;
         var result = await signIn.CheckPasswordSignInAsync(account, password, lockoutOnFailure: true);
         return result.Succeeded ? new(account.Id, await users.IsInRoleAsync(account, "CatalogAdmin"),
-            await users.IsInRoleAsync(account, "TournamentOrganizer")) : null;
+            await users.IsInRoleAsync(account, "TournamentOrganizer"), account.SecurityStamp ?? "") : null;
     }
 
     public async Task<AuthenticatedAccount?> FindAccountAsync(Guid accountId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var account = await users.FindByIdAsync(accountId.ToString());
-        if (account is null || await users.IsLockedOutAsync(account)) return null;
+        if (account is null || !account.EmailConfirmed || await users.IsLockedOutAsync(account)) return null;
         return new(account.Id, await users.IsInRoleAsync(account, "CatalogAdmin"),
-            await users.IsInRoleAsync(account, "TournamentOrganizer"));
+            await users.IsInRoleAsync(account, "TournamentOrganizer"), account.SecurityStamp ?? "");
     }
 }
 

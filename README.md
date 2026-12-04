@@ -173,3 +173,9 @@ Con la API en Development, abrir [Swagger UI](http://localhost:5080/swagger). Us
 Con ocho o más inscriptos y el suizo completo, el organizador puede generar un Top 8 opcional, revisar sus semillas e iniciarlo explícitamente. Los empates residuales se sortean y auditan. Antes del inicio se puede regenerar con motivo; después, el cuadro queda fijo. Cada fase requiere ganadores para avanzar. No hay empate, bye ni tercer puesto.
 
 La final debe tener ganador para cerrar. La publicación muestra campeón, subcampeón y cuadro separados de la tabla suiza; el metajuego sigue contando solo partidas suizas. Aplicar la migración `AddPlayoffs`, que conserva torneos anteriores sin Top y bloquea el downgrade si existe historial de playoffs. Ver [contratos y verificación](docs/slices/16-PLAYOFFS.md).
+
+## Verificación de email, recuperación y Google — Slice 17
+
+Registrar ya no inicia sesión: primero hay que confirmar el email. Las cuentas existentes deben usar «Reenviar verificación»; no se verifican automáticamente. Recuperar contraseña invalida las sesiones anteriores.
+
+Para desarrollo, `docker compose up -d mailpit` abre un buzón local en http://localhost:8025 y SMTP en localhost:1025, ambos solo loopback. No envía correos a Internet. Google se habilita únicamente al configurar su cliente OAuth. Ver [configuración, transición y pruebas](docs/slices/17-SEGURIDAD-CUENTAS.md).

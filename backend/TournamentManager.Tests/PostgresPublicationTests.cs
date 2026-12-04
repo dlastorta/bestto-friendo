@@ -17,7 +17,7 @@ public sealed class PostgresPublicationTests
     public async Task ConsentAndSnapshotReplacementCannotAuthorizeAnotherVersion(bool consentFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
+        using var factory = AccountTestFactory.Create(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
         var ra = a.ServiceProvider.GetRequiredService<ITournamentRegistrations>();
@@ -57,7 +57,7 @@ public sealed class PostgresPublicationTests
     public async Task AnonymousPublicationRequiresOwnerAndIndividualConsentAndDisappearsOnReopening()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var (id, p) = await Closed(factory, owner, player);
         var path = $"/api/tournaments/{id}"; var page = $"/api/public/tournaments/{id}"; var mine = $"/api/registrations/{id}/deck/visibility";
@@ -108,7 +108,7 @@ public sealed class PostgresPublicationTests
     public async Task PublicationAndReopeningConflictInBothCommitOrders(bool publishFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
+        using var factory = AccountTestFactory.Create(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await Closed(factory, owner, player);
         using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
         var da = a.ServiceProvider.GetRequiredService<ITournamentDrafts>(); var db = b.ServiceProvider.GetRequiredService<ITournamentDrafts>();

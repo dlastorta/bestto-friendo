@@ -204,3 +204,7 @@ El usuario eligió resultados y puntos por torneo, no un porcentaje de rendimien
 ## Playoffs — Slice 16 (confirmado el 2026-12-03)
 
 Top 8 opcional tras suizo completo, mínimo ocho jugadores, eliminación directa sin tercer puesto. Cruces 1–8, 4–5, 2–7, 3–6 y cuadro fijo. Igualdades residuales: sorteo auditado para semillas. Antes del inicio explícito se puede regenerar con historial; después, corregir el suizo no cambia el cuadro. Sin empates; cambiar ganador solo antes de generar la siguiente fase. Amplía el apartado de playoffs futuros; ver [política](slices/16-PLAYOFFS.md).
+
+## Identidad — Slice 17 (2026-12-04)
+
+Email verificado obligatorio, incluidas cuentas existentes. Recuperación por enlace de correo. Google no fusiona cuentas por email: vinculación explícita desde la cuenta autenticada. No concede roles. Ver [política](slices/17-SEGURIDAD-CUENTAS.md).

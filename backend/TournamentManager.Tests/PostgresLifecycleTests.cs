@@ -14,7 +14,7 @@ public sealed class PostgresLifecycleTests
     public async Task HttpReplacementAndClosurePreserveHistoryAndEnforcePermissions()
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var (id, _) = await PostgresByeTests.Seed(factory, owner, player, false);
         var path = $"/api/tournaments/{id}";
@@ -55,7 +55,7 @@ public sealed class PostgresLifecycleTests
     public async Task ClosureAndRegenerationExcludeEachOtherAtomically(bool closeFirst)
     {
         if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await PostgresByeTests.Seed(factory, owner, player, false);
         using (var seed = factory.Services.CreateScope())

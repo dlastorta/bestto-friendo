@@ -180,3 +180,9 @@ La API incorpora Swashbuckle.AspNetCore.SwaggerUI 11.0.1 únicamente como interf
 Infrastructure carga el cuadro y su historial y confirma las mutaciones con `SaveChangesAsync`. `MatchesVersion`, `ResultsVersion` y `LifecycleVersion` coordinan generación, inicio, avance, correcciones y cierre. La migración `AddPlayoffs` agrega tablas independientes del suizo y referencias de cierre a cada revisión de resultado. El downgrade rechaza borrar historia existente.
 
 La lectura pública conserva la transacción RepeatableRead y proyecta únicamente semillas, enfrentamientos y resultados vigentes. Las partidas Top no ingresan a la tabla ni al metajuego suizo. React presenta los contratos, confirma operaciones y retira la vista ante pérdida de acceso. Ver [Slice 16](slices/16-PLAYOFFS.md).
+
+## Slice 17 — Seguridad de cuentas
+
+Application define puertos IAccountRecovery, IAccountEmail e IExternalAccounts, sin Identity ni EF. Infrastructure utiliza UserManager, tokens Data Protection con propósito separado y vencimiento de una hora, MailKit SMTP y transacciones para perfil/vínculos externos. API configura OAuth Google con estado, correlación y PKCE; recibe claims del servidor del proveedor, nunca del cliente. Cookies incluyen SecurityStamp revalidado en cada petición junto con email confirmado y roles. ResetPassword y RemoveLogin invalidan sesiones anteriores. No cambia el esquema: las tablas Identity existentes ya contienen email confirmado, security stamp y logins externos.
+
+Los enlaces de correo usan un origen configurado, no Host del request, y fragmentos que React retira de la URL. La confirmación requiere acción explícita y POST con CSRF, evitando que un escáner de enlaces la consuma. Reenvío/recuperación responden genéricamente; fallos SMTP se registran sin dirección, enlace ni contenido. Google deshabilitado mientras faltan credenciales. Ver [operación y pruebas](slices/17-SEGURIDAD-CUENTAS.md).

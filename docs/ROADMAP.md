@@ -1,6 +1,6 @@
 # Roadmap — Tournament Manager
 
-Estado: Slices 01–14 integrados; Slice 15 en implementación y verificación. Actualizado el 2026-12-03.
+Estado: Slices 01–15 integrados. Mejora posterior al MVP en curso: Swagger UI para desarrollo. Actualizado el 2026-12-03.
 
 ## Objetivo
 
@@ -56,9 +56,9 @@ Aplicación web para organizar torneos de distintos juegos, comenzando por el si
 
 Solicitada el 2026-11-24. Incorporar Google como proveedor de inicio de sesión conservando el perfil y la propiedad de la biblioteca. No incluido en Slice 02. Antes de implementarlo, definir vinculación/desvinculación de cuentas, verificación de email y recuperación; no fusionar cuentas automáticamente solo por coincidencia de email.
 
-## Herramienta pendiente — Swagger UI
+## Herramienta posterior al MVP — Swagger UI
 
-Acordado el 2026-11-25: agregar Swagger UI al final, sin adelantarlo al Slice 04. El documento OpenAPI JSON sigue disponible solo en desarrollo en `/openapi/v1.json`.
+Acordado el 2026-11-25 y retomado tras integrar Slice 15: Swagger UI en `/swagger`, solo en Development, reutilizando `/openapi/v1.json`. Sesión por cookie y CSRF existentes, sin cambios de permisos ni dominio. No es un nuevo slice funcional numerado. Ver [uso y verificaciones](SWAGGER.md).
 
 ## Backlog futuro — Finanzas y tercer tiempo (fuera del MVP)
 

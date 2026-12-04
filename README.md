@@ -163,3 +163,7 @@ En «Mis inscripciones», cada jugador puede autorizar compartir el nombre y la 
 Los administradores del catálogo crean formatos y arquetipos por juego. En la biblioteca, cada jugador puede seleccionar formato y arquetipo; la revisión y la presentación conservan su clasificación histórica. No se validan cartas ni se infieren estrategias automáticamente.
 
 La sección pública «Metajuego» permite consultar por juego, formato y torneo. Muestra popularidad de las presentaciones autorizadas, cobertura y resultados/puntos de partidas jugadas según las reglas históricas de cada torneo. No mezcla puntajes entre torneos ni incluye byes, forfeits o rondas anuladas como enfrentamientos. Revocar consentimiento o retirar publicación excluye datos al volver a consultar. Ver [contratos y verificación](docs/slices/15-METAJUEGO.md).
+
+## Swagger UI — Desarrollo local
+
+Con la API en Development, abrir [Swagger UI](http://localhost:5080/swagger). Usa el OpenAPI existente y permite probar endpoints con la sesión por cookie; obtiene un token CSRF nuevo antes de cada escritura. No está disponible en Staging ni Production. Ver [instrucciones y verificaciones](docs/SWAGGER.md).

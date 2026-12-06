@@ -5,7 +5,6 @@ using TournamentManager.Application.Features.Games.GetGame;
 using TournamentManager.Application.Features.Games.ListGames;
 using TournamentManager.Infrastructure;
 using Microsoft.AspNetCore.Identity;
-using System.Threading.RateLimiting;
 using System.Security.Claims;
 using TournamentManager.Api.Features.Identity;
 using TournamentManager.Application.Features.Identity;
@@ -80,13 +79,7 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
         ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 });
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = 429;
-    options.AddPolicy("accounts", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-});
+AbuseProtection.Configure(builder);
 builder.Services.AddScoped<CreateGameHandler>();
 builder.Services.AddScoped<ListGamesHandler>();
 builder.Services.AddScoped<GetGameHandler>();
@@ -96,6 +89,10 @@ builder.Services.AddInfrastructure(builder.Configuration);
 AccountSecurityEndpoints.Configure(builder);
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+app.UseRouting();
+app.Use((context, next) => app.Services.GetRequiredService<RequestAdmission>().InvokeAsync(context, next));
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -103,8 +100,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseRateLimiter();
+app.UseAuthorization();
 app.MapIdentityEndpoints();
 app.MapAccountSecurityEndpoints();
 app.MapSystemEndpoints();

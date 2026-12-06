@@ -19,7 +19,7 @@ public static class SwissRoundEndpoints
         {
             var result = await handler.GenerateAsync(id, command, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
-        });
+        }).RequireRateLimiting("expensive");
         return endpoints;
     }
 }

@@ -20,7 +20,7 @@ public static class PlayoffEndpoints
             {
                 var view = await handler.ExecuteAsync(id, action, command, null, ct);
                 return view is null ? Results.NotFound() : Results.Ok(view);
-            });
+            }).RequireRateLimiting("expensive");
         group.MapPost("/matches/{matchId:guid}/result", async (Guid id, Guid matchId, PlayoffCommand command, PlayoffsHandler handler, CancellationToken ct) =>
         {
             var view = await handler.ExecuteAsync(id, "result", command, matchId, ct);

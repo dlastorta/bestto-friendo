@@ -55,11 +55,11 @@ public static class AccountSecurityEndpoints
         group.MapPost("/confirmation", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>
         {
             await recovery.RequestAsync(command.Email, false, ct); return Results.NoContent();
-        }).RequireRateLimiting("accounts");
+        }).RequireRateLimiting("email");
         group.MapPost("/recovery", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>
         {
             await recovery.RequestAsync(command.Email, true, ct); return Results.NoContent();
-        }).RequireRateLimiting("accounts");
+        }).RequireRateLimiting("email");
         group.MapPost("/confirm-email", async (EmailToken command, IAccountRecovery recovery, CancellationToken ct) =>
             await recovery.ConfirmAsync(command.Email, command.Token, ct) ? Results.NoContent() : InvalidLink()).RequireRateLimiting("accounts");
         group.MapPost("/reset-password", async (ResetAccountPassword command, IAccountRecovery recovery, CancellationToken ct) =>

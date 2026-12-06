@@ -134,3 +134,9 @@ Entrega autorizada después del MVP: Top 8 opcional, cuadro fijo, sorteo auditad
 ## Slice 17 — Seguridad de cuentas (en implementación)
 
 Verificación obligatoria de email, recuperación de contraseña e inicio/vinculación segura con Google. SMTP configurable y buzón local. Ver [alcance](slices/17-SEGURIDAD-CUENTAS.md).
+
+Ampliación autorizada el 2026-12-05: límites globales, por cuenta/IP, operaciones
+costosas, concurrencia y tamaño de cuerpos; proxy explícito y mensajes 429 sin
+reintentos. Aceptación: presupuestos independientes entre jugadores autenticados
+de una red, rechazo previo al trabajo protegido, configuración validada, pruebas
+aisladas y conservación de permisos/CSRF. Ver [operación](ABUSE_PROTECTION.md).

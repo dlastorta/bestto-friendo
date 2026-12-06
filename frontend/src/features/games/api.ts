@@ -30,6 +30,7 @@ export class GameApiError extends Error {
 function getErrorMessage(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) return undefined
   if ('message' in payload && typeof payload.message === 'string') return payload.message
+  if ('title' in payload && typeof payload.title === 'string') return payload.title
   if ('errors' in payload && typeof payload.errors === 'object' && payload.errors !== null) {
     const lists = Object.values(payload.errors).filter(Array.isArray) as string[][]
     return lists.flat()[0]

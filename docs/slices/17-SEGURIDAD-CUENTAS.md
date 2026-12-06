@@ -67,3 +67,21 @@ Antes de despliegue público: configurar origen HTTPS real, proxy confiable, pro
 Pendientes: recorrido visual completo y prueba contra Google/SMTP reales con credenciales del entorno. Docker no estaba activo durante esta ejecución, por lo que no se levantó Mailpit de Compose. No se enviaron correos externos. Backend nativo Windows no ejecutado por el bloqueo conocido de Smart App Control; se usó WSL. CI remoto pendiente al abrir el PR.
 
 Para reproducir: comandos de restore/test/build/auditoría del README con una base aislada y migrada. Manualmente: registrar → abrir Mailpit → confirmar enlace → ingresar; solicitar recuperación → elegir contraseña → comprobar que otra sesión devuelve 401. Configurado Google: probar nueva cuenta, colisión con email local, vinculación desde perfil, cancelar consentimiento, cambio de sesión durante vinculación y desvinculación con/sin contraseña local.
+
+## Verificación local adicional — 2026-12-05/06
+
+- Mailpit de Compose iniciado: correo real de registro recibido en el buzón local,
+  bloqueo de ingreso antes de verificar, confirmación explícita por navegador,
+  ingreso posterior y cierre de sesión comprobados con una cuenta ficticia.
+- Solicitud de recuperación por navegador y recepción del enlace en Mailpit
+  comprobadas. El usuario completó el cambio de contraseña en navegador y se
+  verificó el mensaje «Contraseña actualizada. Iniciá sesión nuevamente.».
+  La revocación de sesiones y el rechazo de tokens reutilizados están cubiertos
+  por tests automatizados; no se afirma un nuevo login manual tras el cambio.
+- Corregido el enlace recibido en una pestaña ya abierta: escucha hashchange,
+  presenta la acción y retira el token de la URL sin recargar. Prueba de regresión
+  y revisión visual del formulario corregido; no se envía automáticamente.
+- 76/76 tests frontend y build correctos tras la corrección. Última suite backend:
+  155/155 con PostgreSQL real, incluyendo las nuevas protecciones de consumo.
+- Google real queda expresamente postergado por el usuario hasta disponer de
+  credenciales OAuth. No se configuró SMTP externo ni despliegue público.

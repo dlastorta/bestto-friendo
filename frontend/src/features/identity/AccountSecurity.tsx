@@ -11,7 +11,7 @@ function readLink() {
 }
 
 export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolean; onSessionEnded: () => void }) {
-  const [link] = useState(readLink)
+  const [link, setLink] = useState(readLink)
   useEffect(() => { if (link) window.history.replaceState(null, '', window.location.pathname + window.location.search) }, [link])
   const [email, setEmail] = useState(link?.email ?? '')
   const [password, setPassword] = useState('')
@@ -21,6 +21,16 @@ export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolea
   const [busy, setBusy] = useState(false)
   const [used, setUsed] = useState(false)
   const [methods, setMethods] = useState<{ hasPassword: boolean; hasGoogle: boolean } | null>(null)
+  useEffect(() => {
+    function receiveLink() {
+      const incoming = readLink()
+      if (!incoming) return
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      setLink(incoming); setEmail(incoming.email); setPassword(''); setUsed(false); setError(''); setMessage('')
+    }
+    window.addEventListener('hashchange', receiveLink)
+    return () => window.removeEventListener('hashchange', receiveLink)
+  }, [])
   useEffect(() => {
     let active = true
     void identityRequest<{ google: boolean }>('/api/auth/providers').then(v => { if (active) setGoogle(v.google) }).catch(() => {})
@@ -41,7 +51,7 @@ export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolea
     token.type = 'hidden'; token.name = '__RequestVerificationToken'; token.value = headers['X-CSRF-TOKEN']
     form.append(token); document.body.append(form); form.submit(); form.remove()
   }
-  return <section aria-label="Seguridad de la cuenta">
+  return <section className="account-security" aria-label="Seguridad de la cuenta">
     <h3>Acceso y recuperación</h3>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     <fieldset disabled={busy}>
@@ -49,14 +59,14 @@ export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolea
         await identityRequest('/api/auth/confirm-email', 'POST', { email: link.email, token: link.token })
         setUsed(true); setMessage('Email verificado. Ya podés iniciar sesión.')
       })}>Confirmar mi email</button>}
-      {!used && link?.action === 'reset' && <form onSubmit={e => { e.preventDefault(); void run(async () => {
+      {!used && link?.action === 'reset' && <form className="game-form" onSubmit={e => { e.preventDefault(); void run(async () => {
         await identityRequest('/api/auth/reset-password', 'POST', { email: link.email, token: link.token, password })
         setPassword(''); setUsed(true); onSessionEnded(); setMessage('Contraseña actualizada. Iniciá sesión nuevamente.')
       }) }}>
         <label>Nueva contraseña<input type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} /></label>
         <button>Guardar nueva contraseña</button>
       </form>}
-      <form onSubmit={e => { e.preventDefault(); void run(async () => {
+      <form className="game-form" onSubmit={e => { e.preventDefault(); void run(async () => {
         await identityRequest('/api/auth/recovery', 'POST', { email })
         setMessage('Si existe una cuenta verificada, recibirá un enlace para establecer una contraseña.')
       }) }}>

@@ -12,7 +12,7 @@ public static class TaxonomyEndpoints
         {
             http.Response.Headers.CacheControl = "no-store";
             return Results.Ok(await handler.GetAsync(gameId, tournamentId, formatId, ct));
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting("expensive");
         var group = endpoints.MapGroup("/api/games/{gameId:guid}/taxonomy").AddEndpointFilter<TaxonomyErrors>();
         group.MapGet("", async (Guid gameId, GameTaxonomyHandler handler, CancellationToken ct) => Results.Ok(await handler.ListAsync(gameId, ct)));
         group.MapPost("/formats", async (Guid gameId, CreateFormat command, GameTaxonomyHandler handler, CancellationToken ct) =>

@@ -9,6 +9,7 @@ export class AuthenticationError extends Error {
 
 export async function csrfHeaders(): Promise<Record<string, string>> {
   const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+  if (response.status === 429) throw new Error('Demasiadas solicitudes. Esperá antes de intentar nuevamente.')
   if (!response.ok) throw new Error('No se pudo preparar el formulario. Intentá nuevamente.')
   const { token } = await response.json() as { token: string }
   return { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }

@@ -1,5 +1,11 @@
 # Arquitectura — Tournament Manager
 
+Protección de consumo: admisión global y concurrencia antes de validar cookies;
+límites por identidad después de autenticación y antes de autorización/endpoints.
+Kestrel limita cuerpos a 1 MiB. ForwardedHeaders solo confía en proxies explícitos.
+Todo reside en API, con contadores por proceso y sin nuevas dependencias.
+Ver [configuración y límites operativos](ABUSE_PROTECTION.md).
+
 Estado: Slice 16 (playoffs opcionales, con historia y publicación). La separación estricta de proyectos se mantiene desde el bootstrap.
 
 ## Decisiones

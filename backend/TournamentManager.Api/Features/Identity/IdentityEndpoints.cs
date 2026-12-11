@@ -52,7 +52,7 @@ public static class IdentityEndpoints
                 return Results.StatusCode(StatusCodes.Status201Created);
             }
             catch (PlayerRuleViolationException ex) { return InvalidProfile(ex); }
-        }).RequireRateLimiting("accounts");
+        }).RequireRateLimiting("email");
 
         auth.MapPost("/login", async (LoginAccount command, IAccountAccess accounts, HttpContext context, CancellationToken ct) =>
         {

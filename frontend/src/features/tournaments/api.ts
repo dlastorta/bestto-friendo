@@ -13,8 +13,8 @@ export async function tournamentRequest<T>(path = '', body?: unknown, method = b
   if (response.status === 401) throw new AuthenticationError()
   if (response.status === 403) throw new TournamentPermissionError('Necesitás el rol de organizador.')
   if (!response.ok) {
-    const error = await response.json().catch(() => ({})) as { message?: string; errors?: Record<string, string[]> }
-    throw new Error(error.message ?? Object.values(error.errors ?? {}).flat()[0] ?? 'No se pudo completar la operación.')
+    const error = await response.json().catch(() => ({})) as { message?: string; title?: string; errors?: Record<string, string[]> }
+    throw new Error(error.message ?? Object.values(error.errors ?? {}).flat()[0] ?? error.title ?? 'No se pudo completar la operación.')
   }
   return response.json() as Promise<T>
 }

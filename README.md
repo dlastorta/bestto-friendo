@@ -1,5 +1,7 @@
 # Tournament Manager
 
+Protección de consumo: [límites de API y configuración de proxy](docs/ABUSE_PROTECTION.md).
+
 Organizador de torneos multijuego, desarrollado por **Vertical Slices** en un monorepo con separación estricta entre **Domain, Application, Infrastructure y API**. El roadmap aprobado contempla biblioteca personal de mazos, snapshot al inscribirse, suizo, desempates ordenados, publicación y metajuego, pero se implementa una funcionalidad por vez.
 
 ## Estado — Slice 12: Rondas suizas

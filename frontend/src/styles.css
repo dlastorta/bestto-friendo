@@ -97,6 +97,8 @@ button span { margin-right: 6px; font-size: 17px; }
 .catalog-layout { display: grid; grid-template-columns: minmax(275px, 405px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .game-form, .game-card, .catalog-empty { background: #152338; border: 1px solid #30445f; border-radius: 13px; }
 .game-form { padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+.account-security > fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.account-security .game-form input { margin-top: 6px; }
 .form-header { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
 .form-header h3, .game-card h3, .catalog-empty h3 { margin: 0; font-size: 17px; }
 .form-header p, .game-card p, .catalog-empty p { color: #9eb1ca; font-size: 12px; line-height: 1.5; margin: 4px 0 0; }

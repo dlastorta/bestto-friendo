@@ -29,7 +29,7 @@ public static class LifecycleEndpoints
         {
             var result = await handler.RegenerateAsync(id, command, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
-        });
+        }).RequireRateLimiting("expensive");
         group.MapGet("/rounds/history", async (Guid id, SwissRoundsHandler handler, CancellationToken ct) =>
         {
             var result = await handler.HistoryAsync(id, ct);

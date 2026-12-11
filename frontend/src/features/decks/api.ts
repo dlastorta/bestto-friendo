@@ -12,8 +12,8 @@ export async function deckRequest<T>(path = '', method = 'GET', body?: unknown):
   })
   if (response.status === 401) throw new AuthenticationError()
   if (!response.ok) {
-    const error = await response.json().catch(() => ({})) as { message?: string; errors?: Record<string, string[]> }
-    throw new Error(error.message ?? Object.values(error.errors ?? {}).flat()[0] ?? 'No se pudo completar la operación.')
+    const error = await response.json().catch(() => ({})) as { message?: string; title?: string; errors?: Record<string, string[]> }
+    throw new Error(error.message ?? Object.values(error.errors ?? {}).flat()[0] ?? error.title ?? 'No se pudo completar la operación.')
   }
   return response.json() as Promise<T>
 }

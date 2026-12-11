@@ -6,6 +6,20 @@ import { AccountSecurity } from './AccountSecurity'
 afterEach(() => { vi.unstubAllGlobals(); window.history.replaceState(null, '', '/') })
 const response = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body })
 
+it('recibe un enlace en la pestaña abierta y retira el token sin recargar ni confirmarlo automáticamente', async () => {
+  const request = vi.fn(async (url: string) => response(url.endsWith('/csrf') ? { token: 'csrf' } : { google: false }, url.endsWith('/confirm-email') ? 204 : 200))
+  vi.stubGlobal('fetch', request)
+  render(<AccountSecurity signedIn={false} onSessionEnded={vi.fn()} />)
+  window.history.replaceState(null, '', '/#account-confirm?email=late%40example.test&token=late-token')
+  fireEvent(window, new HashChangeEvent('hashchange'))
+  expect(window.location.hash).toBe('')
+  expect(screen.getByLabelText('Email para recuperar o verificar')).toHaveValue('late@example.test')
+  expect(request).not.toHaveBeenCalledWith('/api/auth/confirm-email', expect.anything())
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar mi email' }))
+  expect(await screen.findByText('Email verificado. Ya podés iniciar sesión.')).toBeInTheDocument()
+  expect(request).toHaveBeenCalledWith('/api/auth/confirm-email', expect.objectContaining({ body: JSON.stringify({ email: 'late@example.test', token: 'late-token' }) }))
+})
+
 it('conserva el enlace en StrictMode, lo retira de la URL y confirma solo mediante acción con CSRF', async () => {
   window.location.hash = 'account-confirm?email=ana%40example.test&token=private-token'
   const request = vi.fn(async (url: string) => response(url.endsWith('/csrf') ? { token: 'csrf' } : { google: false }, url.endsWith('/confirm-email') ? 204 : 200))

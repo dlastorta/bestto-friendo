@@ -35,6 +35,29 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         ledger.HasOne<Tournament>().WithOne().HasForeignKey<TournamentManager.Domain.Finance.TournamentLedger>(l => l.TournamentId).OnDelete(DeleteBehavior.Restrict);
         ledger.HasMany(l => l.Entries).WithOne().HasForeignKey(e => e.TournamentId).OnDelete(DeleteBehavior.Restrict);
         ledger.Navigation(l => l.Entries).HasField("entries");
+        ledger.Ignore(l => l.CurrentBudget);
+        ledger.HasMany(l => l.Budgets).WithOne().HasForeignKey(b => b.TournamentId).OnDelete(DeleteBehavior.Restrict);
+        ledger.Navigation(l => l.Budgets).HasField("budgets");
+        var budget = modelBuilder.Entity<TournamentManager.Domain.Finance.BudgetRevision>();
+        budget.ToTable("tournament_budget_revisions");
+        budget.HasKey(b => new { b.TournamentId, b.Revision });
+        budget.Property(b => b.Revision).ValueGeneratedNever();
+        budget.Property(b => b.Currency).HasMaxLength(3);
+        budget.Property(b => b.ReservePercent).HasPrecision(5, 2);
+        budget.Property(b => b.Reason).HasMaxLength(500);
+        budget.Property(b => b.PreviousEntryFee).HasPrecision(18, 2);
+        budget.Property(b => b.AppliedEntryFee).HasPrecision(18, 2);
+        budget.Ignore(b => b.Total); budget.Ignore(b => b.SuggestedEntryFee);
+        budget.HasOne<Player>().WithMany().HasForeignKey(b => b.ActorPlayerId).OnDelete(DeleteBehavior.Restrict);
+        budget.OwnsMany(b => b.Lines, lines =>
+        {
+            lines.ToTable("tournament_budget_lines");
+            lines.WithOwner().HasForeignKey("TournamentId", "Revision");
+            lines.HasKey("TournamentId", "Revision", "Category");
+            lines.Property(l => l.Category).HasMaxLength(80);
+            lines.Property(l => l.Amount).HasPrecision(18, 2);
+        });
+        budget.Navigation(b => b.Lines).HasField("lines");
         var entry = modelBuilder.Entity<TournamentManager.Domain.Finance.LedgerEntry>();
         entry.ToTable("ledger_entries"); entry.HasKey(e => e.Id); entry.Property(e => e.Id).ValueGeneratedNever();
         entry.Property(e => e.Kind).HasMaxLength(20); entry.Property(e => e.Amount).HasPrecision(18, 2);

@@ -2,6 +2,12 @@
 
 ## Clientes y finanzas — confirmado el 2026-12-07
 
+Slice 20 confirmado el 2026-12-11: presupuesto por categoría y estimación manual
+de inscripciones pagas; precio sugerido = total × (1 + reserva / 100) / estimación,
+redondeado hacia arriba a dos decimales. Sin sugerencia cuando la estimación es cero.
+Aplicación explícita solo antes del primer movimiento; guardar presupuestos nunca
+cambia automáticamente precios, movimientos ni saldos. Ver [Slice 20](slices/20-PRESUPUESTOS.md).
+
 Datos y cuentas independientes por cliente en una aplicación compartida. Solo la
 empresa proveedora habilita módulos. Conservar los datos actuales en un cliente
 inicial, sin cambiar IDs ni historial. Deshabilitar finanzas conserva consulta

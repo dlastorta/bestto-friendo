@@ -17,7 +17,7 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -390,6 +390,55 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.HasKey("DeckId", "Number");
 
                     b.ToTable("deck_revisions", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.BudgetRevision", b =>
+                {
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("AppliedEntryFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<int>("EstimatedPaidEntries")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FormulaVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("PreviousEntryFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("ReservePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("TournamentId", "Revision");
+
+                    b.HasIndex("ActorPlayerId");
+
+                    b.ToTable("tournament_budget_revisions", (string)null);
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
@@ -1318,6 +1367,47 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Finance.BudgetRevision", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("ActorPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Finance.TournamentLedger", null)
+                        .WithMany("Budgets")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("TournamentManager.Domain.Finance.BudgetLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("TournamentId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Revision")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Category")
+                                .HasMaxLength(80)
+                                .HasColumnType("character varying(80)");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)");
+
+                            b1.HasKey("TournamentId", "Revision", "Category");
+
+                            b1.ToTable("tournament_budget_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TournamentId", "Revision");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Players.Player", null)
@@ -1588,6 +1678,8 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("TournamentManager.Domain.Finance.TournamentLedger", b =>
                 {
+                    b.Navigation("Budgets");
+
                     b.Navigation("Entries");
                 });
 

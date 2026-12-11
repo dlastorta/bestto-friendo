@@ -2,6 +2,11 @@
 
 ## Próximas entregas autorizadas — 2026-12-07
 
+Slice 20 autorizado el 2026-12-11: [presupuestos y precio sugerido](slices/20-PRESUPUESTOS.md).
+Sobre Finanzas, con aplicación explícita del precio antes del primer movimiento.
+Implementado y verificado localmente (199 tests backend y 86 frontend); pendiente
+de revisión/integración sobre los slices 18–19.
+
 1. [Slice 18: clientes y módulos](slices/18-CLIENTES-MODULOS.md): aislamiento completo,
    panel exclusivo de plataforma y consulta histórica al deshabilitar gastos.
 2. [Slice 19: finanzas manuales](slices/19-FINANZAS.md): pagos, exenciones, gastos y

@@ -33,6 +33,14 @@ es atómica en la base del cliente y la habilitación se usa como exclusión mut
 Ver [operación y alta de clientes](slices/18-CLIENTES-MODULOS.md) y
 [contratos de finanzas](slices/19-FINANZAS.md).
 
+Slice 20: las revisiones de presupuesto pertenecen al ledger y comparten su versión
+optimista. Domain calcula el precio sugerido en decimal, con redondeo hacia arriba;
+Application autoriza y coordina la aplicación explícita. La revisión de aplicación
+registra actor, fecha y precios anterior/nuevo sin crear un movimiento. EF persiste
+revisiones/categorías en tablas propias; React muestra la sugerencia devuelta por
+la API, sin duplicar la fórmula. Una consulta única carga ledger, movimientos y
+presupuestos coherentemente. Ver [Slice 20](slices/20-PRESUPUESTOS.md).
+
 ## Decisiones
 
 - **Monorepo:** `backend/`, `frontend/`, `docs/`, `scripts/`.

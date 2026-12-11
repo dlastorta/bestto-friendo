@@ -13,7 +13,7 @@ using Xunit;
 
 namespace TournamentManager.Tests;
 
-public sealed class PostgresFinanceTests
+public sealed partial class PostgresFinanceTests
 {
     [PostgresFact]
     public async Task OwnerOnlyManualFinancePreservesHistoryAndDisabledModuleIsReadOnly()

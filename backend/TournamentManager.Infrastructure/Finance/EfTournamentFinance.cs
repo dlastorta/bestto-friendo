@@ -12,7 +12,8 @@ namespace TournamentManager.Infrastructure.Finance;
 internal sealed class EfTournamentFinance(TournamentDbContext db) : ITournamentFinance
 {
     public Task<TournamentLedger?> FindAsync(Guid tournamentId, CancellationToken ct) =>
-        db.Set<TournamentLedger>().Include(l => l.Entries).SingleOrDefaultAsync(l => l.TournamentId == tournamentId, ct);
+        db.Set<TournamentLedger>().Include(l => l.Entries).Include(l => l.Budgets).ThenInclude(b => b.Lines)
+            .AsSingleQuery().SingleOrDefaultAsync(l => l.TournamentId == tournamentId, ct);
     public async Task SaveAsync(TournamentLedger ledger, bool isNew, CancellationToken ct)
     {
         if (isNew) db.Add(ledger);

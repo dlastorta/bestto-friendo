@@ -40,7 +40,7 @@ public sealed class PostgresClientsTests
         var email = $"tenant-{Guid.NewGuid():N}@example.test";
         await IdentityEndpointsTests.RegisterAndLogin(root, email, "Cuenta inicial", factory);
         var rootProfile = (await root.GetFromJsonAsync<PlayerProfile>("/api/me"))!;
-        Guid gameId, deckId, invite;
+        Guid gameId, deckId, invite, tournamentId;
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
@@ -55,6 +55,10 @@ public sealed class PostgresClientsTests
             var tournament = Tournament.CreateDraft(rootProfile.Id, game.Id, "Solo cliente inicial");
             tournament.EnableRegistrationLink();
             await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().AddAsync(tournament, default);
+            tournamentId = tournament.Id;
+            var ledger = TournamentManager.Domain.Finance.TournamentLedger.Create(tournament.Id, "ARS", 100);
+            ledger.SaveBudget([new("Local privado", 300)], 3, 10, "", ledger.Version, rootProfile.Id, DateTimeOffset.UtcNow);
+            await scope.ServiceProvider.GetRequiredService<TournamentManager.Application.Features.Finance.ITournamentFinance>().SaveAsync(ledger, true, default);
             invite = tournament.RegistrationToken!.Value;
         }
         var host = $"client-{Guid.NewGuid():N}.example.test";
@@ -89,6 +93,7 @@ public sealed class PostgresClientsTests
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var user = (await users.FindByEmailAsync(email))!;
             Assert.True((await users.AddToRoleAsync(user, "CatalogAdmin")).Succeeded);
+            Assert.True((await users.AddToRoleAsync(user, "TournamentOrganizer")).Succeeded);
             // Even an accidentally listed tenant account cannot operate the platform from that tenant.
             config["Platform:AdministratorAccountIds:1"] = user.Id.ToString();
         }
@@ -97,6 +102,9 @@ public sealed class PostgresClientsTests
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync("/api/platform/clients")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/games/{gameId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/decks/{deckId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/tournaments/{tournamentId}/finance")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.PutAsJsonAsync($"/api/tournaments/{tournamentId}/finance/budget",
+            new TournamentManager.Application.Features.Finance.SaveTournamentBudget([new("Intento ajeno", 1)], 1, 0, "Cambio", 2))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/registrations/invite/{invite}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.PostAsJsonAsync($"/api/registrations/invite/{invite}", new { })).StatusCode);
         // Supplying a tenant selector header cannot change the host-bound database.

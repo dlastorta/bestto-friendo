@@ -6,6 +6,10 @@ Organizador de torneos multijuego, desarrollado por **Vertical Slices** en un mo
 
 ## Estado — Slices 18 y 19: clientes y finanzas manuales
 
+Slice 20 agrega [presupuestos y precio sugerido](docs/slices/20-PRESUPUESTOS.md):
+estimación por categorías y reserva, historial y aplicación explícita del precio
+antes del primer movimiento. Aplicar también `AddTournamentBudgets` en cada base.
+
 La aplicación comparte proceso con cuentas y datos independientes por cliente.
 La empresa proveedora administra habilitaciones; finanzas deshabilitadas conservan
 consulta autorizada. Pagos, exenciones, gastos y anulaciones se registran manualmente,

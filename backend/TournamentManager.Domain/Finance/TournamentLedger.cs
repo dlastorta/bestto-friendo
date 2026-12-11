@@ -3,12 +3,50 @@ namespace TournamentManager.Domain.Finance;
 public sealed class TournamentLedger
 {
     private readonly List<LedgerEntry> entries = [];
+    private readonly List<BudgetRevision> budgets = [];
     private TournamentLedger() { }
     public Guid TournamentId { get; private set; }
     public string Currency { get; private set; } = "";
     public decimal EntryFee { get; private set; }
     public int Version { get; private set; }
     public IReadOnlyCollection<LedgerEntry> Entries => entries.AsReadOnly();
+    public IReadOnlyCollection<BudgetRevision> Budgets => budgets.AsReadOnly();
+    public BudgetRevision? CurrentBudget => budgets.MaxBy(b => b.Revision) is { } latest && latest.Currency == Currency ? latest : null;
+
+    public void SaveBudget(IEnumerable<BudgetLine>? items, int estimatedPaidEntries, decimal reservePercent,
+        string? reason, int expectedVersion, Guid actor, DateTimeOffset now)
+    {
+        CheckVersion(expectedVersion);
+        var values = items?.ToArray() ?? [];
+        if (values.Length is < 1 or > 100 || values.Any(l => l is null || string.IsNullOrWhiteSpace(l.Category) || l.Category.Trim().Length > 80))
+            throw new FinanceRuleException("Indicá entre 1 y 100 categorías de hasta 80 caracteres.");
+        var normalized = values.Select(l => new BudgetLine(l.Category.Trim(), l.Amount)).ToArray();
+        if (normalized.Select(l => l.Category).Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalized.Length)
+            throw new FinanceRuleException("Las categorías del presupuesto no pueden repetirse.");
+        foreach (var line in normalized) ValidateMoney(line.Amount, true);
+        if (normalized.Sum(l => l.Amount) > 1_000_000_000m)
+            throw new FinanceRuleException("El total presupuestado supera el límite permitido.");
+        if (estimatedPaidEntries is < 0 or > 1_000_000 || reservePercent is < 0 or > 100 || decimal.Round(reservePercent, 2) != reservePercent)
+            throw new FinanceRuleException("Indicá una estimación de 0 a 1.000.000 y una reserva de 0 a 100% con hasta dos decimales.");
+        var text = reason?.Trim() ?? "";
+        if (actor == Guid.Empty || text.Length > 500 || (budgets.Count > 0 && text.Length == 0))
+            throw new FinanceRuleException("Los cambios de presupuesto requieren actor y motivo de hasta 500 caracteres.");
+        budgets.Add(new(TournamentId, budgets.Count + 1, Currency, normalized, estimatedPaidEntries, reservePercent, text, actor, now));
+        Version++;
+    }
+
+    public void ApplyBudgetPrice(int expectedBudgetRevision, int expectedVersion, Guid actor, DateTimeOffset now)
+    {
+        CheckVersion(expectedVersion);
+        var budget = CurrentBudget ?? throw new FinanceRuleException("Guardá un presupuesto para la moneda actual.");
+        if (budget.Revision != expectedBudgetRevision) throw new FinanceConflictException("El presupuesto cambió. Recargá antes de aplicar.");
+        if (actor == Guid.Empty) throw new FinanceRuleException("Falta el actor.");
+        var price = budget.SuggestedEntryFee ?? throw new FinanceRuleException("No se puede sugerir un precio con cero inscripciones pagas estimadas.");
+        var previous = EntryFee;
+        Configure(Currency, price, expectedVersion);
+        budgets.Add(new(TournamentId, budgets.Count + 1, Currency, budget.Lines, budget.EstimatedPaidEntries, budget.ReservePercent,
+            "Aplicación explícita del precio sugerido", actor, now, previous, price));
+    }
     public static TournamentLedger Create(Guid tournamentId, string? currency, decimal fee)
     {
         if (tournamentId == Guid.Empty) throw new FinanceRuleException("Falta el torneo.");

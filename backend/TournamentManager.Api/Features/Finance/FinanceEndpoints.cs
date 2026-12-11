@@ -23,6 +23,10 @@ public static class FinanceEndpoints
             await handler.GetAsync(id, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         group.MapPut("", async (Guid id, ConfigureFinance command, FinanceHandler handler, CancellationToken ct) =>
             await handler.ConfigureAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPut("/budget", async (Guid id, SaveTournamentBudget command, FinanceHandler handler, CancellationToken ct) =>
+            await handler.SaveBudgetAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPost("/budget/apply-price", async (Guid id, ApplyBudgetPrice command, FinanceHandler handler, CancellationToken ct) =>
+            await handler.ApplyBudgetPriceAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         group.MapPost("/entries", async (Guid id, RecordFinanceEntry command, FinanceHandler handler, CancellationToken ct) =>
             await handler.RecordAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         group.MapPost("/entries/{entryId:guid}/void", async (Guid id, Guid entryId, VoidFinanceEntry command, FinanceHandler handler, CancellationToken ct) =>

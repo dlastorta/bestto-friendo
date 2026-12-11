@@ -10,7 +10,13 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slices actuales: 18 y 19 — Clientes y finanzas manuales
+## Slice actual: 20 — Presupuestos y precio sugerido
+
+Alcance autorizado: presupuesto por categoría, reserva porcentual y estimación de
+inscripciones pagas en Finanzas, privado del organizador propietario. Sugerencia
+redondeada hacia arriba a dos decimales; aplicación explícita antes del primer
+movimiento. Historial y aislamiento de clientes obligatorios; ver
+`docs/slices/20-PRESUPUESTOS.md`. Conservar todas las garantías de los slices 18–19.
 
 ## Ampliación autorizada — Slices 18 y 19
 

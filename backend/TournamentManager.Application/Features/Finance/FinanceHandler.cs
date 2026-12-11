@@ -20,15 +20,24 @@ public interface ITournamentFinance
 public sealed record ConfigureFinance(string? Currency, decimal EntryFee, int ExpectedVersion);
 public sealed record RecordFinanceEntry(string? Kind, Guid? PlayerId, decimal Amount, string? Category, string? Description, int ExpectedVersion);
 public sealed record VoidFinanceEntry(string? Reason, int ExpectedVersion);
+public sealed record SaveTournamentBudget(IReadOnlyList<BudgetLine>? Lines, int EstimatedPaidEntries,
+    decimal ReservePercent, string? Reason, int ExpectedVersion);
+public sealed record ApplyBudgetPrice(int ExpectedBudgetRevision, int ExpectedVersion);
+public sealed record BudgetView(int Revision, string Currency, IReadOnlyCollection<BudgetLine> Lines,
+    int EstimatedPaidEntries, decimal ReservePercent, decimal Total, decimal? SuggestedEntryFee,
+    string Reason, Guid ActorPlayerId, DateTimeOffset At, decimal? PreviousEntryFee, decimal? AppliedEntryFee);
 public sealed record FinanceParticipant(string DisplayName, PlayerBalance Balance);
 public sealed record FinanceEntry(Guid Id, string Kind, Guid? PlayerId, decimal Amount, string Category,
     string Description, Guid ActorPlayerId, DateTimeOffset At, Guid? VoidedBy, DateTimeOffset? VoidedAt, string? VoidReason);
 public sealed record FinanceView(bool Enabled, string? Currency, decimal EntryFee, int Version, decimal Income,
-    decimal Expenses, decimal CashBalance, IReadOnlyList<FinanceParticipant> Participants, IReadOnlyCollection<FinanceEntry> Entries);
+    decimal Expenses, decimal CashBalance, IReadOnlyList<FinanceParticipant> Participants, IReadOnlyCollection<FinanceEntry> Entries,
+    BudgetView? Budget = null, IReadOnlyList<BudgetView>? BudgetHistory = null);
 
 public sealed class FinanceHandler(ICurrentAccount current, IPlayerProfiles profiles, ITournamentDrafts tournaments,
     ITournamentRegistrations registrations, ITournamentFinance store, IClientModuleAccess modules)
 {
+    private static BudgetView Budget(BudgetRevision b) => new(b.Revision, b.Currency, b.Lines, b.EstimatedPaidEntries,
+        b.ReservePercent, b.Total, b.SuggestedEntryFee, b.Reason, b.ActorPlayerId, b.At, b.PreviousEntryFee, b.AppliedEntryFee);
     private async Task<Guid?> OwnerAsync(Guid id, CancellationToken ct)
     {
         if (!current.CanOrganizeTournaments) throw new TournamentAccessDeniedException();
@@ -44,10 +53,33 @@ public sealed class FinanceHandler(ICurrentAccount current, IPlayerProfiles prof
             ledger?.Income ?? 0, ledger?.Expenses ?? 0, ledger?.CashBalance ?? 0,
             participants.Select(p => new FinanceParticipant(p.DisplayName, ledger?.Balance(p.PlayerId) ?? new(p.PlayerId, 0, 0, 0, 0, 0))).ToArray(),
             ledger?.Entries.OrderBy(e => e.At).ThenBy(e => e.Id).Select(e => new FinanceEntry(e.Id, e.Kind, e.PlayerId,
-                e.Amount, e.Category, e.Description, e.ActorPlayerId, e.At, e.VoidedBy, e.VoidedAt, e.VoidReason)).ToArray() ?? []);
+                e.Amount, e.Category, e.Description, e.ActorPlayerId, e.At, e.VoidedBy, e.VoidedAt, e.VoidReason)).ToArray() ?? [],
+            ledger?.CurrentBudget is { } budget ? Budget(budget) : null,
+            ledger?.Budgets.OrderByDescending(b => b.Revision).Select(Budget).ToArray() ?? []);
     }
     public async Task<FinanceView?> GetAsync(Guid id, CancellationToken ct) =>
         await OwnerAsync(id, ct) is null ? null : await ViewAsync(id, ct);
+
+    public async Task<FinanceView?> SaveBudgetAsync(Guid id, SaveTournamentBudget command, CancellationToken ct)
+    {
+        if (await OwnerAsync(id, ct) is not { } actor) return null;
+        await using var access = await modules.AcquireFinanceWriteAsync(ct);
+        var ledger = await store.FindAsync(id, ct) ?? throw new FinanceRuleException("Configurá moneda y precio primero.");
+        ledger.SaveBudget(command.Lines, command.EstimatedPaidEntries, command.ReservePercent, command.Reason,
+            command.ExpectedVersion, actor, DateTimeOffset.UtcNow);
+        await store.SaveAsync(ledger, false, ct);
+        return await ViewAsync(id, ct);
+    }
+
+    public async Task<FinanceView?> ApplyBudgetPriceAsync(Guid id, ApplyBudgetPrice command, CancellationToken ct)
+    {
+        if (await OwnerAsync(id, ct) is not { } actor) return null;
+        await using var access = await modules.AcquireFinanceWriteAsync(ct);
+        var ledger = await store.FindAsync(id, ct) ?? throw new FinanceRuleException("Configurá moneda y precio primero.");
+        ledger.ApplyBudgetPrice(command.ExpectedBudgetRevision, command.ExpectedVersion, actor, DateTimeOffset.UtcNow);
+        await store.SaveAsync(ledger, false, ct);
+        return await ViewAsync(id, ct);
+    }
     public async Task<FinanceView?> ConfigureAsync(Guid id, ConfigureFinance command, CancellationToken ct)
     {
         if (await OwnerAsync(id, ct) is null) return null;

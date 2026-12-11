@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { csrfHeaders } from '../identity/api'
+import { TournamentBudget, type Budget } from './TournamentBudget'
 
 type Entry = { id: string; kind: string; amount: number; category: string; description: string; at: string;
   actorPlayerId: string; voidedAt: string | null; voidReason: string | null }
 type Balance = { playerId: string; paid: number; exempt: number; due: number; credit: number }
 type View = { enabled: boolean; currency: string | null; entryFee: number; version: number; income: number; expenses: number;
-  cashBalance: number; participants: { displayName: string; balance: Balance }[]; entries: Entry[] }
+  cashBalance: number; participants: { displayName: string; balance: Balance }[]; entries: Entry[]; budget: Budget | null; budgetHistory: Budget[] }
 class AccessLost extends Error {}
 class ReadOnly extends Error {}
 
@@ -49,7 +50,11 @@ export function TournamentFinance({ tournamentId, onAccessLost }: { tournamentId
   }, [open, tournamentId, refresh])
   async function save(path: string, body: object, method = 'POST') {
     setBusy(true); setError('')
-    try { setView(await request(path, { ...body, expectedVersion: view?.version ?? 0 }, method)); setAmount(''); setDescription(''); setVoidId(''); setReason('') }
+    try {
+      const updated = await request(path, { ...body, expectedVersion: view?.version ?? 0 }, method)
+      setView(updated); setCurrency(updated.currency ?? 'ARS'); setFee(String(updated.entryFee))
+      setAmount(''); setDescription(''); setVoidId(''); setReason('')
+    }
     catch (cause) {
       setError((cause as Error).message)
       if (cause instanceof AccessLost) { setView(null); onAccessLost() }
@@ -76,6 +81,9 @@ export function TournamentFinance({ tournamentId, onAccessLost }: { tournamentId
       </form>}
       <table><caption>Saldos individuales</caption><thead><tr><th>Jugador</th><th>Pagado</th><th>Exento</th><th>Deuda</th><th>Crédito</th></tr></thead>
         <tbody>{view.participants.map(p => <tr key={p.balance.playerId}><td>{p.displayName}</td><td>{money(p.balance.paid)}</td><td>{money(p.balance.exempt)}</td><td>{money(p.balance.due)}</td><td>{money(p.balance.credit)}</td></tr>)}</tbody></table>
+      {view.currency && <TournamentBudget currency={view.currency} entryFee={view.entryFee} enabled={view.enabled} busy={busy}
+        hasMovements={view.entries.length > 0} budget={view.budget ?? null} history={view.budgetHistory ?? []}
+        onSave={body => save('/budget', body, 'PUT')} onApply={revision => save('/budget/apply-price', { expectedBudgetRevision: revision })} />}
       {view.enabled && view.currency && <form className="game-form" onSubmit={record}>
         <label>Tipo de movimiento<select value={kind} onChange={e => setKind(e.target.value)}><option value="Payment">Pago</option><option value="Exemption">Exención</option><option value="Expense">Gasto</option></select></label>
         {kind !== 'Expense' && <label>Jugador del movimiento<select required value={player} onChange={e => setPlayer(e.target.value)}><option value="">Elegí un inscripto</option>{view.participants.map(p => <option key={p.balance.playerId} value={p.balance.playerId}>{p.displayName}</option>)}</select></label>}

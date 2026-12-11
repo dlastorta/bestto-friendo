@@ -234,6 +234,93 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Clients.Client", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConnectionKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("DatabaseName")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
+                    b.Property<bool>("FinanceEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(253)
+                        .HasColumnType("character varying(253)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConnectionKey")
+                        .IsUnique();
+
+                    b.HasIndex("DatabaseName")
+                        .IsUnique();
+
+                    b.HasIndex("Host")
+                        .IsUnique();
+
+                    b.ToTable("platform_clients", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c77f81d4-a54a-49cd-8cd3-cbe1b8c59901"),
+                            ConnectionKey = "TournamentDb",
+                            DatabaseName = "__initial__",
+                            FinanceEnabled = false,
+                            Host = "localhost",
+                            Name = "Cliente inicial",
+                            Origin = "http://localhost:5173",
+                            Version = 0
+                        });
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Clients.ModuleChange", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ActorAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ClientId", "Version");
+
+                    b.ToTable("platform_module_changes", (string)null);
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Decks.Deck", b =>
                 {
                     b.Property<Guid>("Id")
@@ -303,6 +390,88 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.HasKey("DeckId", "Number");
 
                     b.ToTable("deck_revisions", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VoidedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorPlayerId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("TournamentId");
+
+                    b.HasIndex("VoidedBy");
+
+                    b.ToTable("ledger_entries", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.TournamentLedger", b =>
+                {
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<decimal>("EntryFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TournamentId");
+
+                    b.ToTable("tournament_ledgers", (string)null);
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Games.Game", b =>
@@ -1116,6 +1285,15 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Clients.ModuleChange", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Clients.Client", null)
+                        .WithMany("Changes")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Decks.Deck", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Games.Game", null)
@@ -1136,6 +1314,40 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TournamentManager.Domain.Decks.Deck", null)
                         .WithMany("Revisions")
                         .HasForeignKey("DeckId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("ActorPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TournamentManager.Domain.Finance.TournamentLedger", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.TournamentLedger", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
+                        .WithOne()
+                        .HasForeignKey("TournamentManager.Domain.Finance.TournamentLedger", "TournamentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1364,9 +1576,19 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Clients.Client", b =>
+                {
+                    b.Navigation("Changes");
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Decks.Deck", b =>
                 {
                     b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.TournamentLedger", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Games.Game", b =>

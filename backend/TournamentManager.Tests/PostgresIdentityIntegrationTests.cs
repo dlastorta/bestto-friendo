@@ -10,10 +10,9 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresIdentityIntegrationTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task AccountsPersist_EnforceUniqueEmail_LockoutAndCatalogRole()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
 
         using var factory = AccountTestFactory.Create();
         using var client = factory.CreateClient();
@@ -22,7 +21,7 @@ public sealed class PostgresIdentityIntegrationTests
         Assert.Equal("Jugador", (await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.DisplayName);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/games", new { })).StatusCode);
 
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var user = await users.FindByEmailAsync(email);

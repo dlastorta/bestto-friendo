@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using TournamentManager.Application.Features.Identity;
+using TournamentManager.Application.Features.Clients;
+using TournamentManager.Api.Features.Clients;
 
 namespace TournamentManager.Api.Features.Identity;
 
@@ -24,6 +26,17 @@ public static class AccountSecurityEndpoints
             options.Cookie.HttpOnly = true; options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+            options.Events.OnSigningIn = context =>
+            {
+                ClientEndpoints.Bind(context.Principal!, context.HttpContext.RequestServices.GetRequiredService<CurrentClient>());
+                return Task.CompletedTask;
+            };
+            options.Events.OnValidatePrincipal = context =>
+            {
+                if (!ClientEndpoints.Matches(context.Principal, context.HttpContext.RequestServices.GetRequiredService<CurrentClient>()))
+                    context.RejectPrincipal();
+                return Task.CompletedTask;
+            };
         });
         if (!GoogleEnabled(builder.Configuration)) return;
         builder.Services.AddAuthentication().AddGoogle(options =>
@@ -36,7 +49,9 @@ public static class AccountSecurityEndpoints
             options.ClaimActions.MapJsonKey("google-email-verified", "verified_email", ClaimValueTypes.Boolean);
             options.Events.OnRemoteFailure = context =>
             {
-                context.HandleResponse(); context.Response.Redirect(origin.TrimEnd('/') + "/#account-google-error");
+                context.HandleResponse();
+                var destination = context.HttpContext.RequestServices.GetRequiredService<CurrentClient>().Scope.Origin;
+                context.Response.Redirect(destination.TrimEnd('/') + "/#account-google-error");
                 return Task.CompletedTask;
             };
         });
@@ -81,6 +96,7 @@ public static class AccountSecurityEndpoints
             await context.SignOutAsync(IdentityConstants.ExternalScheme);
             var properties = new AuthenticationProperties { RedirectUri = "/api/auth/google/complete" };
             properties.Items["flow"] = link ? "link" : "login";
+            properties.Items["client"] = context.RequestServices.GetRequiredService<CurrentClient>().Scope.Id.ToString();
             if (link)
             {
                 properties.Items["owner"] = current.AccountId!.Value.ToString();
@@ -90,11 +106,13 @@ public static class AccountSecurityEndpoints
         }).RequireRateLimiting("accounts");
         group.MapGet("/google/complete", async (HttpContext context, IConfiguration config, IExternalAccounts accounts, ICurrentAccount current, CancellationToken ct) =>
         {
-            var destination = (config["Accounts:PublicBaseUrl"] ?? "http://localhost:5173").TrimEnd('/') + "/";
+            var client = context.RequestServices.GetRequiredService<CurrentClient>();
+            var destination = client.Scope.Origin.TrimEnd('/') + "/";
             var ticket = await context.AuthenticateAsync(IdentityConstants.ExternalScheme);
             await context.SignOutAsync(IdentityConstants.ExternalScheme);
             if (!ticket.Succeeded || ticket.Principal is null || ticket.Properties is null ||
-                !ticket.Properties.Items.TryGetValue("flow", out var flow) || flow is not ("login" or "link"))
+                !ticket.Properties.Items.TryGetValue("flow", out var flow) || flow is not ("login" or "link") ||
+                !ticket.Properties.Items.TryGetValue("client", out var ticketClient) || ticketClient != client.Scope.Id.ToString())
                 return Results.Redirect(destination + "#account-google-error");
             Guid? owner = null;
             if (flow == "link")

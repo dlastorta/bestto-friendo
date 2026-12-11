@@ -19,7 +19,7 @@ public sealed class PostgresPlayoffTests
     {
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         var players = new List<Guid> { seed.OwnerId, seed.PlayerId };
-        using var scope = factory.Services.CreateScope(); var s = scope.ServiceProvider;
+        using var scope = factory.Services.CreateInitialClientScope(); var s = scope.ServiceProvider;
         var store = s.GetRequiredService<ITournamentDrafts>();
         var t = (await store.FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
         var game = (await s.GetRequiredService<IGameCatalog>().FindAsync(t.GameId, default))!;
@@ -44,16 +44,15 @@ public sealed class PostgresPlayoffTests
     }
     private static PlayoffCommand Command(TournamentDto t) => new(t.LifecycleVersion, t.MatchesVersion, t.ResultsVersion);
 
-    [Fact]
+    [PostgresFact]
     public async Task HttpTopPersistsHistoryPermissionsClosureAndPrivatePublication()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(seedEmailBudget: 20);
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anon = factory.CreateClient();
         var (id, players) = await Seed(factory, owner, player); var path = $"/api/tournaments/{id}";
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync(path + "/playoffs")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync(path + "/playoffs")).StatusCode);
-        using (var otherScope = factory.Services.CreateScope())
+        using (var otherScope = factory.Services.CreateInitialClientScope())
         {
             var otherUsers = otherScope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var profile = await otherScope.ServiceProvider.GetRequiredService<TournamentManager.Infrastructure.Persistence.TournamentDbContext>().Players.FindAsync(players[1]);
@@ -94,7 +93,7 @@ public sealed class PostgresPlayoffTests
         var published = (await publicResponse.Content.ReadFromJsonAsync<PublicTournament>())!;
         Assert.Equal(persisted.Brackets[0].ChampionId, published.Playoff!.ChampionId);
         Assert.All(published.Standings, s => Assert.Equal(1, s.Points));
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         // Revalidation applies to an already authenticated owner cookie.
         var account = await users.FindByIdAsync((await scope.ServiceProvider.GetRequiredService<TournamentManager.Infrastructure.Persistence.TournamentDbContext>()
@@ -103,21 +102,20 @@ public sealed class PostgresPlayoffTests
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(path + "/playoffs")).StatusCode);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData(true)] [InlineData(false)]
     public async Task StartingTopAndCorrectingSwissSerializeInEitherCommitOrder(bool topFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(seedEmailBudget: 20); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await Seed(factory, owner, player);
-        using (var setup = factory.Services.CreateScope())
+        using (var setup = factory.Services.CreateInitialClientScope())
         {
             var s = setup.ServiceProvider; var store = s.GetRequiredService<ITournamentDrafts>();
             var t = (await store.FindOwnedAsync(id, p[0], default))!;
             PlayoffTests.Generate(t, p, (await s.GetRequiredService<ITournamentMatches>().ListAsync(id, default)).ToArray());
             await store.SaveAsync(t, default);
         }
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var sa = a.ServiceProvider.GetRequiredService<ITournamentDrafts>(); var sb = b.ServiceProvider.GetRequiredService<ITournamentDrafts>();
         var ta = (await sa.FindOwnedAsync(id, p[0], default))!; var tb = (await sb.FindOwnedAsync(id, p[0], default))!;
         PlayoffTests.Start(ta);
@@ -126,22 +124,21 @@ public sealed class PostgresPlayoffTests
         game.RecordResult(tb, "PlayerOneWin", "Played", "Corrección concurrente", game.Version, p[0], DateTimeOffset.UtcNow);
         if (topFirst) { await sa.SaveAsync(ta, default); await Assert.ThrowsAsync<TournamentConflictException>(() => mb.SaveAsync(default)); }
         else { await mb.SaveAsync(default); await Assert.ThrowsAsync<TournamentConflictException>(() => sa.SaveAsync(ta, default)); }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var saved = (await check.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
         Assert.Equal(topFirst, saved.CurrentPlayoff!.StartedAt is not null);
         var loaded = (await check.ServiceProvider.GetRequiredService<ITournamentMatches>().ListAsync(id, default)).Single(m => m.Id == game.Id);
         Assert.Equal(topFirst ? 1 : 2, loaded.Version);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData(true)] [InlineData(false)]
     public async Task AdvancingAndChangingWinnerSerializeWithoutPartialStage(bool advanceFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(seedEmailBudget: 20);
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, players) = await Seed(factory, owner, player);
-        using (var setup = factory.Services.CreateScope())
+        using (var setup = factory.Services.CreateInitialClientScope())
         {
             var store = setup.ServiceProvider.GetRequiredService<ITournamentDrafts>();
             var t = (await store.FindOwnedAsync(id, players[0], default))!;
@@ -151,7 +148,7 @@ public sealed class PostgresPlayoffTests
             foreach (var match in t.CurrentPlayoff!.Matches) PlayoffTests.Result(t, match);
             await store.SaveAsync(t, default);
         }
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var sa = a.ServiceProvider.GetRequiredService<ITournamentDrafts>();
         var sb = b.ServiceProvider.GetRequiredService<ITournamentDrafts>();
         var ta = (await sa.FindOwnedAsync(id, players[0], default))!;
@@ -169,7 +166,7 @@ public sealed class PostgresPlayoffTests
             await sb.SaveAsync(tb, default);
             await Assert.ThrowsAsync<TournamentConflictException>(() => sa.SaveAsync(ta, default));
         }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var saved = (await check.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, players[0], default))!.CurrentPlayoff!;
         Assert.Equal(advanceFirst ? 6 : 4, saved.Matches.Count);
         var result = saved.Matches.Single(m => m.Id == corrected.Id);

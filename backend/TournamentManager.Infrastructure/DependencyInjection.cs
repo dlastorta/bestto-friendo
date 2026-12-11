@@ -31,7 +31,20 @@ public static class DependencyInjection
                 "Falta ConnectionStrings:TournamentDb. Configurá ConnectionStrings__TournamentDb.");
         }
 
-        services.AddDbContext<TournamentDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<TournamentManager.Application.Features.Clients.CurrentClient>();
+        services.AddScoped<TournamentManager.Application.Features.Clients.IClientDirectory, TournamentManager.Infrastructure.Clients.EfClientDirectory>();
+        services.AddScoped<TournamentManager.Application.Features.Finance.ITournamentFinance, TournamentManager.Infrastructure.Finance.EfTournamentFinance>();
+        services.AddScoped<TournamentManager.Application.Features.Finance.IClientModuleAccess, TournamentManager.Infrastructure.Finance.ClientModuleAccess>();
+        services.AddDbContext<TournamentDbContext>((provider, options) =>
+        {
+            var client = provider.GetRequiredService<TournamentManager.Application.Features.Clients.CurrentClient>();
+            var selected = configuration.GetConnectionString(client.Scope.ConnectionKey)
+                ?? throw new InvalidOperationException("La conexión del cliente no está configurada.");
+            if (!client.IsInitial && !string.Equals(new Npgsql.NpgsqlConnectionStringBuilder(selected).Database,
+                client.Scope.DatabaseName, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("La conexión no corresponde a la base asignada al cliente.");
+            options.UseNpgsql(selected);
+        });
         services.AddIdentityCore<IdentityUser<Guid>>(options =>
         {
             options.User.RequireUniqueEmail = true;

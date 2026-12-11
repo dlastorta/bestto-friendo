@@ -12,10 +12,9 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresSwissTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task HttpRoundsEnforceOwnerCsrfCompletionAndHistoricalPolicyWithoutLeakingDecks()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(seedEmailBudget: 20);
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anon = factory.CreateClient();
         var (id, p) = await PostgresByeTests.Seed(factory, owner, player, false);
@@ -48,7 +47,7 @@ public sealed class PostgresSwissTests
         Assert.Equal(beforeJson.RootElement.GetProperty("resultsVersion").GetInt32() + 1,
             afterJson.RootElement.GetProperty("resultsVersion").GetInt32());
         Assert.True((await owner.GetAsync(path)).Headers.CacheControl!.NoStore);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
@@ -69,18 +68,17 @@ public sealed class PostgresSwissTests
         Assert.Equal(HttpStatusCode.Conflict, (await legacyOwner.PostAsJsonAsync(legacyPath, command)).StatusCode);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData("generation", true)] [InlineData("generation", false)]
     [InlineData("match", true)] [InlineData("match", false)]
     [InlineData("bye", true)] [InlineData("bye", false)]
     [InlineData("correction", true)] [InlineData("correction", false)]
     public async Task WholeRoundConflictsAtomicallyWithGenerationManualAssignmentsAndCorrections(string operation, bool generationFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(seedEmailBudget: 20);
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await PostgresByeTests.Seed(factory, owner, player, false);
-        using (var seed = factory.Services.CreateScope())
+        using (var seed = factory.Services.CreateInitialClientScope())
         {
             var sp = seed.ServiceProvider;
             var t = (await sp.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
@@ -89,7 +87,7 @@ public sealed class PostgresSwissTests
             first.Matches[0].RecordResult(t, "Draw", "Played", null, 0, p[0], DateTimeOffset.UtcNow);
             await sp.GetRequiredService<ITournamentMatches>().SaveAsync(default);
         }
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var ta = (await a.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
         var tb = (await b.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
         var ma = (await a.ServiceProvider.GetRequiredService<ITournamentMatches>().ListAsync(id, default)).ToArray();
@@ -121,7 +119,7 @@ public sealed class PostgresSwissTests
         Func<Task> commit = () => a.ServiceProvider.GetRequiredService<ISwissRounds>().AddAsync(generated, default);
         if (generationFirst) { await commit(); await Assert.ThrowsAsync<TournamentConflictException>(other); }
         else { await other(); await Assert.ThrowsAsync<TournamentConflictException>(commit); }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var cs = check.ServiceProvider;
         var games = await cs.GetRequiredService<ITournamentMatches>().ListAsync(id, default);
         var byes = await cs.GetRequiredService<ITournamentByes>().ListAsync(id, default);

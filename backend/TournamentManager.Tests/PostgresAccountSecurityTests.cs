@@ -18,10 +18,9 @@ public sealed class PostgresAccountSecurityTests
         return new(query["email"], query["token"]);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task ConfirmationAndResetRequirePurposeCorrectTokens_AndResetRevokesEverySession()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         var mailbox = new TestMailbox(); using var factory = AccountTestFactory.Create(mailbox);
         using var client = factory.CreateClient(); using var second = factory.CreateClient();
         var email = $"security-{Guid.NewGuid():N}@example.test";
@@ -59,22 +58,21 @@ public sealed class PostgresAccountSecurityTests
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/auth/recovery", new EmailRequest(email))).StatusCode);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task GoogleCannotMergeByEmailOrMoveLinks_AndRecoveryEnablesSafeUnlink()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         var mailbox = new TestMailbox(); using var factory = AccountTestFactory.Create(mailbox);
         using var local = factory.CreateClient(); var email = $"local-{Guid.NewGuid():N}@example.test";
         await IdentityEndpointsTests.RegisterAndLogin(local, email, "Local", factory);
         Guid localId;
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             localId = (await users.FindByEmailAsync(email))!.Id;
         }
         async Task<AuthenticatedAccount?> Google(string subject, string address, bool verified = true, Guid? owner = null)
         {
-            using var scope = factory.Services.CreateScope();
+            using var scope = factory.Services.CreateInitialClientScope();
             return await scope.ServiceProvider.GetRequiredService<IExternalAccounts>().GoogleAsync(subject, address, verified, "Google jugador", owner, default);
         }
         var subject = Guid.NewGuid().ToString();
@@ -87,7 +85,7 @@ public sealed class PostgresAccountSecurityTests
         var created = await Google(otherSubject, otherEmail);
         Assert.NotNull(created); Assert.False(created.CanManageCatalog); Assert.False(created.CanOrganizeTournaments);
         Assert.Null(await Google(subject, email, true, created.Id));
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var accounts = scope.ServiceProvider.GetRequiredService<IExternalAccounts>();
             Assert.False(await accounts.UnlinkGoogleAsync(created.Id, default));
@@ -95,11 +93,11 @@ public sealed class PostgresAccountSecurityTests
             await scope.ServiceProvider.GetRequiredService<IAccountRecovery>().RequestAsync(otherEmail, true, default);
         }
         var token = Token(mailbox, otherEmail);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             Assert.True(await scope.ServiceProvider.GetRequiredService<IAccountRecovery>().ResetAsync(otherEmail, token.Token, "a new long password", default));
         }
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var accounts = scope.ServiceProvider.GetRequiredService<IExternalAccounts>();
             Assert.True(await accounts.UnlinkGoogleAsync(created.Id, default));
@@ -107,12 +105,11 @@ public sealed class PostgresAccountSecurityTests
         }
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task UnverifiedExistingAccountsAndExpiredTokensCannotAuthenticate()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         var email = $"legacy-{Guid.NewGuid():N}@example.test";
         var user = new IdentityUser<Guid> { Id = Guid.NewGuid(), Email = email, UserName = email };

@@ -16,17 +16,16 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresRegistrationIntegrationTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task LinkAllowsJoiningWithoutDeck_AndOnlyPlayerCanReadPersistentSnapshot()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var stranger = factory.CreateClient();
         var email = $"registration-owner-{Guid.NewGuid():N}@example.test";
         await IdentityEndpointsTests.RegisterAndLogin(owner, email, "Organizador", factory);
         await IdentityEndpointsTests.RegisterAndLogin(player, $"player-{Guid.NewGuid():N}@example.test", "Participante", factory);
         var game = Game.Create($"Registration-{Guid.NewGuid():N}", ["Azul"], 1, 1);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.AddToRoleAsync((await users.FindByEmailAsync(email))!, "TournamentOrganizer")).Succeeded);
@@ -84,7 +83,7 @@ public sealed class PostgresRegistrationIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync(ownerPath + "/participants")).StatusCode);
 
         var playerId = (await stranger.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
-        using var scopeA = factory.Services.CreateScope(); using var scopeB = factory.Services.CreateScope();
+        using var scopeA = factory.Services.CreateInitialClientScope(); using var scopeB = factory.Services.CreateInitialClientScope();
         var a = scopeA.ServiceProvider.GetRequiredService<ITournamentRegistrations>();
         var b = scopeB.ServiceProvider.GetRequiredService<ITournamentRegistrations>();
         var ta = (await a.FindByTokenAsync(token, default))!; var tb = (await b.FindByTokenAsync(token, default))!;

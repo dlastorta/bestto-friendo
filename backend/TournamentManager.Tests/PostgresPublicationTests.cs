@@ -12,14 +12,13 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresPublicationTests
 {
-    [Theory]
+    [PostgresTheory]
     [InlineData(true)] [InlineData(false)]
     public async Task ConsentAndSnapshotReplacementCannotAuthorizeAnotherVersion(bool consentFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var ra = a.ServiceProvider.GetRequiredService<ITournamentRegistrations>();
         var rb = b.ServiceProvider.GetRequiredService<ITournamentRegistrations>();
         var consent = (await ra.FindAsync(seed.TournamentId, seed.PlayerId, default))!;
@@ -31,7 +30,7 @@ public sealed class PostgresPublicationTests
         replacement.Replace(tournament, deck, deck.Version, 1, "Reemplazo concurrente", DateTimeOffset.UtcNow);
         if (consentFirst) { await ra.SaveAsync(default); await Assert.ThrowsAsync<TournamentConflictException>(() => rb.SaveAsync(default)); }
         else { await rb.SaveAsync(default); await Assert.ThrowsAsync<TournamentConflictException>(() => ra.SaveAsync(default)); }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var stored = (await check.ServiceProvider.GetRequiredService<ITournamentRegistrations>().FindAsync(seed.TournamentId, seed.PlayerId, default))!;
         Assert.Equal(consentFirst ? 1 : 2, stored.Snapshot!.Number);
         Assert.Equal(consentFirst ? 1 : (int?)null, stored.PublicSnapshotNumber);
@@ -41,7 +40,7 @@ public sealed class PostgresPublicationTests
     private static async Task<(Guid Id, Guid[] Players)> Closed(WebApplicationFactory<Program> factory, HttpClient owner, HttpClient player)
     {
         var seed = await PostgresByeTests.Seed(factory, owner, player, false);
-        using var scope = factory.Services.CreateScope(); var sp = scope.ServiceProvider;
+        using var scope = factory.Services.CreateInitialClientScope(); var sp = scope.ServiceProvider;
         var drafts = sp.GetRequiredService<ITournamentDrafts>();
         var t = (await drafts.FindOwnedAsync(seed.Id, seed.Players[0], default))!;
         var round = SwissRound.Generate(t, 1, seed.Players, [], [], seed.Players, seed.Players[0], DateTimeOffset.UtcNow);
@@ -53,10 +52,9 @@ public sealed class PostgresPublicationTests
         return seed;
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task AnonymousPublicationRequiresOwnerAndIndividualConsentAndDisappearsOnReopening()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var (id, p) = await Closed(factory, owner, player);
@@ -95,7 +93,7 @@ public sealed class PostgresPublicationTests
         var state = (await owner.GetFromJsonAsync<TournamentDto>(path))!;
         (await owner.PostAsJsonAsync(path + "/finish", new FinishTournament(state.LifecycleVersion, state.MatchesVersion, state.ResultsVersion))).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(page)).StatusCode);
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
         var account = db.Players.Single(x => x.Id == p[0]).AccountId;
@@ -103,20 +101,19 @@ public sealed class PostgresPublicationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync(path + "/publication", new SetTournamentPublication(true, 4, 3))).StatusCode);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData(true)] [InlineData(false)]
     public async Task PublicationAndReopeningConflictInBothCommitOrders(bool publishFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create(); using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await Closed(factory, owner, player);
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var da = a.ServiceProvider.GetRequiredService<ITournamentDrafts>(); var db = b.ServiceProvider.GetRequiredService<ITournamentDrafts>();
         var ta = (await da.FindOwnedAsync(id, p[0], default))!; var tb = (await db.FindOwnedAsync(id, p[0], default))!;
         ta.SetPublication(true, 0, 1, DateTimeOffset.UtcNow); tb.Reopen("Corregir", 1, p[0], DateTimeOffset.UtcNow);
         if (publishFirst) { await da.SaveAsync(ta, default); await Assert.ThrowsAsync<TournamentConflictException>(() => db.SaveAsync(tb, default)); }
         else { await db.SaveAsync(tb, default); await Assert.ThrowsAsync<TournamentConflictException>(() => da.SaveAsync(ta, default)); }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var result = await check.ServiceProvider.GetRequiredService<IPublishedTournaments>().ReadAsync(id, default);
         Assert.Equal(publishFirst, result is not null);
     }

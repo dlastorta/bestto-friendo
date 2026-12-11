@@ -1,5 +1,19 @@
 # Reglas de dominio — Tournament Manager
 
+## Clientes y finanzas — confirmado el 2026-12-07
+
+Datos y cuentas independientes por cliente en una aplicación compartida. Solo la
+empresa proveedora habilita módulos. Conservar los datos actuales en un cliente
+inicial, sin cambiar IDs ni historial. Deshabilitar finanzas conserva consulta
+autorizada y bloquea escrituras.
+
+Pagos y exenciones registrados manualmente, sin pasarela. Moneda por torneo,
+dos decimales, pagos parciales y exenciones totales o por importe. Solo el
+organizador propietario con rol vigente consulta/escribe. Anulaciones con motivo
+e historial; no afectan inscripción, inicio, puntaje ni resultados deportivos.
+Moneda y precio quedan fijos desde el primer movimiento, incluso anulado. Los
+pagos que excedan la deuda se muestran como crédito, sin devolución automática.
+
 Estado: reglas acordadas y propuestas explícitamente distinguidas. Actualizadas el 2026-11-26.
 
 ## 1. Principios acordados

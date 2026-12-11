@@ -95,7 +95,7 @@ public sealed class IdentityEndpointsTests
             new RegisterAccount(email, "a long password", name))).StatusCode);
         if (factory is not null)
         {
-            using var scope = factory.Services.CreateScope();
+            using var scope = factory.Services.CreateInitialClientScope();
             var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser<Guid>>>();
             var account = (await users.FindByEmailAsync(email))!;
             Assert.True((await users.ConfirmEmailAsync(account, await users.GenerateEmailConfirmationTokenAsync(account))).Succeeded);

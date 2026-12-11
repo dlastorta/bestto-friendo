@@ -16,12 +16,9 @@ namespace TournamentManager.Tests;
 /// </summary>
 public sealed class PostgresGameCatalogIntegrationTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task CreateAndGetGame_PersistToPostgres_WhenIntegrationDatabaseIsConfigured()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true")
-            return;
-
         using var factory = AccountTestFactory.Create().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddAuthentication("CatalogTest")
                 .AddScheme<AuthenticationSchemeOptions, CatalogAdminTestAuthentication>("CatalogTest", _ => { })));

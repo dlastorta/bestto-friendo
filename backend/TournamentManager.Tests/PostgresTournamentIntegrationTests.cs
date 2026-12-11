@@ -14,10 +14,9 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresTournamentIntegrationTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task DraftsPersist_KeepOwnersIsolated_AndRoleChangesApplyToExistingSessions()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient();
         using var other = factory.CreateClient();
@@ -28,7 +27,7 @@ public sealed class PostgresTournamentIntegrationTests
         Assert.False((await owner.GetFromJsonAsync<PlayerProfile>("/api/me"))!.CanOrganizeTournaments);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync("/api/tournaments")).StatusCode);
         var game = Game.Create($"Tournament-{Guid.NewGuid():N}", ["Azul"], 1, 1);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             foreach (var address in new[] { email, otherEmail })
@@ -51,8 +50,8 @@ public sealed class PostgresTournamentIntegrationTests
         Assert.Empty((await other.GetFromJsonAsync<TournamentDto[]>($"/api/tournaments?gameId={game.Id}"))!);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/tournaments/{first.Id}")).StatusCode);
         var ownerId = (await owner.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
-        using (var firstScope = factory.Services.CreateScope())
-        using (var secondScope = factory.Services.CreateScope())
+        using (var firstScope = factory.Services.CreateInitialClientScope())
+        using (var secondScope = factory.Services.CreateInitialClientScope())
         {
             var storeA = firstScope.ServiceProvider.GetRequiredService<ITournamentDrafts>();
             var storeB = secondScope.ServiceProvider.GetRequiredService<ITournamentDrafts>();
@@ -74,7 +73,7 @@ public sealed class PostgresTournamentIntegrationTests
         Assert.Equal(2, latest.RulesVersion);
         Assert.False(latest.Rules!.ByesEnabled);
         Assert.Equal(new[] { "Buchholz", "OMWPercentage" }, latest.Rules.TieBreakers);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.RemoveFromRoleAsync((await users.FindByEmailAsync(email))!, "TournamentOrganizer")).Succeeded);

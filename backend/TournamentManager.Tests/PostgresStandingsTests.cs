@@ -10,10 +10,9 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresStandingsTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task ParticipantsAndOwnerSeeRebuiltPrivateTableButOutsidersCannot()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         using var stranger = factory.CreateClient(); using var anonymous = factory.CreateClient();
@@ -33,7 +32,7 @@ public sealed class PostgresStandingsTests
         (await owner.PostAsJsonAsync(resultPath, new RecordMatchResult("PlayerOneWin", "Forfeit", null, 0))).EnsureSuccessStatusCode();
         var first = (await player.GetFromJsonAsync<StandingDto[]>(path + "/standings"))!;
         Assert.Equal(3, first.Single(r => r.PlayerId == seed.OwnerId).Points);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var t = (await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
@@ -47,7 +46,7 @@ public sealed class PostgresStandingsTests
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(shared), System.Text.Json.JsonSerializer.Serialize(ownerTable));
         Assert.All(shared, r => Assert.Equal(1, r.FormulaVersion));
         Assert.Equal(new[] { "Buchholz", "OMWPercentage" }, shared[0].TieBreakers.Select(t => t.Code));
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var t = (await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();

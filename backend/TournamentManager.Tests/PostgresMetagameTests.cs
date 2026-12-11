@@ -15,10 +15,9 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresMetagameTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task TaxonomyAndReportsRespectRolesSnapshotsPublicationAndRevocation()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
@@ -27,7 +26,7 @@ public sealed class PostgresMetagameTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(taxonomy + "/formats", new CreateFormat("Estándar"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await player.PostAsJsonAsync(taxonomy + "/formats", new CreateFormat("Estándar"))).StatusCode);
         Guid account;
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             account = db.Players.Single(p => p.Id == seed.OwnerId).AccountId;
@@ -46,7 +45,7 @@ public sealed class PostgresMetagameTests
         var deck = (await player.GetFromJsonAsync<DeckDto>($"/api/decks/{seed.DeckId}"))!;
         (await player.PutAsJsonAsync($"/api/decks/{seed.DeckId}", new EditDeck(deck.Current.Name, deck.Current.ListText, deck.Current.FactionIds.ToArray(), deck.Version, format.Id, archetype.Id))).EnsureSuccessStatusCode();
         (await player.PostAsJsonAsync($"/api/registrations/{seed.TournamentId}/deck/replace", new ReplacePresentedDeck(seed.DeckId, 2, 1, "Clasificación declarada"))).EnsureSuccessStatusCode();
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var sp = scope.ServiceProvider; var drafts = sp.GetRequiredService<ITournamentDrafts>();
             var t = (await drafts.FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
@@ -79,7 +78,7 @@ public sealed class PostgresMetagameTests
         Assert.Empty(Assert.Single((await anonymous.GetFromJsonAsync<MetagameReport>(url))!.Tournaments).Formats);
         (await owner.PostAsJsonAsync($"/api/tournaments/{seed.TournamentId}/reopen", new ReopenTournament(1, "Corregir"))).EnsureSuccessStatusCode();
         Assert.Empty((await anonymous.GetFromJsonAsync<MetagameReport>(url))!.Tournaments);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             await users.RemoveFromRoleAsync((await users.FindByIdAsync(account.ToString()))!, "CatalogAdmin");

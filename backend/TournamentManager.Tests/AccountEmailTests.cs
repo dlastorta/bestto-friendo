@@ -41,7 +41,7 @@ public sealed class AccountEmailTests
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             { ["Accounts:Smtp:Host"] = "127.0.0.1", ["Accounts:Smtp:Port"] = port.ToString(), ["Accounts:Smtp:StartTls"] = "false" })));
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         await scope.ServiceProvider.GetRequiredService<IAccountEmail>().SendAsync("recipient@example.test", "Verification test", "Controlled mailbox body", timeout.Token);
         var received = await receive;
         Assert.Contains("recipient@example.test", received); Assert.Contains("Controlled mailbox body", received);
@@ -56,7 +56,7 @@ public sealed class AccountEmailTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             { ["Accounts:Smtp:StartTls"] = "false" }));
         });
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         await Assert.ThrowsAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<IAccountEmail>()
             .SendAsync("recipient@example.test", "Test", "Test", default));
     }

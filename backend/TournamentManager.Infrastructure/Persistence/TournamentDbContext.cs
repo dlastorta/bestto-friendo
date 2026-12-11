@@ -24,6 +24,46 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        var ledger = modelBuilder.Entity<TournamentManager.Domain.Finance.TournamentLedger>();
+        ledger.ToTable("tournament_ledgers");
+        ledger.HasKey(l => l.TournamentId);
+        ledger.Property(l => l.TournamentId).ValueGeneratedNever();
+        ledger.Property(l => l.Currency).HasMaxLength(3);
+        ledger.Property(l => l.EntryFee).HasPrecision(18, 2);
+        ledger.Property(l => l.Version).IsConcurrencyToken();
+        ledger.Ignore(l => l.Active); ledger.Ignore(l => l.Income); ledger.Ignore(l => l.Expenses); ledger.Ignore(l => l.CashBalance);
+        ledger.HasOne<Tournament>().WithOne().HasForeignKey<TournamentManager.Domain.Finance.TournamentLedger>(l => l.TournamentId).OnDelete(DeleteBehavior.Restrict);
+        ledger.HasMany(l => l.Entries).WithOne().HasForeignKey(e => e.TournamentId).OnDelete(DeleteBehavior.Restrict);
+        ledger.Navigation(l => l.Entries).HasField("entries");
+        var entry = modelBuilder.Entity<TournamentManager.Domain.Finance.LedgerEntry>();
+        entry.ToTable("ledger_entries"); entry.HasKey(e => e.Id); entry.Property(e => e.Id).ValueGeneratedNever();
+        entry.Property(e => e.Kind).HasMaxLength(20); entry.Property(e => e.Amount).HasPrecision(18, 2);
+        entry.Property(e => e.Category).HasMaxLength(80); entry.Property(e => e.Description).HasMaxLength(300);
+        entry.Property(e => e.VoidReason).HasMaxLength(500);
+        entry.HasOne<Player>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Restrict);
+        entry.HasOne<Player>().WithMany().HasForeignKey(e => e.ActorPlayerId).OnDelete(DeleteBehavior.Restrict);
+        entry.HasOne<Player>().WithMany().HasForeignKey(e => e.VoidedBy).OnDelete(DeleteBehavior.Restrict);
+        var client = modelBuilder.Entity<TournamentManager.Domain.Clients.Client>();
+        client.ToTable("platform_clients");
+        client.HasKey(c => c.Id);
+        client.Property(c => c.Name).HasMaxLength(120);
+        client.Property(c => c.Host).HasMaxLength(253);
+        client.Property(c => c.Origin).HasMaxLength(300);
+        client.Property(c => c.ConnectionKey).HasMaxLength(80);
+        client.Property(c => c.DatabaseName).HasMaxLength(63);
+        client.HasIndex(c => c.DatabaseName).IsUnique();
+        client.Property(c => c.Version).IsConcurrencyToken();
+        client.HasIndex(c => c.Host).IsUnique();
+        client.HasIndex(c => c.ConnectionKey).IsUnique();
+        client.HasMany(c => c.Changes).WithOne().HasForeignKey(c => c.ClientId).OnDelete(DeleteBehavior.Restrict);
+        client.Navigation(c => c.Changes).HasField("changes");
+        var change = modelBuilder.Entity<TournamentManager.Domain.Clients.ModuleChange>();
+        change.ToTable("platform_module_changes");
+        change.HasKey(c => new { c.ClientId, c.Version });
+        change.Property(c => c.Version).ValueGeneratedNever();
+        client.HasData(new { Id = TournamentManager.Domain.Clients.Client.InitialId,
+            Name = "Cliente inicial", Origin = "http://localhost:5173", Host = "localhost",
+            ConnectionKey = "TournamentDb", DatabaseName = "__initial__", FinanceEnabled = false, Version = 0 });
         PlayoffMapping.Configure(modelBuilder);
         var format = modelBuilder.Entity<GameFormat>();
         format.ToTable("game_formats");

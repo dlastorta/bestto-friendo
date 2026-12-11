@@ -1,6 +1,15 @@
 # Roadmap — Tournament Manager
 
-Estado: Slices 01–16 y Swagger UI integrados. Slice 17: seguridad de cuentas en implementación. Actualizado el 2026-12-04.
+## Próximas entregas autorizadas — 2026-12-07
+
+1. [Slice 18: clientes y módulos](slices/18-CLIENTES-MODULOS.md): aislamiento completo,
+   panel exclusivo de plataforma y consulta histórica al deshabilitar gastos.
+2. [Slice 19: finanzas manuales](slices/19-FINANZAS.md): pagos, exenciones, gastos y
+   saldos por torneo, sin plataforma de pagos. Implementar sobre el aislamiento del 18.
+
+Estado: Slices 01–17 implementados; Google real pendiente de credenciales. Slices
+18–19 implementados y verificados localmente, pendientes de revisión e integración.
+Actualizado el 2026-12-10. Resultados en [Slice 19](slices/19-FINANZAS.md).
 
 ## Objetivo
 

@@ -6,7 +6,32 @@ Kestrel limita cuerpos a 1 MiB. ForwardedHeaders solo confía en proxies explíc
 Todo reside en API, con contadores por proceso y sin nuevas dependencias.
 Ver [configuración y límites operativos](ABUSE_PROTECTION.md).
 
-Estado: Slice 16 (playoffs opcionales, con historia y publicación). La separación estricta de proyectos se mantiene desde el bootstrap.
+Estado: Slices 18–19 (clientes independientes y finanzas manuales), sobre seguridad de cuentas del Slice 17. La separación estricta de proyectos se mantiene desde el bootstrap.
+
+Clientes: una base PostgreSQL por cliente, seleccionada por host registrado antes
+de autenticar. El directorio y las habilitaciones siempre usan la conexión inicial
+`TournamentDb`; los puertos de catálogo, cuentas, mazos y torneos usan la conexión
+del cliente resuelto. Un único modelo/migraciones EF mantiene el mismo esquema en
+todas las bases; las tablas de plataforma de bases secundarias no se consultan.
+No hay filtros por cliente que puedan omitirse en consultas deportivas. La cookie
+incluye `client-id`, también en el flujo externo Google, y las URLs de email salen
+del origen registrado. La configuración debe conservar la base asignada; una
+conexión cuyo nombre de base no coincide se rechaza. `CurrentClient` falla
+cerrado: sin selección explícita no se abre ninguna base. La tabla de hosts se
+mantiene en memoria (`ClientRouteTable`) para que hosts desconocidos no consulten
+el directorio; los health checks usan la base de plataforma sin resolver host.
+Las migraciones usan `TournamentDbContextFactory`, independiente del scope HTTP,
+con `ConnectionStrings__TournamentDb` obligatorio para elegir la base explícitamente.
+
+Finanzas: `TournamentLedger` mantiene movimientos y anulaciones; los saldos se
+derivan sin modificar entidades deportivas. Application autoriza al organizador
+propietario y coordina puertos específicos. Infrastructure controla versiones EF
+y mantiene un bloqueo compartido en la fila central del cliente durante cada
+escritura: deshabilitar el módulo espera los commits admitidos y bloquea los
+siguientes. No se promete una transacción distribuida; la escritura financiera
+es atómica en la base del cliente y la habilitación se usa como exclusión mutua.
+Ver [operación y alta de clientes](slices/18-CLIENTES-MODULOS.md) y
+[contratos de finanzas](slices/19-FINANZAS.md).
 
 ## Decisiones
 

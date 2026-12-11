@@ -88,6 +88,24 @@ public sealed class TournamentLedger
         var entry = entries.SingleOrDefault(e => e.Id == entryId) ?? throw new FinanceRuleException("Movimiento inexistente.");
         entry.Void(reason, actor, now); Version++;
     }
+    public ExpenseReceipt AttachReceipt(Guid entryId, string fileName, string mediaType, int size, string sha256,
+        string? reason, int expectedVersion, Guid actor, DateTimeOffset now)
+    {
+        CheckVersion(expectedVersion);
+        var entry = entries.SingleOrDefault(e => e.Id == entryId) ?? throw new FinanceRuleException("Movimiento inexistente.");
+        if (entry.Kind != "Expense" || entry.VoidedAt is not null)
+            throw new FinanceRuleException("Solo se adjuntan comprobantes a gastos vigentes.");
+        var text = reason?.Trim() ?? "";
+        if (actor == Guid.Empty || text.Length > 500 || (entry.Receipts.Count > 0 && text.Length == 0))
+            throw new FinanceRuleException("Reemplazar un comprobante requiere actor y motivo de hasta 500 caracteres.");
+        if (fileName.Length is < 1 or > 180 || fileName.Any(c => char.IsControl(c) || c is '/' or '\\') ||
+            mediaType is not ("application/pdf" or "image/jpeg" or "image/png") || size is < 1 or > 5_242_880 ||
+            sha256.Length != 64 || sha256.Any(c => !Uri.IsHexDigit(c)))
+            throw new FinanceRuleException("El comprobante debe ser PDF, JPG o PNG de hasta 5 MB con nombre válido.");
+        var receipt = new ExpenseReceipt(entryId, entry.Receipts.Count + 1, fileName, mediaType, size, sha256, text, actor, now);
+        entry.AddReceipt(receipt); Version++;
+        return receipt;
+    }
     public IEnumerable<LedgerEntry> Active => entries.Where(e => e.VoidedAt is null);
     public decimal Income => Active.Where(e => e.Kind == "Payment").Sum(e => e.Amount);
     public decimal Expenses => Active.Where(e => e.Kind == "Expense").Sum(e => e.Amount);
@@ -108,6 +126,9 @@ public sealed class TournamentLedger
 }
 public sealed class LedgerEntry
 {
+    private readonly List<ExpenseReceipt> receipts = [];
+    public IReadOnlyCollection<ExpenseReceipt> Receipts => receipts.AsReadOnly();
+    internal void AddReceipt(ExpenseReceipt receipt) => receipts.Add(receipt);
     private LedgerEntry() { }
     internal LedgerEntry(Guid id, Guid tournamentId, string kind, Guid? playerId, decimal amount,
         string category, string description, Guid actor, DateTimeOffset at)

@@ -2,6 +2,11 @@
 
 ## Clientes y finanzas — confirmado el 2026-12-07
 
+Slice 21 confirmado el 2026-12-11: comprobantes opcionales PDF/JPG/PNG de hasta
+5 MB, privados del organizador propietario. Reemplazo con historial; deshabilitar
+Finanzas conserva consulta. No cambian importes ni efectos deportivos.
+Ver [Slice 21](slices/21-COMPROBANTES.md).
+
 Slice 20 confirmado el 2026-12-11: presupuesto por categoría y estimación manual
 de inscripciones pagas; precio sugerido = total × (1 + reserva / 100) / estimación,
 redondeado hacia arriba a dos decimales. Sin sugerencia cuando la estimación es cero.

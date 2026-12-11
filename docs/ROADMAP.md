@@ -2,6 +2,13 @@
 
 ## Próximas entregas autorizadas — 2026-12-07
 
+Slice 21 autorizado el 2026-12-11: [comprobantes de gastos](slices/21-COMPROBANTES.md).
+Archivos privados, historial de reemplazos y consulta al deshabilitar Finanzas.
+Aceptación: API/React, migración por cliente, permisos/CSRF, límites de archivos,
+descarga de revisiones y concurrencia sin archivos huérfanos ni cambios de saldos.
+Implementado y verificado localmente: 216 tests backend y 89 frontend. Pendiente
+de revisión; limitación de comprobación visual de descarga documentada en el slice.
+
 Slice 20 autorizado el 2026-12-11: [presupuestos y precio sugerido](slices/20-PRESUPUESTOS.md).
 Sobre Finanzas, con aplicación explícita del precio antes del primer movimiento.
 Implementado y verificado localmente (199 tests backend y 86 frontend); pendiente

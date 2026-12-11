@@ -441,6 +441,56 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("tournament_budget_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Finance.ExpenseReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorPlayerId");
+
+                    b.HasIndex("EntryId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("expense_receipts", (string)null);
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1283,6 +1333,20 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("tournament_rules", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Infrastructure.Finance.ReceiptContent", b =>
+                {
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("ReceiptId");
+
+                    b.ToTable("expense_receipt_contents", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -1406,6 +1470,21 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.ExpenseReceipt", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("ActorPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Finance.LedgerEntry", null)
+                        .WithMany("Receipts")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
@@ -1666,6 +1745,15 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Infrastructure.Finance.ReceiptContent", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Finance.ExpenseReceipt", null)
+                        .WithOne()
+                        .HasForeignKey("TournamentManager.Infrastructure.Finance.ReceiptContent", "ReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Clients.Client", b =>
                 {
                     b.Navigation("Changes");
@@ -1674,6 +1762,11 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TournamentManager.Domain.Decks.Deck", b =>
                 {
                     b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.Finance.LedgerEntry", b =>
+                {
+                    b.Navigation("Receipts");
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Finance.TournamentLedger", b =>

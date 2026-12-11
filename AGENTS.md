@@ -10,7 +10,13 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slice actual: 20 — Presupuestos y precio sugerido
+## Slice actual: 21 — Comprobantes de gastos
+
+Alcance autorizado: comprobantes PDF/JPG/PNG de hasta 5 MB, privados del organizador
+propietario, historial al reemplazar y descargas en modo solo lectura. Mantener
+aislamiento, CSRF y auditoría. Ver `docs/slices/21-COMPROBANTES.md`.
+
+## Alcance conservado: 20 — Presupuestos y precio sugerido
 
 Alcance autorizado: presupuesto por categoría, reserva porcentual y estimación de
 inscripciones pagas en Finanzas, privado del organizador propietario. Sugerencia

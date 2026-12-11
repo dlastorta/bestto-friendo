@@ -16,6 +16,8 @@ public interface ITournamentFinance
 {
     Task<TournamentLedger?> FindAsync(Guid tournamentId, CancellationToken ct);
     Task SaveAsync(TournamentLedger ledger, bool isNew, CancellationToken ct);
+    Task SaveReceiptAsync(TournamentLedger ledger, ExpenseReceipt receipt, byte[] content, CancellationToken ct);
+    Task<byte[]?> ReadReceiptAsync(Guid receiptId, CancellationToken ct);
 }
 public sealed record ConfigureFinance(string? Currency, decimal EntryFee, int ExpectedVersion);
 public sealed record RecordFinanceEntry(string? Kind, Guid? PlayerId, decimal Amount, string? Category, string? Description, int ExpectedVersion);
@@ -27,8 +29,11 @@ public sealed record BudgetView(int Revision, string Currency, IReadOnlyCollecti
     int EstimatedPaidEntries, decimal ReservePercent, decimal Total, decimal? SuggestedEntryFee,
     string Reason, Guid ActorPlayerId, DateTimeOffset At, decimal? PreviousEntryFee, decimal? AppliedEntryFee);
 public sealed record FinanceParticipant(string DisplayName, PlayerBalance Balance);
+public sealed record ReceiptView(Guid Id, int Revision, string FileName, string MediaType, int Size,
+    string Sha256, string Reason, Guid ActorPlayerId, DateTimeOffset At);
 public sealed record FinanceEntry(Guid Id, string Kind, Guid? PlayerId, decimal Amount, string Category,
-    string Description, Guid ActorPlayerId, DateTimeOffset At, Guid? VoidedBy, DateTimeOffset? VoidedAt, string? VoidReason);
+    string Description, Guid ActorPlayerId, DateTimeOffset At, Guid? VoidedBy, DateTimeOffset? VoidedAt, string? VoidReason,
+    IReadOnlyCollection<ReceiptView>? Receipts = null);
 public sealed record FinanceView(bool Enabled, string? Currency, decimal EntryFee, int Version, decimal Income,
     decimal Expenses, decimal CashBalance, IReadOnlyList<FinanceParticipant> Participants, IReadOnlyCollection<FinanceEntry> Entries,
     BudgetView? Budget = null, IReadOnlyList<BudgetView>? BudgetHistory = null);
@@ -53,12 +58,39 @@ public sealed class FinanceHandler(ICurrentAccount current, IPlayerProfiles prof
             ledger?.Income ?? 0, ledger?.Expenses ?? 0, ledger?.CashBalance ?? 0,
             participants.Select(p => new FinanceParticipant(p.DisplayName, ledger?.Balance(p.PlayerId) ?? new(p.PlayerId, 0, 0, 0, 0, 0))).ToArray(),
             ledger?.Entries.OrderBy(e => e.At).ThenBy(e => e.Id).Select(e => new FinanceEntry(e.Id, e.Kind, e.PlayerId,
-                e.Amount, e.Category, e.Description, e.ActorPlayerId, e.At, e.VoidedBy, e.VoidedAt, e.VoidReason)).ToArray() ?? [],
+                e.Amount, e.Category, e.Description, e.ActorPlayerId, e.At, e.VoidedBy, e.VoidedAt, e.VoidReason,
+                e.Receipts.OrderByDescending(r => r.Revision).Select(r => new ReceiptView(r.Id, r.Revision, r.FileName,
+                    r.MediaType, r.Size, r.Sha256, r.Reason, r.ActorPlayerId, r.At)).ToArray())).ToArray() ?? [],
             ledger?.CurrentBudget is { } budget ? Budget(budget) : null,
             ledger?.Budgets.OrderByDescending(b => b.Revision).Select(Budget).ToArray() ?? []);
     }
     public async Task<FinanceView?> GetAsync(Guid id, CancellationToken ct) =>
         await OwnerAsync(id, ct) is null ? null : await ViewAsync(id, ct);
+
+    public async Task<FinanceView?> AttachReceiptAsync(Guid id, Guid entryId, string fileName, string? mediaType,
+        string? reason, int expectedVersion, Stream source, CancellationToken ct)
+    {
+        if (await OwnerAsync(id, ct) is not { } actor) return null;
+        await using var access = await modules.AcquireFinanceWriteAsync(ct);
+        var ledger = await store.FindAsync(id, ct);
+        if (ledger is null || !ledger.Entries.Any(e => e.Id == entryId)) return null;
+        if (ledger.Version != expectedVersion) throw new FinanceConflictException("Los movimientos cambiaron. Recargá antes de guardar.");
+        var content = await ReceiptUpload.ReadAsync(source, ct);
+        var sha256 = ReceiptUpload.Validate(fileName, mediaType, content);
+        var receipt = ledger.AttachReceipt(entryId, fileName, mediaType!, content.Length, sha256, reason, expectedVersion, actor, DateTimeOffset.UtcNow);
+        await store.SaveReceiptAsync(ledger, receipt, content, ct);
+        return await ViewAsync(id, ct);
+    }
+
+    public async Task<ReceiptDownload?> DownloadReceiptAsync(Guid id, Guid entryId, Guid receiptId, CancellationToken ct)
+    {
+        if (await OwnerAsync(id, ct) is null) return null;
+        var ledger = await store.FindAsync(id, ct);
+        var receipt = ledger?.Entries.SingleOrDefault(e => e.Id == entryId)?.Receipts.SingleOrDefault(r => r.Id == receiptId);
+        if (receipt is null) return null;
+        var content = await store.ReadReceiptAsync(receiptId, ct);
+        return content is null ? null : new(receipt, content);
+    }
 
     public async Task<FinanceView?> SaveBudgetAsync(Guid id, SaveTournamentBudget command, CancellationToken ct)
     {

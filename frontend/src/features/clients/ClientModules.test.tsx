@@ -3,6 +3,20 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ClientModules } from './ClientModules'
 
 afterEach(() => vi.unstubAllGlobals())
+it('habilita tercer tiempo de manera independiente', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url === '/api/auth/csrf') return response({ token: 'csrf' })
+    if (url === '/api/client') return response({ name: 'Plataforma', canManagePlatform: true })
+    return response([{ id: 'client', name: 'Empresa', thirdTimeEnabled: false, financeEnabled: true, version: 4, changes: [] }])
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(<ClientModules />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Habilitar tercer tiempo para Empresa' }))
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/platform/clients/client/third-time', expect.objectContaining({
+    method: 'PUT', headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }), body: JSON.stringify({ enabled: true, expectedVersion: 4 }),
+  })))
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/finance'))).toBe(false)
+})
 const response = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body })
 it('no consulta ni muestra administración para usuarios de clientes', async () => {
   const fetch = vi.fn(async () => response({ name: 'Empresa', financeEnabled: false, canManagePlatform: false }))

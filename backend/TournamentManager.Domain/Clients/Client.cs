@@ -12,6 +12,7 @@ public sealed class Client
     public string ConnectionKey { get; private set; } = "";
     public string DatabaseName { get; private set; } = "";
     public bool FinanceEnabled { get; private set; }
+    public bool ThirdTimeEnabled { get; private set; }
     public int Version { get; private set; }
     public IReadOnlyCollection<ModuleChange> Changes => changes.AsReadOnly();
 
@@ -47,8 +48,18 @@ public sealed class Client
             throw new ClientRuleException("La base debe asignarse una sola vez, con un nombre válido.");
         DatabaseName = name.ToLowerInvariant();
     }
+
+    public void SetThirdTime(bool enabled, int expectedVersion, Guid actor, DateTimeOffset now)
+    {
+        if (expectedVersion != Version) throw new ClientConflictException("El cliente cambió. Recargá antes de guardar.");
+        if (actor == Guid.Empty) throw new ClientRuleException("Falta el actor de la habilitación.");
+        if (ThirdTimeEnabled == enabled) return;
+        Version++;
+        ThirdTimeEnabled = enabled;
+        changes.Add(new ModuleChange(Id, Version, enabled, actor, now, "ThirdTime"));
+    }
 }
 
-public sealed record ModuleChange(Guid ClientId, int Version, bool Enabled, Guid ActorAccountId, DateTimeOffset At);
+public sealed record ModuleChange(Guid ClientId, int Version, bool Enabled, Guid ActorAccountId, DateTimeOffset At, string Module = "Finance");
 public sealed class ClientRuleException(string message) : Exception(message);
 public sealed class ClientConflictException(string message) : Exception(message);

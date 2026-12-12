@@ -43,14 +43,14 @@ public interface IClientDirectory
 }
 public sealed record CreateClient(string? Name, string? Origin, string? ConnectionKey);
 public sealed record SetFinanceModule(bool Enabled, int ExpectedVersion);
-public sealed record ClientView(Guid Id, string Name, string Origin, bool FinanceEnabled, int Version, IReadOnlyCollection<ModuleChange> Changes);
+public sealed record ClientView(Guid Id, string Name, string Origin, bool FinanceEnabled, int Version, IReadOnlyCollection<ModuleChange> Changes, bool ThirdTimeEnabled = false);
 
 public sealed class ClientAdministration(IPlatformOperator platform, ICurrentAccount account, IClientDirectory directory, CurrentClient current)
 {
     private void Authorize() { if (!platform.IsAuthorized || account.AccountId is null) throw new UnauthorizedAccessException(); }
     private ClientView View(Client c) => new(c.Id, c.Name,
         c.Id == Client.InitialId && current.Scope.Origin.Length > 0 ? current.Scope.Origin : c.Origin,
-        c.FinanceEnabled, c.Version, c.Changes);
+        c.FinanceEnabled, c.Version, c.Changes, c.ThirdTimeEnabled);
     public async Task<IReadOnlyList<ClientView>> ListAsync(CancellationToken ct)
     { Authorize(); return (await directory.ListAsync(ct)).Select(View).ToArray(); }
     public async Task<ClientView> CreateAsync(CreateClient command, CancellationToken ct)
@@ -69,4 +69,14 @@ public sealed class ClientAdministration(IPlatformOperator platform, ICurrentAcc
         await directory.SaveAsync(client, ct);
         return View(client);
     }
+    public async Task<ClientView?> SetThirdTimeAsync(Guid id, SetThirdTimeModule command, CancellationToken ct)
+    {
+        Authorize();
+        var client = await directory.FindAsync(id, ct);
+        if (client is null) return null;
+        client.SetThirdTime(command.Enabled, command.ExpectedVersion, account.AccountId!.Value, DateTimeOffset.UtcNow);
+        await directory.SaveAsync(client, ct);
+        return View(client);
+    }
 }
+public sealed record SetThirdTimeModule(bool Enabled, int ExpectedVersion);

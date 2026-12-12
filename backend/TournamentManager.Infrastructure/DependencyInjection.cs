@@ -32,6 +32,8 @@ public static class DependencyInjection
         }
 
         services.AddScoped<TournamentManager.Application.Features.Clients.CurrentClient>();
+        services.AddScoped<TournamentManager.Application.Features.ThirdTime.IThirdTimeStore, TournamentManager.Infrastructure.ThirdTime.EfThirdTime>();
+        services.AddScoped<TournamentManager.Application.Features.ThirdTime.IThirdTimeModuleAccess, TournamentManager.Infrastructure.ThirdTime.ThirdTimeModuleAccess>();
         services.AddScoped<TournamentManager.Application.Features.Clients.IClientDirectory, TournamentManager.Infrastructure.Clients.EfClientDirectory>();
         services.AddScoped<TournamentManager.Application.Features.Finance.ITournamentFinance, TournamentManager.Infrastructure.Finance.EfTournamentFinance>();
         services.AddScoped<TournamentManager.Application.Features.Finance.IClientModuleAccess, TournamentManager.Infrastructure.Finance.ClientModuleAccess>();

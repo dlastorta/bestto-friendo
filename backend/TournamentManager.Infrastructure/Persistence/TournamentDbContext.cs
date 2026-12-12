@@ -24,6 +24,7 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        ThirdTimeMapping.Configure(modelBuilder);
         var ledger = modelBuilder.Entity<TournamentManager.Domain.Finance.TournamentLedger>();
         ledger.ToTable("tournament_ledgers");
         ledger.HasKey(l => l.TournamentId);
@@ -97,9 +98,10 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         change.ToTable("platform_module_changes");
         change.HasKey(c => new { c.ClientId, c.Version });
         change.Property(c => c.Version).ValueGeneratedNever();
+        change.Property(c => c.Module).HasMaxLength(30).HasDefaultValue("Finance");
         client.HasData(new { Id = TournamentManager.Domain.Clients.Client.InitialId,
             Name = "Cliente inicial", Origin = "http://localhost:5173", Host = "localhost",
-            ConnectionKey = "TournamentDb", DatabaseName = "__initial__", FinanceEnabled = false, Version = 0 });
+            ConnectionKey = "TournamentDb", DatabaseName = "__initial__", FinanceEnabled = false, ThirdTimeEnabled = false, Version = 0 });
         PlayoffMapping.Configure(modelBuilder);
         var format = modelBuilder.Entity<GameFormat>();
         format.ToTable("game_formats");

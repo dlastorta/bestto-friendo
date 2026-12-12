@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { identityRequest } from '../identity/api'
 
-type Client = { id: string; name: string; origin: string; financeEnabled: boolean; version: number;
-  changes: { version: number; enabled: boolean; actorAccountId: string; at: string }[] }
-type Context = { id: string; name: string; financeEnabled: boolean; canManagePlatform: boolean }
+type Client = { id: string; name: string; origin: string; financeEnabled: boolean; thirdTimeEnabled: boolean; version: number;
+  changes: { version: number; enabled: boolean; actorAccountId: string; at: string; module: string }[] }
+type Context = { id: string; name: string; financeEnabled: boolean; thirdTimeEnabled: boolean; canManagePlatform: boolean }
 
 export function ClientModules() {
   const [context, setContext] = useState<Context | null>(null)
@@ -35,6 +35,7 @@ export function ClientModules() {
   return <section aria-label="Cliente y módulos">
     {error && <p role="alert">{error}</p>}
     {context && <p>Cliente: {context.name}. Finanzas: {context.financeEnabled ? 'habilitadas' : 'solo lectura'}.</p>}
+    {context && <p>Tercer tiempo: {context.thirdTimeEnabled ? 'habilitado' : 'solo lectura'}.</p>}
     {context?.canManagePlatform && <>
       <h2>Administración de clientes</h2>
       <p>Solo la empresa proveedora puede habilitar módulos. Cada cliente conserva sus propias cuentas y datos.</p>
@@ -51,8 +52,12 @@ export function ClientModules() {
         <button disabled={busy} onClick={() => void change(() => identityRequest(`/api/platform/clients/${client.id}/finance`, 'PUT', {
           enabled: !client.financeEnabled, expectedVersion: client.version,
         }))}>{client.financeEnabled ? 'Deshabilitar escrituras de finanzas' : 'Habilitar finanzas'} para {client.name}</button>
+        <p>Tercer tiempo: {client.thirdTimeEnabled ? 'habilitado' : 'solo lectura'}</p>
+        <button disabled={busy} onClick={() => void change(() => identityRequest(`/api/platform/clients/${client.id}/third-time`, 'PUT', {
+          enabled: !client.thirdTimeEnabled, expectedVersion: client.version,
+        }))}>{client.thirdTimeEnabled ? 'Deshabilitar escrituras de tercer tiempo' : 'Habilitar tercer tiempo'} para {client.name}</button>
         <details><summary>Historial de habilitaciones</summary>
-          <ul>{client.changes.map(change => <li key={change.version}>{change.enabled ? 'Habilitado' : 'Solo lectura'} · {new Date(change.at).toLocaleString()} · actor {change.actorAccountId}</li>)}</ul>
+          <ul>{client.changes.map(change => <li key={change.version}>{change.module === 'ThirdTime' ? 'Tercer tiempo' : 'Finanzas'} · {change.enabled ? 'Habilitado' : 'Solo lectura'} · {new Date(change.at).toLocaleString()} · actor {change.actorAccountId}</li>)}</ul>
         </details>
       </article>)}
     </>}

@@ -2,6 +2,18 @@
 
 ## Próximas entregas autorizadas — 2026-12-07
 
+Slice 22 autorizado el 2026-12-12: [Tercer tiempo: evento e invitados](slices/22-TERCER-TIEMPO.md).
+Módulo independiente, administración manual del organizador propietario; evento,
+invitados, respuestas y asistencia, con historial y solo lectura al deshabilitarlo.
+Aceptación: API/React, migración por cliente, habilitación exclusiva de plataforma,
+aislamiento, CSRF y conflictos concurrentes sin pérdida de historial. Compras y
+reparto quedan para un slice posterior. Implementado y verificado localmente:
+226 tests backend, 95 frontend, builds/migración/auditorías y flujo visual correctos.
+Pendiente de revisión e integración.
+
+Slices 18–21 integrados en `main` el 2026-12-12 mediante PR #21 y #22.
+Los estados de revisión anteriores se conservan abajo como registro de entrega.
+
 Slice 21 autorizado el 2026-12-11: [comprobantes de gastos](slices/21-COMPROBANTES.md).
 Archivos privados, historial de reemplazos y consulta al deshabilitar Finanzas.
 Aceptación: API/React, migración por cliente, permisos/CSRF, límites de archivos,

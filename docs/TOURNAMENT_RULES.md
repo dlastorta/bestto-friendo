@@ -1,5 +1,12 @@
 # Reglas de dominio — Tournament Manager
 
+## Tercer tiempo — Slice 22 (confirmado el 2026-12-12)
+
+Evento e invitados, módulo independiente por cliente y carga manual del organizador
+propietario. Incluye respuestas y asistencia; invitados independientes de jugadores
+e inscripciones. Plataforma habilita el módulo, deshabilitar conserva consulta.
+Compras y reparto fuera de este slice. Ver [alcance](slices/22-TERCER-TIEMPO.md).
+
 ## Clientes y finanzas — confirmado el 2026-12-07
 
 Slice 21 confirmado el 2026-12-11: comprobantes opcionales PDF/JPG/PNG de hasta

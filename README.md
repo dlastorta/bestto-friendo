@@ -1,5 +1,12 @@
 # Tournament Manager
 
+Slice 22: **Tercer tiempo** permite al organizador propietario crear un evento por
+torneo y cargar invitados, respuestas y asistencia manualmente, con historial de
+correcciones. Es un módulo independiente habilitado por la plataforma para cada
+cliente; deshabilitado conserva consulta. No incluye compras ni reparto todavía.
+Aplicar `20261212160021_AddThirdTimeEvents` en todas las bases antes de actualizar.
+Ver [alcance, contratos y verificación](docs/slices/22-TERCER-TIEMPO.md).
+
 Slice 21: [comprobantes privados de gastos](docs/slices/21-COMPROBANTES.md), con
 historial de reemplazos y descargas del organizador, también en modo solo lectura.
 

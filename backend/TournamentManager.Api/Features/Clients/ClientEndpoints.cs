@@ -101,7 +101,7 @@ public static class ClientEndpoints
             context.Response.Headers.CacheControl = "no-store";
             var details = await directory.FindAsync(client.Scope.Id, ct);
             return Results.Ok(new { client.Scope.Id, client.Scope.Name, financeEnabled = details?.FinanceEnabled ?? false,
-                canManagePlatform = platform.IsAuthorized });
+                thirdTimeEnabled = details?.ThirdTimeEnabled ?? false, canManagePlatform = platform.IsAuthorized });
         }).RequireAuthorization();
         var group = app.MapGroup("/api/platform/clients").RequireAuthorization().AddEndpointFilter<CsrfFilter>()
             .AddEndpointFilter(async (context, next) =>
@@ -121,6 +121,8 @@ public static class ClientEndpoints
         });
         group.MapPut("/{id:guid}/finance", async (Guid id, SetFinanceModule command, ClientAdministration handler, CancellationToken ct) =>
             await handler.SetFinanceAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPut("/{id:guid}/third-time", async (Guid id, SetThirdTimeModule command, ClientAdministration handler, CancellationToken ct) =>
+            await handler.SetThirdTimeAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         return app;
     }
 }

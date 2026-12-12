@@ -10,7 +10,14 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slice actual: 21 — Comprobantes de gastos
+## Slice actual: 22 — Tercer tiempo: evento e invitados
+
+Confirmado el 2026-12-12: evento e invitados primero, módulo independiente y carga
+manual del organizador propietario. Habilitación exclusiva de plataforma por
+cliente; deshabilitado conserva consulta. Sin compras ni reparto en este slice.
+Conservar aislamiento, CSRF, versiones e historial; ver `docs/slices/22-TERCER-TIEMPO.md`.
+
+## Alcance conservado: 21 — Comprobantes de gastos
 
 Alcance autorizado: comprobantes PDF/JPG/PNG de hasta 5 MB, privados del organizador
 propietario, historial al reemplazar y descargas en modo solo lectura. Mantener

@@ -1,5 +1,14 @@
 # Arquitectura — Tournament Manager
 
+Slice 22: `ThirdTimeEvent` conserva revisiones inmutables de evento e invitados,
+sin referencias a cuentas de invitados ni modificaciones deportivas/financieras.
+Application autoriza al organizador propietario antes de consultar; Infrastructure
+guarda revisión y versión en una transacción y protege escrituras con un bloqueo
+compartido en el registro central del módulo. `ThirdTimeEnabled` es independiente
+de Finanzas; ambas habilitaciones comparten la versión del cliente y su historial
+identifica el módulo. React consume estado vigente e historial privados y retira
+datos al perder acceso. Ver [Slice 22](slices/22-TERCER-TIEMPO.md).
+
 Protección de consumo: admisión global y concurrencia antes de validar cookies;
 límites por identidad después de autenticación y antes de autorización/endpoints.
 Kestrel limita cuerpos a 1 MiB. ForwardedHeaders solo confía en proxies explícitos.

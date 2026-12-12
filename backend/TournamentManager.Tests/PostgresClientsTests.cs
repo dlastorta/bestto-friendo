@@ -69,6 +69,11 @@ public sealed class PostgresClientsTests
             await scope.ServiceProvider.GetRequiredService<TournamentManager.Application.Features.Finance.ITournamentFinance>()
                 .SaveReceiptAsync(ledger, receipt, bytes, default);
             invite = tournament.RegistrationToken!.Value;
+            var social = TournamentManager.Domain.ThirdTime.ThirdTimeEvent.Create(tournamentId);
+            social.Record(null, "Evento privado", "Lugar privado", null, null, false, null, 0, rootProfile.Id, DateTimeOffset.UtcNow);
+            social.Record(Guid.NewGuid(), "Invitado privado", null, null, "Yes", true, null, 1, rootProfile.Id, DateTimeOffset.UtcNow);
+            await scope.ServiceProvider.GetRequiredService<TournamentManager.Application.Features.ThirdTime.IThirdTimeStore>()
+                .SaveAsync(social, true, default);
         }
         var host = $"client-{Guid.NewGuid():N}.example.test";
         var create = new CreateClient("Cliente aislado", $"https://{host}", connectionKey);
@@ -112,6 +117,9 @@ public sealed class PostgresClientsTests
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/games/{gameId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/decks/{deckId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/tournaments/{tournamentId}/finance")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/tournaments/{tournamentId}/third-time")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.PutAsJsonAsync($"/api/tournaments/{tournamentId}/third-time",
+            new TournamentManager.Application.Features.ThirdTime.SaveThirdTime("Intento ajeno", null, null, "Cambio", 2))).StatusCode);
         var receiptPath = $"/api/tournaments/{tournamentId}/finance/entries/{expenseId}/receipts";
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(receiptPath + $"/{receiptId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.SendAsync(PostgresFinanceTests.ReceiptRequest(receiptPath, 4, "Intento ajeno"))).StatusCode);

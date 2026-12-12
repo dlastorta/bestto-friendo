@@ -268,6 +268,9 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<bool>("ThirdTimeEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
@@ -295,6 +298,7 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                             Host = "localhost",
                             Name = "Cliente inicial",
                             Origin = "http://localhost:5173",
+                            ThirdTimeEnabled = false,
                             Version = 0
                         });
                 });
@@ -315,6 +319,13 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Finance");
 
                     b.HasKey("ClientId", "Version");
 
@@ -720,6 +731,75 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("players", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
+                {
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("TournamentId");
+
+                    b.ToTable("third_time_events", (string)null);
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Attended")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Response")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset?>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorPlayerId");
+
+                    b.HasIndex("TournamentId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("third_time_revisions", (string)null);
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.FrozenTournamentRules", b =>
@@ -1562,6 +1642,30 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
+                        .WithOne()
+                        .HasForeignKey("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", "TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeRevision", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("ActorPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", null)
+                        .WithMany("Revisions")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.FrozenTournamentRules", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
@@ -1779,6 +1883,11 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TournamentManager.Domain.Games.Game", b =>
                 {
                     b.Navigation("Factions");
+                });
+
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
+                {
+                    b.Navigation("Revisions");
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.PlayoffBracket", b =>

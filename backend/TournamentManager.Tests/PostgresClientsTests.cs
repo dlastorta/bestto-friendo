@@ -40,7 +40,7 @@ public sealed class PostgresClientsTests
         var email = $"tenant-{Guid.NewGuid():N}@example.test";
         await IdentityEndpointsTests.RegisterAndLogin(root, email, "Cuenta inicial", factory);
         var rootProfile = (await root.GetFromJsonAsync<PlayerProfile>("/api/me"))!;
-        Guid gameId, deckId, invite, tournamentId;
+        Guid gameId, deckId, invite, tournamentId, expenseId, receiptId;
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
@@ -59,6 +59,15 @@ public sealed class PostgresClientsTests
             var ledger = TournamentManager.Domain.Finance.TournamentLedger.Create(tournament.Id, "ARS", 100);
             ledger.SaveBudget([new("Local privado", 300)], 3, 10, "", ledger.Version, rootProfile.Id, DateTimeOffset.UtcNow);
             await scope.ServiceProvider.GetRequiredService<TournamentManager.Application.Features.Finance.ITournamentFinance>().SaveAsync(ledger, true, default);
+            var expense = ledger.Add("Expense", null, 20, "Privado", "Gasto del cliente", ledger.Version, rootProfile.Id, DateTimeOffset.UtcNow);
+            expenseId = expense.Id;
+            var bytes = "%PDF-1.7\nprivate receipt"u8.ToArray();
+            var receipt = ledger.AttachReceipt(expenseId, "privado.pdf", "application/pdf", bytes.Length,
+                TournamentManager.Application.Features.Finance.ReceiptUpload.Validate("privado.pdf", "application/pdf", bytes),
+                "", ledger.Version, rootProfile.Id, DateTimeOffset.UtcNow);
+            receiptId = receipt.Id;
+            await scope.ServiceProvider.GetRequiredService<TournamentManager.Application.Features.Finance.ITournamentFinance>()
+                .SaveReceiptAsync(ledger, receipt, bytes, default);
             invite = tournament.RegistrationToken!.Value;
         }
         var host = $"client-{Guid.NewGuid():N}.example.test";
@@ -103,6 +112,9 @@ public sealed class PostgresClientsTests
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/games/{gameId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/decks/{deckId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/tournaments/{tournamentId}/finance")).StatusCode);
+        var receiptPath = $"/api/tournaments/{tournamentId}/finance/entries/{expenseId}/receipts";
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(receiptPath + $"/{receiptId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.SendAsync(PostgresFinanceTests.ReceiptRequest(receiptPath, 4, "Intento ajeno"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.PutAsJsonAsync($"/api/tournaments/{tournamentId}/finance/budget",
             new TournamentManager.Application.Features.Finance.SaveTournamentBudget([new("Intento ajeno", 1)], 1, 0, "Cambio", 2))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/registrations/invite/{invite}")).StatusCode);

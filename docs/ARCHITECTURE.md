@@ -43,6 +43,13 @@ presupuestos coherentemente. Ver [Slice 20](slices/20-PRESUPUESTOS.md).
 
 ## Decisiones
 
+Slice 21: metadatos de comprobantes en Domain, lectura acotada y validación de
+archivos en Application, contenido bytea separado en Infrastructure. Un commit
+persiste archivo/revisión junto con la versión optimista del ledger. La vista de
+finanzas carga solo metadatos. Descargas privadas como attachment; una excepción
+de límite de cuerpo solo para el endpoint binario conserva los límites del resto
+de la API. Ver [Slice 21](slices/21-COMPROBANTES.md).
+
 - **Monorepo:** `backend/`, `frontend/`, `docs/`, `scripts/`.
 - **Backend:** ASP.NET Core 10 Minimal API, con proyectos separados `Domain`, `Application`, `Infrastructure`, `Api` y `Tests` para forzar límites de dependencias.
 - **Frontend:** React 19 + TypeScript + Vite 8, test de componentes con Vitest + Testing Library.

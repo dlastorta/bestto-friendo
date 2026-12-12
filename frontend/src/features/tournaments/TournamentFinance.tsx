@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { csrfHeaders } from '../identity/api'
 import { TournamentBudget, type Budget } from './TournamentBudget'
+import { ExpenseReceipts, type Receipt } from './ExpenseReceipts'
 
 type Entry = { id: string; kind: string; amount: number; category: string; description: string; at: string;
-  actorPlayerId: string; voidedAt: string | null; voidReason: string | null }
+  actorPlayerId: string; voidedAt: string | null; voidReason: string | null; receipts?: Receipt[] }
 type Balance = { playerId: string; paid: number; exempt: number; due: number; credit: number }
 type View = { enabled: boolean; currency: string | null; entryFee: number; version: number; income: number; expenses: number;
   cashBalance: number; participants: { displayName: string; balance: Balance }[]; entries: Entry[]; budget: Budget | null; budgetHistory: Budget[] }
@@ -62,6 +63,35 @@ export function TournamentFinance({ tournamentId, onAccessLost }: { tournamentId
     } finally { setBusy(false) }
   }
   const money = (value: number) => `${value.toFixed(2)} ${view?.currency ?? ''}`
+  async function receiptRequest(entryId: string, receipt?: Receipt, file?: File, reason = ''): Promise<boolean> {
+    setBusy(true); setError('')
+    try {
+      const headers = file ? { ...await csrfHeaders(), 'Content-Type': file.type || 'application/octet-stream',
+        'X-Receipt-Name': encodeURIComponent(file.name), 'X-Receipt-Reason': encodeURIComponent(reason),
+        'X-Finance-Version': String(view?.version ?? 0) } : undefined
+      const response = await fetch(`/api/tournaments/${tournamentId}/finance/entries/${entryId}/receipts${receipt ? `/${receipt.id}` : ''}`, {
+        method: file ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers, ...(file ? { body: file } : {}),
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        if (response.status === 403 && payload.code === 'module_read_only') throw new ReadOnly(payload.message)
+        if ([401, 403, 404].includes(response.status)) throw new AccessLost('Ya no tenés acceso al comprobante.')
+        throw new Error(payload.message ?? payload.title ?? 'No se pudo completar la operación.')
+      }
+      if (receipt) {
+        const url = URL.createObjectURL(await response.blob())
+        const link = document.createElement('a'); link.href = url; link.download = receipt.fileName
+        document.body.appendChild(link); link.click(); link.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } else setView(await response.json() as View)
+      return true
+    } catch (cause) {
+      setError((cause as Error).message)
+      if (cause instanceof AccessLost) { setView(null); onAccessLost() }
+      else if (cause instanceof ReadOnly) { setView(null); setRefresh(v => v + 1) }
+      return false
+    } finally { setBusy(false) }
+  }
   function record(event: FormEvent) {
     event.preventDefault()
     void save('/entries', { kind, playerId: kind === 'Expense' ? null : player, amount: Number(amount), category, description })
@@ -95,6 +125,10 @@ export function TournamentFinance({ tournamentId, onAccessLost }: { tournamentId
       <h4>Historial de movimientos</h4>
       <ul>{view.entries.map(entry => <li key={entry.id}>{({ Payment: 'Pago', Exemption: 'Exención', Expense: 'Gasto' } as Record<string, string>)[entry.kind]}: {money(entry.amount)} · {entry.category} · {entry.description} · {new Date(entry.at).toLocaleString()} · actor {entry.actorPlayerId}
         {entry.voidedAt ? <p>Anulado: {entry.voidReason}</p> : view.enabled && <button disabled={busy} onClick={() => setVoidId(entry.id)}>Anular {entry.description}</button>}
+        {entry.kind === 'Expense' && <ExpenseReceipts description={entry.description} receipts={entry.receipts ?? []}
+          writable={view.enabled && !entry.voidedAt} busy={busy}
+          onUpload={(file, reason) => receiptRequest(entry.id, undefined, file, reason)}
+          onDownload={async receipt => { await receiptRequest(entry.id, receipt) }} />}
       </li>)}</ul>
       {voidId && view.enabled && <form className="game-form" onSubmit={e => { e.preventDefault(); void save(`/entries/${voidId}/void`, { reason }) }}>
         <label>Motivo de anulación<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>

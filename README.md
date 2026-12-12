@@ -1,5 +1,8 @@
 # Tournament Manager
 
+Slice 21: [comprobantes privados de gastos](docs/slices/21-COMPROBANTES.md), con
+historial de reemplazos y descargas del organizador, también en modo solo lectura.
+
 Protección de consumo: [límites de API y configuración de proxy](docs/ABUSE_PROTECTION.md).
 
 Organizador de torneos multijuego, desarrollado por **Vertical Slices** en un monorepo con separación estricta entre **Domain, Application, Infrastructure y API**. El roadmap aprobado contempla biblioteca personal de mazos, snapshot al inscribirse, suizo, desempates ordenados, publicación y metajuego, pero se implementa una funcionalidad por vez.

@@ -133,6 +133,18 @@ public sealed class AbuseProtectionTests
 
     private static StringContent Json() => new("{}", System.Text.Encoding.UTF8, "application/json");
 
+    [Fact]
+    public async Task OnlyReceiptUploadsAllowLargerBodiesAndStillRequireAuthentication()
+    {
+        using var factory = Factory(_ => { });
+        using var client = factory.CreateClient();
+        var path = $"/api/tournaments/{Guid.NewGuid()}/finance/entries/{Guid.NewGuid()}/receipts";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync(path, new ByteArrayContent(new byte[2 * 1024 * 1024]))).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.PostAsync(path,
+            new ByteArrayContent(new byte[TournamentManager.Application.Features.Finance.ReceiptUpload.MaxBytes + 1]))).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.PostAsync("/api/auth/login", new ByteArrayContent(new byte[2 * 1024 * 1024]))).StatusCode);
+    }
+
     [Theory]
     [InlineData("192.0.2.10", "203.0.113.1", "https")]
     [InlineData("192.0.2.11", "192.0.2.11", "http")]

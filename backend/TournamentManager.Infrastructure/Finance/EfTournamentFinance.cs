@@ -12,8 +12,15 @@ namespace TournamentManager.Infrastructure.Finance;
 internal sealed class EfTournamentFinance(TournamentDbContext db) : ITournamentFinance
 {
     public Task<TournamentLedger?> FindAsync(Guid tournamentId, CancellationToken ct) =>
-        db.Set<TournamentLedger>().Include(l => l.Entries).Include(l => l.Budgets).ThenInclude(b => b.Lines)
+        db.Set<TournamentLedger>().Include(l => l.Entries).ThenInclude(e => e.Receipts).Include(l => l.Budgets).ThenInclude(b => b.Lines)
             .AsSingleQuery().SingleOrDefaultAsync(l => l.TournamentId == tournamentId, ct);
+    public async Task SaveReceiptAsync(TournamentLedger ledger, ExpenseReceipt receipt, byte[] content, CancellationToken ct)
+    {
+        db.Set<ReceiptContent>().Add(new() { ReceiptId = receipt.Id, Content = content });
+        await SaveAsync(ledger, false, ct); // One transaction: ledger version, metadata and bytes, including conflict rollback.
+    }
+    public Task<byte[]?> ReadReceiptAsync(Guid receiptId, CancellationToken ct) =>
+        db.Set<ReceiptContent>().Where(r => r.ReceiptId == receiptId).Select(r => r.Content).SingleOrDefaultAsync(ct);
     public async Task SaveAsync(TournamentLedger ledger, bool isNew, CancellationToken ct)
     {
         if (isNew) db.Add(ledger);
@@ -22,6 +29,12 @@ internal sealed class EfTournamentFinance(TournamentDbContext db) : ITournamentF
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { throw new FinanceConflictException("La operación ya fue registrada o cambió la cuenta. Recargá."); }
     }
+}
+
+internal sealed class ReceiptContent
+{
+    public Guid ReceiptId { get; set; }
+    public byte[] Content { get; set; } = [];
 }
 
 internal sealed class ClientModuleAccess(IConfiguration config, CurrentClient current) : IClientModuleAccess

@@ -4,6 +4,9 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http.Features;
+using TournamentManager.Api.Features.Finance;
+using TournamentManager.Application.Features.Finance;
 
 namespace TournamentManager.Api.Features.System;
 
@@ -103,7 +106,11 @@ public sealed class RequestAdmission : IDisposable
     {
         using var rate = requests.AttemptAcquire();
         if (!rate.IsAcquired) { await AbuseProtection.Reject(context, rate, context.RequestAborted); return; }
-        if (context.Request.ContentLength > maxBody)
+        // Only this explicitly marked binary route admits 5 MiB; all other routes retain their configured limit.
+        var bodyLimit = context.GetEndpoint()?.Metadata.GetMetadata<ReceiptUploadMetadata>() is not null ? ReceiptUpload.MaxBytes : maxBody;
+        var bodyFeature = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (bodyFeature is { IsReadOnly: false }) bodyFeature.MaxRequestBodySize = bodyLimit;
+        if (context.Request.ContentLength > bodyLimit)
         {
             await Results.Problem(statusCode: 413, title: "La solicitud supera el tamaño permitido.").ExecuteAsync(context);
             return;

@@ -63,6 +63,19 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         entry.Property(e => e.Kind).HasMaxLength(20); entry.Property(e => e.Amount).HasPrecision(18, 2);
         entry.Property(e => e.Category).HasMaxLength(80); entry.Property(e => e.Description).HasMaxLength(300);
         entry.Property(e => e.VoidReason).HasMaxLength(500);
+        entry.HasMany(e => e.Receipts).WithOne().HasForeignKey(r => r.EntryId).OnDelete(DeleteBehavior.Restrict);
+        entry.Navigation(e => e.Receipts).HasField("receipts");
+        var receipt = modelBuilder.Entity<TournamentManager.Domain.Finance.ExpenseReceipt>();
+        receipt.ToTable("expense_receipts"); receipt.HasKey(r => r.Id); receipt.Property(r => r.Id).ValueGeneratedNever();
+        receipt.HasIndex(r => new { r.EntryId, r.Revision }).IsUnique();
+        receipt.Property(r => r.FileName).HasMaxLength(180); receipt.Property(r => r.MediaType).HasMaxLength(40);
+        receipt.Property(r => r.Sha256).HasMaxLength(64); receipt.Property(r => r.Reason).HasMaxLength(500);
+        receipt.HasOne<Player>().WithMany().HasForeignKey(r => r.ActorPlayerId).OnDelete(DeleteBehavior.Restrict);
+        var content = modelBuilder.Entity<TournamentManager.Infrastructure.Finance.ReceiptContent>();
+        content.ToTable("expense_receipt_contents"); content.HasKey(r => r.ReceiptId);
+        content.Property(r => r.ReceiptId).ValueGeneratedNever();
+        content.HasOne<TournamentManager.Domain.Finance.ExpenseReceipt>().WithOne()
+            .HasForeignKey<TournamentManager.Infrastructure.Finance.ReceiptContent>(r => r.ReceiptId).OnDelete(DeleteBehavior.Restrict);
         entry.HasOne<Player>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Restrict);
         entry.HasOne<Player>().WithMany().HasForeignKey(e => e.ActorPlayerId).OnDelete(DeleteBehavior.Restrict);
         entry.HasOne<Player>().WithMany().HasForeignKey(e => e.VoidedBy).OnDelete(DeleteBehavior.Restrict);

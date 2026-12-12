@@ -6,6 +6,11 @@ adicionales ni cambios de esquema.
 
 ## Valores iniciales
 
+Slice 21: solo POST de comprobantes de gastos admite un cuerpo binario de 5 MiB;
+las demás rutas conservan MaxRequestBodyBytes. Kestrel y el lector de Application
+limitan el cuerpo, incluso sin Content-Length. Cargas y descargas de comprobantes
+usan además la política `expensive`. Ver [contrato](slices/21-COMPROBANTES.md).
+
 Configuración `AbuseProtection`, por ejemplo `AbuseProtection__ConcurrentRequests=16`.
 Valores positivos obligatorios. Ventanas fijas de un minuto, sin colas.
 

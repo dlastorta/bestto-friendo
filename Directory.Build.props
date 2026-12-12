@@ -6,6 +6,8 @@
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!-- Security baseline: ASP.NET Core/Identity fixes published in December 2026. -->
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
     <!-- Alto y crítico: errores en restore, build y CI (sin convertir todos los warnings en errores). -->
     <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>

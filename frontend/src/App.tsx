@@ -9,6 +9,7 @@ import type { PlayerProfile } from './features/identity/api'
 import { DeckLibrary } from './features/decks/DeckLibrary'
 import { TournamentDrafts } from './features/tournaments/TournamentDrafts'
 import { Registrations } from './features/tournaments/Registrations'
+import { ClientModules } from './features/clients/ClientModules'
 
 type ServiceCardProps = {
   label: string
@@ -107,6 +108,7 @@ function Workspace() {
         </div>
 
         <AccountPanel key={sessionKey} onChange={setProfile} />
+        {profile && <ClientModules key={`client-${profile.id}`} />}
         {profile?.canOrganizeTournaments && <TournamentDrafts key={`tournaments-${profile.id}`} onAccessLost={expireSession} />}
         {profile && <DeckLibrary key={`decks-${profile.id}`} onSessionExpired={expireSession} />}
         {profile && <Registrations key={`registrations-${profile.id}`} onSessionExpired={expireSession} />}

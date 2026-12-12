@@ -25,7 +25,7 @@ public sealed class PostgresTournamentStartTests
         await IdentityEndpointsTests.RegisterAndLogin(player, $"start-player-{Guid.NewGuid():N}@example.test", "Participante", factory);
         var ownerId = (await owner.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
         var playerId = (await player.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         var services = scope.ServiceProvider;
         var users = services.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         Assert.True((await users.AddToRoleAsync((await users.FindByEmailAsync(email))!, "TournamentOrganizer")).Succeeded);
@@ -48,10 +48,9 @@ public sealed class PostgresTournamentStartTests
         return (tournament.Id, ownerId, playerId, playerDeckId);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task HttpStartAndReplacementPreservePrivateHistoryAndFrozenRules()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await Seed(factory, owner, player);
@@ -94,7 +93,7 @@ public sealed class PostgresTournamentStartTests
         Assert.Equal(2, (await player.GetFromJsonAsync<PresentedDeck[]>(mine + "/deck/history"))!.Length);
         // Simula un cambio futuro de la configuración fuente fuera del flujo bloqueado:
         // la copia histórica debe continuar siendo autónoma.
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var tournament = (await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
@@ -106,17 +105,16 @@ public sealed class PostgresTournamentStartTests
         Assert.Equal(3, persisted.StartedRules!.WinPoints);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData("rules", true)] [InlineData("rules", false)]
     [InlineData("join", true)] [InlineData("join", false)]
     [InlineData("replace", true)] [InlineData("replace", false)]
     public async Task ConcurrentStartAndWritesCannotBothCommit(string operation, bool startFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var seed = await Seed(factory, owner, player);
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var draftsA = a.ServiceProvider.GetRequiredService<ITournamentDrafts>();
         var draftsB = b.ServiceProvider.GetRequiredService<ITournamentDrafts>();
         var regsA = a.ServiceProvider.GetRequiredService<ITournamentRegistrations>();

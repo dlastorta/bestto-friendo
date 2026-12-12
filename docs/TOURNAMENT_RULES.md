@@ -1,5 +1,25 @@
 # Reglas de dominio — Tournament Manager
 
+## Clientes y finanzas — confirmado el 2026-12-07
+
+Slice 20 confirmado el 2026-12-11: presupuesto por categoría y estimación manual
+de inscripciones pagas; precio sugerido = total × (1 + reserva / 100) / estimación,
+redondeado hacia arriba a dos decimales. Sin sugerencia cuando la estimación es cero.
+Aplicación explícita solo antes del primer movimiento; guardar presupuestos nunca
+cambia automáticamente precios, movimientos ni saldos. Ver [Slice 20](slices/20-PRESUPUESTOS.md).
+
+Datos y cuentas independientes por cliente en una aplicación compartida. Solo la
+empresa proveedora habilita módulos. Conservar los datos actuales en un cliente
+inicial, sin cambiar IDs ni historial. Deshabilitar finanzas conserva consulta
+autorizada y bloquea escrituras.
+
+Pagos y exenciones registrados manualmente, sin pasarela. Moneda por torneo,
+dos decimales, pagos parciales y exenciones totales o por importe. Solo el
+organizador propietario con rol vigente consulta/escribe. Anulaciones con motivo
+e historial; no afectan inscripción, inicio, puntaje ni resultados deportivos.
+Moneda y precio quedan fijos desde el primer movimiento, incluso anulado. Los
+pagos que excedan la deuda se muestran como crédito, sin devolución automática.
+
 Estado: reglas acordadas y propuestas explícitamente distinguidas. Actualizadas el 2026-11-26.
 
 ## 1. Principios acordados

@@ -12,10 +12,16 @@ using TournamentManager.Application.Features.Decks;
 using TournamentManager.Api.Features.Decks;
 using TournamentManager.Api.Features.Tournaments;
 using TournamentManager.Application.Features.Tournaments;
+using TournamentManager.Api.Features.Clients;
+using TournamentManager.Application.Features.Clients;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<IPlatformOperator, PlatformOperator>();
+builder.Services.AddSingleton(new ClientRouteTable(TimeProvider.System));
+builder.Services.AddScoped<ClientAdministration>();
+builder.Services.AddScoped<TournamentManager.Application.Features.Finance.FinanceHandler>();
 builder.Services.AddScoped<TournamentManager.Application.Features.Games.GameTaxonomyHandler>();
 builder.Services.AddScoped<TournamentManager.Application.Features.Games.MetagameHandler>();
 builder.Services.AddHttpContextAccessor();
@@ -43,8 +49,15 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
             ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = false;
+        options.Events.OnSigningIn = context =>
+        {
+            ClientEndpoints.Bind(context.Principal!, context.HttpContext.RequestServices.GetRequiredService<CurrentClient>());
+            return Task.CompletedTask;
+        };
         options.Events.OnValidatePrincipal = async context =>
         {
+            if (!ClientEndpoints.Matches(context.Principal, context.HttpContext.RequestServices.GetRequiredService<CurrentClient>()))
+            { context.RejectPrincipal(); return; }
             // Los health checks no usan identidad; una caída de cuentas no debe interceptarlos.
             if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<HealthEndpointMetadata>() is not null)
             {
@@ -92,6 +105,7 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 app.UseRouting();
 app.Use((context, next) => app.Services.GetRequiredService<RequestAdmission>().InvokeAsync(context, next));
+app.UseMiddleware<ClientResolution>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -103,6 +117,8 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapIdentityEndpoints();
+app.MapClientEndpoints();
+TournamentManager.Api.Features.Finance.FinanceEndpoints.MapFinanceEndpoints(app);
 app.MapAccountSecurityEndpoints();
 app.MapSystemEndpoints();
 app.MapGameEndpoints();

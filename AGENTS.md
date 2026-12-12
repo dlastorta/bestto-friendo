@@ -10,7 +10,26 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slice actual: 17 — Seguridad de cuentas
+## Slice actual: 20 — Presupuestos y precio sugerido
+
+Alcance autorizado: presupuesto por categoría, reserva porcentual y estimación de
+inscripciones pagas en Finanzas, privado del organizador propietario. Sugerencia
+redondeada hacia arriba a dos decimales; aplicación explícita antes del primer
+movimiento. Historial y aislamiento de clientes obligatorios; ver
+`docs/slices/20-PRESUPUESTOS.md`. Conservar todas las garantías de los slices 18–19.
+
+## Ampliación autorizada — Slices 18 y 19
+
+Aplicación compartida con datos y cuentas independientes por cliente. La empresa
+proveedora administra habilitaciones; los administradores del cliente no pueden
+activarlas. Datos existentes al cliente inicial conservando IDs e historia.
+Finanzas deshabilitadas quedan en solo lectura para el organizador autorizado.
+Pagos/exenciones manuales, moneda por torneo, dos decimales, pagos parciales y
+exenciones totales o por importe; anulaciones auditadas, sin efectos deportivos.
+Moneda/precio fijos desde el primer movimiento, incluso anulado; excedentes como
+crédito sin devoluciones automáticas. Una base por cliente, seleccionada por host;
+cookies vinculadas al cliente y plataforma administrada solo desde el cliente inicial.
+Ver docs/slices/18-CLIENTES-MODULOS.md y docs/slices/19-FINANZAS.md.
 
 **Permitido:** agregar Swagger UI solo en Development reutilizando el OpenAPI existente, sin modificar autorización ni CSRF. Mantener el catálogo de formatos/arquetipos por CatalogAdmin, clasificación opcional propia congelada en revisiones y snapshots; estadísticas públicas solo de torneos publicados y presentaciones autorizadas, con cobertura. Resultados y puntos históricos separados por torneo/formato, sin porcentaje de rendimiento. Ver docs/slices/15-METAJUEGO.md. Mantener publicar/retirar torneos finalizados por su organizador propietario, consulta anónima de resultados por enlace y autorización/revocación individual de la presentación propia según docs/slices/14-PUBLICACION.md. Reabrir retira publicación; volver a cerrar no republica. Mantener y cerrar torneos completos, reabrir con motivo exclusivamente para corregir resultados y volver a cerrar; regenerar explícitamente solo la última ronda antes del primer cierre, conservando versiones anuladas y resultados según docs/slices/13-CIERRE.md. Mantener y generar rondas suizas según docs/slices/12-SUIZO.md; asignación manual de byes según docs/slices/11-BYES.md; tabla por puntos para organizador propietario con rol vigente y jugadores inscriptos; puestos compartidos (1, 1, 3) si persiste igualdad tras los criterios congelados. Aplicar fórmulas versión 1 de docs/slices/10-DESEMPATES.md solo a nuevos inicios; versión 0 conserva puntos. Reconstruir desde resultados vigentes y StartedRules, sin totales persistidos ni listas de mazos. Ver `docs/slices/09-TABLA.md`. Mantener slices anteriores; el organizador propietario crea partidas por ronda en torneos en curso y carga/corrige resultados. Dos jugadores distintos inscriptos, una partida por jugador y ronda. Victoria/derrota o empate; forfeit con ganador y puntos normales. Correcciones con motivo e historial de actor/fecha. Puntos derivados exclusivamente de `StartedRules`. Ver `docs/slices/08-PARTIDAS.md`.
 

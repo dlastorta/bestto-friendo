@@ -19,10 +19,9 @@ public sealed class PostgresMatchTests
             new StartTournament(tournament.RulesVersion, tournament.ParticipationVersion))).EnsureSuccessStatusCode();
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task HttpMatchesEnforcePermissionsAndKeepAuditedCorrectionsWithHistoricalPoints()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
@@ -49,7 +48,7 @@ public sealed class PostgresMatchTests
         (await owner.PostAsJsonAsync(resultPath, result)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(resultPath, result)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(resultPath, result with { ExpectedVersion = 1, Reason = " " })).StatusCode);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var tournament = (await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
@@ -68,7 +67,7 @@ public sealed class PostgresMatchTests
         Assert.DoesNotContain("Lista original", json); Assert.DoesNotContain("sourceDeckId", json);
         Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync($"{path}/{match.Id}")).StatusCode);
         // Otro organizador tampoco puede leer ni corregir; revocación se aplica a la cookie existente.
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
@@ -77,7 +76,7 @@ public sealed class PostgresMatchTests
         }
         Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await player.PostAsJsonAsync(resultPath, result)).StatusCode);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
@@ -87,11 +86,10 @@ public sealed class PostgresMatchTests
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(path)).StatusCode);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData(false)] [InlineData(true)]
     public async Task ConcurrentCreationOrCorrectionCommitsOnlyOneOperation(bool correction)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
@@ -104,7 +102,7 @@ public sealed class PostgresMatchTests
             response.EnsureSuccessStatusCode(); initial = (await response.Content.ReadFromJsonAsync<MatchDto>())!;
             (await owner.PostAsJsonAsync($"{path}/{initial.Id}/result", new RecordMatchResult("PlayerOneWin", "Played", null, 0))).EnsureSuccessStatusCode();
         }
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var ta = (await a.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
         var tb = (await b.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
         var ma = a.ServiceProvider.GetRequiredService<ITournamentMatches>(); var mb = b.ServiceProvider.GetRequiredService<ITournamentMatches>();

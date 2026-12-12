@@ -23,7 +23,7 @@ public sealed class PostgresByeTests
         using var third = factory.CreateClient();
         await IdentityEndpointsTests.RegisterAndLogin(third, $"bye-{Guid.NewGuid():N}@example.test", "Tercero", factory);
         var thirdId = (await third.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.Services.CreateInitialClientScope();
         var s = scope.ServiceProvider;
         var drafts = s.GetRequiredService<ITournamentDrafts>();
         var t = (await drafts.FindOwnedAsync(seed.TournamentId, seed.OwnerId, default))!;
@@ -40,10 +40,9 @@ public sealed class PostgresByeTests
         return (t.Id, [seed.OwnerId, seed.PlayerId, thirdId]);
     }
 
-    [Fact]
+    [PostgresFact]
     public async Task HttpByesRequireOwnerRoleCsrfAndPreserveHistoricalPolicyAndPrivacy()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anon = factory.CreateClient();
         var (id, p) = await Seed(factory, owner, player);
@@ -54,7 +53,7 @@ public sealed class PostgresByeTests
         owner.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(path, command)).StatusCode);
         await IdentityTestSupport.SetCsrfAsync(owner);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var t = (await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
@@ -63,7 +62,7 @@ public sealed class PostgresByeTests
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path, command)).StatusCode);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var t = (await scope.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
@@ -82,7 +81,7 @@ public sealed class PostgresByeTests
         Assert.All(rows.SelectMany(r => r.TieBreakers), v => Assert.Equal(0, v.Value));
         var json = await owner.GetStringAsync(path);
         Assert.DoesNotContain("Privado", json); Assert.DoesNotContain("deck", json, StringComparison.OrdinalIgnoreCase);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
@@ -97,17 +96,16 @@ public sealed class PostgresByeTests
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync(path, command)).StatusCode);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData("match", true)] [InlineData("match", false)]
     [InlineData("round", true)] [InlineData("round", false)]
     [InlineData("player", true)] [InlineData("player", false)]
     public async Task ConcurrentAssignmentsCommitOnlyOneAndRollbackTheOther(string conflict, bool byeFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await Seed(factory, owner, player);
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var ta = (await a.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
         var tb = (await b.ServiceProvider.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
         var ba = a.ServiceProvider.GetRequiredService<ITournamentByes>();
@@ -134,7 +132,7 @@ public sealed class PostgresByeTests
             await other();
             await Assert.ThrowsAsync<TournamentConflictException>(() => ba.AddAsync(bye, default));
         }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var byes = await check.ServiceProvider.GetRequiredService<ITournamentByes>().ListAsync(id, default);
         var matches = await check.ServiceProvider.GetRequiredService<ITournamentMatches>().ListAsync(id, default);
         Assert.Equal(1, byes.Count + matches.Count);

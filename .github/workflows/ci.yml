@@ -24,6 +24,7 @@ jobs:
     env:
       ConnectionStrings__TournamentDb: Host=localhost;Port=5432;Database=tournament_test;Username=tournament;Password=tournament_local
       RUN_POSTGRES_INTEGRATION: 'true'
+      CLIENT_ISOLATION_CONNECTION: Host=localhost;Port=5432;Database=tournament_client_test;Username=tournament;Password=tournament_local
     steps:
       - uses: actions/checkout@v4
       - name: Check architecture boundaries

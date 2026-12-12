@@ -10,10 +10,9 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresLifecycleTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task HttpReplacementAndClosurePreserveHistoryAndEnforcePermissions()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient(); using var anonymous = factory.CreateClient();
         var (id, _) = await PostgresByeTests.Seed(factory, owner, player, false);
@@ -50,15 +49,14 @@ public sealed class PostgresLifecycleTests
         Assert.True((await owner.GetAsync(path + "/lifecycle")).Headers.CacheControl!.NoStore);
     }
 
-    [Theory]
+    [PostgresTheory]
     [InlineData(true)] [InlineData(false)]
     public async Task ClosureAndRegenerationExcludeEachOtherAtomically(bool closeFirst)
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var owner = factory.CreateClient(); using var player = factory.CreateClient();
         var (id, p) = await PostgresByeTests.Seed(factory, owner, player, false);
-        using (var seed = factory.Services.CreateScope())
+        using (var seed = factory.Services.CreateInitialClientScope())
         {
             var sp = seed.ServiceProvider;
             var t = (await sp.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
@@ -67,7 +65,7 @@ public sealed class PostgresLifecycleTests
             first.Matches[0].RecordResult(t, "Draw", "Played", null, 0, p[0], DateTimeOffset.UtcNow);
             await sp.GetRequiredService<ITournamentMatches>().SaveAsync(default);
         }
-        using var a = factory.Services.CreateScope(); using var b = factory.Services.CreateScope();
+        using var a = factory.Services.CreateInitialClientScope(); using var b = factory.Services.CreateInitialClientScope();
         var sa = a.ServiceProvider; var sb = b.ServiceProvider;
         var ta = (await sa.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
         var tb = (await sb.GetRequiredService<ITournamentDrafts>().FindOwnedAsync(id, p[0], default))!;
@@ -82,7 +80,7 @@ public sealed class PostgresLifecycleTests
         Func<Task> replace = () => sb.GetRequiredService<ISwissRounds>().AddAsync(regenerated, default);
         if (closeFirst) { await close(); await Assert.ThrowsAsync<TournamentConflictException>(replace); }
         else { await replace(); await Assert.ThrowsAsync<TournamentConflictException>(close); }
-        using var check = factory.Services.CreateScope();
+        using var check = factory.Services.CreateInitialClientScope();
         var rounds = check.ServiceProvider.GetRequiredService<ISwissRounds>();
         Assert.Equal(closeFirst ? 1 : 2, (await rounds.ListAllAsync(id, default)).Count);
         Assert.Equal(closeFirst ? 1 : 2, Assert.Single(await rounds.ListAsync(id, default)).Revision);

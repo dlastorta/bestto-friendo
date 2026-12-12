@@ -1,4 +1,5 @@
 import { Playoffs } from './Playoffs'
+import { TournamentFinance } from './TournamentFinance'
 import { TournamentPublication } from './TournamentPublication'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { listGames, type Game } from '../games/api'
@@ -104,6 +105,7 @@ export function TournamentDrafts({ onAccessLost }: { onAccessLost: () => void })
           <TournamentLifecycle key={`lifecycle-${selected.id}-${selected.status}`} tournament={selected} onAccessLost={onAccessLost} onSaved={value => { setSelected(value); setReload(n => n + 1) }} />
           <TournamentPublication key={`publication-${selected.id}-${selected.status}-${selected.publicationVersion}`} tournament={selected} onSaved={value => { setSelected(value); setReload(n => n + 1) }} onAccessLost={onAccessLost} />
           <TournamentParticipants key={`participants-${selected.id}-${selected.status}`} tournamentId={selected.id} status={selected.status} onAccessLost={onAccessLost} />
+          <TournamentFinance key={`finance-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
           {selected.status !== 'Draft' && <TournamentMatches key={`matches-${selected.id}-${selected.status}`} status={selected.status} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {selected.status !== 'Draft' && <TournamentByes status={selected.status} key={`byes-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {selected.status !== 'Draft' && <SwissRounds status={selected.status} key={`rounds-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}

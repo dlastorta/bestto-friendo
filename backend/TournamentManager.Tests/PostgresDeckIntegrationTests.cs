@@ -13,16 +13,15 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresDeckIntegrationTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task RevisionsPersist_AndConcurrentEditsCannotOverwriteEachOther()
     {
-        if (Environment.GetEnvironmentVariable("RUN_POSTGRES_INTEGRATION") != "true") return;
         using var factory = AccountTestFactory.Create();
         using var client = factory.CreateClient();
         await IdentityEndpointsTests.RegisterAndLogin(client, $"decks-{Guid.NewGuid():N}@example.test", "Jugador", factory);
         var owner = (await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.Id;
         var game = Game.Create($"Decks-{Guid.NewGuid():N}", ["Azul", "Rojo"], 1, 2);
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.Services.CreateInitialClientScope())
             await scope.ServiceProvider.GetRequiredService<IGameCatalog>().AddAsync(game, default);
         var factions = new[] { game.Factions.First().Id };
         const string original = "  4 x Nombre carta\r\nSin formato ni validación  ";
@@ -40,8 +39,8 @@ public sealed class PostgresDeckIntegrationTests
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.PutAsJsonAsync(path, new EditDeck("Ajeno", "", factions, 1))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.PostAsJsonAsync(path + "/archive", new ArchiveDeck(1))).StatusCode);
         // Dos contextos cargan la misma versión antes de que alguno guarde.
-        using var firstScope = factory.Services.CreateScope();
-        using var secondScope = factory.Services.CreateScope();
+        using var firstScope = factory.Services.CreateInitialClientScope();
+        using var secondScope = factory.Services.CreateInitialClientScope();
         var firstStore = firstScope.ServiceProvider.GetRequiredService<IDeckLibrary>();
         var secondStore = secondScope.ServiceProvider.GetRequiredService<IDeckLibrary>();
         var first = (await firstStore.FindOwnedAsync(deck.Id, owner, default))!;

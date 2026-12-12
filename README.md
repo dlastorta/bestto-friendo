@@ -4,7 +4,19 @@ Protección de consumo: [límites de API y configuración de proxy](docs/ABUSE_P
 
 Organizador de torneos multijuego, desarrollado por **Vertical Slices** en un monorepo con separación estricta entre **Domain, Application, Infrastructure y API**. El roadmap aprobado contempla biblioteca personal de mazos, snapshot al inscribirse, suizo, desempates ordenados, publicación y metajuego, pero se implementa una funcionalidad por vez.
 
-## Estado — Slice 12: Rondas suizas
+## Estado — Slices 18 y 19: clientes y finanzas manuales
+
+Slice 20 agrega [presupuestos y precio sugerido](docs/slices/20-PRESUPUESTOS.md):
+estimación por categorías y reserva, historial y aplicación explícita del precio
+antes del primer movimiento. Aplicar también `AddTournamentBudgets` en cada base.
+
+La aplicación comparte proceso con cuentas y datos independientes por cliente.
+La empresa proveedora administra habilitaciones; finanzas deshabilitadas conservan
+consulta autorizada. Pagos, exenciones, gastos y anulaciones se registran manualmente,
+con moneda/precio congelados al primer movimiento y sobrepagos como crédito.
+Ver [alta y operación de clientes](docs/slices/18-CLIENTES-MODULOS.md) y
+[finanzas de torneos](docs/slices/19-FINANZAS.md). Aplicar la migración
+`AddClientsAndTournamentFinance` antes de ejecutar esta versión.
 
 Implementado en código:
 
@@ -17,7 +29,10 @@ Implementado en código:
 
 El Slice 02 agrega registro por email/contraseña, sesión por cookie HttpOnly y perfil propio. Crear juegos requiere el rol `CatalogAdmin`; registrarse no concede ese rol. Las lecturas del catálogo siguen siendo públicas. Ver [contratos, asignación del administrador y límites de seguridad](docs/slices/02-IDENTIDAD.md).
 
-**No desplegar esta versión públicamente:** faltan verificación de email, recuperación de cuenta y preparación operativa de seguridad. El login con Google está registrado como mejora futura.
+**No desplegar esta versión públicamente sin preparación operativa:** verificación,
+recuperación y Google opcional están implementados en Slice 17; la prueba real de
+Google sigue pendiente de credenciales. Revisar correo, HTTPS, claves de cookies,
+proxies, límites de consumo y provisión/respaldos por cliente antes del despliegue.
 
 El Slice 03 agrega biblioteca privada: crear, consultar, editar y archivar mazos por juego. Cada edición conserva una revisión; la lista es texto libre para mostrar, sin controles de cartas ni cantidades (`N x Nombre de la carta` es solo una sugerencia). Solo el dueño puede acceder, incluidos frente a administradores del catálogo. Aplicar la migración `AddDeckLibrary` con el comando habitual de abajo. Ver [contratos, concurrencia y verificaciones](docs/slices/03-BIBLIOTECA.md).
 
@@ -35,7 +50,7 @@ Documentos: [`AGENTS.md`](AGENTS.md), [`docs/ROADMAP.md`](docs/ROADMAP.md), [`do
 
 ## Requisitos
 
-- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) actualizado, con runtime .NET/ASP.NET Core **10.0.16 o posterior** (verificado con SDK 10.0.405).
 - [Node.js 22.12+](https://nodejs.org/) con npm
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) o Engine + Compose
 
@@ -121,6 +136,8 @@ dotnet test TournamentManager.slnx
 # Linux/macOS (alternativa)
 RUN_POSTGRES_INTEGRATION=true dotnet test TournamentManager.slnx
 ```
+
+Sin esa variable, las pruebas `[PostgresFact]`/`[PostgresTheory]` se informan como **omitidas** (no como aprobadas); un resultado sin omisiones es la evidencia de que corrieron contra PostgreSQL.
 
 Si se configura otra base, definir `ConnectionStrings__TournamentDb` para la aplicación. No usar credenciales de Compose fuera de desarrollo.
 

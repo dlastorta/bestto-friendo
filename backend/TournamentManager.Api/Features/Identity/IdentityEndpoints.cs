@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using TournamentManager.Application.Features.Identity;
 using TournamentManager.Domain.Players;
+using TournamentManager.Api.Features.System;
 
 namespace TournamentManager.Api.Features.Identity;
 
@@ -59,9 +60,12 @@ public static class IdentityEndpoints
             if (string.IsNullOrWhiteSpace(command.Email) || command.Email.Length > 254 ||
                 string.IsNullOrEmpty(command.Password) || command.Password.Length > 128)
                 return Results.Unauthorized();
+            var pages = context.RequestServices.GetService<PrivatePages>();
+            if (pages is not null && !pages.Invited(command.Email)) return Results.Unauthorized();
             var account = await accounts.AuthenticateAsync(command.Email, command.Password, ct);
             if (account is null) return Results.Unauthorized();
             var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, account.Id.ToString()), new("session-version", account.SecurityStamp) };
+            if (pages is not null) claims.Add(new("staging-invite", command.Email.Trim()));
             if (account.CanManageCatalog) claims.Add(new(ClaimTypes.Role, "CatalogAdmin"));
             if (account.CanOrganizeTournaments) claims.Add(new(ClaimTypes.Role, "TournamentOrganizer"));
             var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme));

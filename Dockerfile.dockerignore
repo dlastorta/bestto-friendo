@@ -1,0 +1,9 @@
+**
+!global.json
+!Directory.Build.props
+!backend/TournamentManager.*/**/*.cs
+!backend/TournamentManager.*/**/*.csproj
+!backend/TournamentManager.Api/appsettings.json
+backend/TournamentManager.Tests/**
+**/bin/**
+**/obj/**

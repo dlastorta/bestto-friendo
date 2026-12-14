@@ -16,6 +16,8 @@ using TournamentManager.Api.Features.Clients;
 using TournamentManager.Application.Features.Clients;
 
 var builder = WebApplication.CreateBuilder(args);
+var privatePages = builder.Environment.IsStaging() && builder.Configuration.GetValue<bool>("Deployment:PrivatePages");
+if (privatePages) builder.Services.AddSingleton<PrivatePages>();
 
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IPlatformOperator, PlatformOperator>();
@@ -44,7 +46,7 @@ builder.Services.AddScoped<PublicTournamentHandler>();
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme, options =>
     {
-        options.Cookie.Name = "TournamentManager.Session";
+        options.Cookie.Name = privatePages ? "__Host-BFSession" : "TournamentManager.Session";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -58,6 +60,9 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
         };
         options.Events.OnValidatePrincipal = async context =>
         {
+            if (privatePages && !context.HttpContext.RequestServices.GetRequiredService<PrivatePages>()
+                .Invited(context.Principal?.FindFirstValue("staging-invite")))
+            { context.RejectPrincipal(); return; }
             if (!ClientEndpoints.Matches(context.Principal, context.HttpContext.RequestServices.GetRequiredService<CurrentClient>()))
             { context.RejectPrincipal(); return; }
             // Los health checks no usan identidad; una caída de cuentas no debe interceptarlos.
@@ -90,6 +95,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
+    if (privatePages) options.Cookie.Name = "__Host-BFCsrf";
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
         ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
@@ -106,6 +112,22 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseRouting();
+if (privatePages)
+    app.Use(app.Services.GetRequiredService<PrivatePages>().InvokeAsync);
+else if (app.Configuration.GetValue<bool>("Deployment:HealthOnly"))
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.GetEndpoint()?.Metadata.GetMetadata<HealthEndpointMetadata>() is null)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        await next(context);
+    });
+    if (app.Environment.IsStaging() && app.Configuration.GetValue<bool>("Deployment:MigrateInitialDatabase"))
+        app.Configuration.MigrateInitialDatabase();
+}
 app.Use((context, next) => app.Services.GetRequiredService<RequestAdmission>().InvokeAsync(context, next));
 app.UseMiddleware<ClientResolution>();
 

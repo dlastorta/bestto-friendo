@@ -1,0 +1,50 @@
+// @vitest-environment node
+import { afterEach, expect, it, vi } from 'vitest'
+import { onRequest } from './functions/api/[[path]].js'
+
+const site = 'https://bestto-friendo.pages.dev'
+const env = { PAGES_KEY: 'x'.repeat(48) }
+const request = (path, init) => new Request(site + path, init)
+afterEach(() => vi.unstubAllGlobals())
+
+it('rechaza previews, rutas privadas, falta de clave y escrituras de otro origen', async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  for (const req of [
+    new Request('https://preview.bestto-friendo.pages.dev/api/me'),
+    request('/api/auth/register', { method: 'POST' }),
+    request('/api/platform/clients'),
+    request('/api/auth/login', { method: 'POST', headers: { Origin: 'https://other.test' } }),
+    request('/api/health/ready?token=x'),
+  ]) expect((await onRequest({ request: req, env })).status).toBeGreaterThanOrEqual(400)
+  expect((await onRequest({ request: request('/api/me'), env: {} })).status).toBe(503)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('filtra cookies, claves y cabeceras del proxy en ambas direcciones', async () => {
+  const response = new Response('{}')
+  response.headers.getAll = () => ['__Host-BFCsrf=ok; Secure; HttpOnly; Path=/', 'other=bad']
+  const fetch = vi.fn(async () => response)
+  vi.stubGlobal('fetch', fetch)
+  const result = await onRequest({ env, request: request('/api/auth/csrf', { headers: {
+    Cookie: 'other=1; __Host-BFSession=2', 'X-Pages-Key': 'fake', 'X-Forwarded-For': '10.0.0.1',
+  } }) })
+  const [url, options] = fetch.mock.calls[0]
+  expect(url).toBe('https://bestto-friendo-api-staging.onrender.com/api/auth/csrf')
+  expect(options.headers.get('Cookie')).toBe('__Host-BFSession=2')
+  expect(options.headers.get('X-Pages-Key')).toBe(env.PAGES_KEY)
+  expect(options.headers.has('X-Forwarded-For')).toBe(false)
+  expect(result.headers.get('Cache-Control')).toContain('no-store')
+  expect(result.headers.get('Set-Cookie')).toBe('__Host-BFCsrf=ok; Secure; HttpOnly; Path=/')
+})
+
+it('no filtra credenciales en sondas ni sigue redirecciones', async () => {
+  const fetch = vi.fn(async () => Response.redirect('https://other.test'))
+  vi.stubGlobal('fetch', fetch)
+  const req = request('/api/health/live', { headers: { Cookie: '__Host-BFSession=2' } })
+  expect((await onRequest({ request: req, env })).status).toBe(502)
+  const options = fetch.mock.calls[0][1]
+  expect(options.redirect).toBe('manual')
+  expect(options.headers.has('Cookie')).toBe(false)
+  expect(options.headers.has('X-Pages-Key')).toBe(false)
+})

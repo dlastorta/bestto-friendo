@@ -1,0 +1,61 @@
+# API de pruebas
+
+Desde la raíz, construir con `docker build -t bestto-api:staging .`.
+La imagen escucha en el puerto 8080. Para verificarla localmente, usar
+`docker run --rm -p 127.0.0.1:5081:8080 --env-file /ruta/privada/api.env bestto-api:staging`.
+El host de PostgreSQL debe ser accesible desde el contenedor.
+
+## PostgreSQL
+
+La imagen arranca con `Deployment__HealthOnly=true`. Solo permite las sondas
+de salud. En Staging con ese bloqueo activo, `Deployment__MigrateInitialDatabase=true`
+aplica las migraciones de la base inicial al arrancar. Usar solo en la base de
+pruebas designada. Después quitar la opción y reemplazar la conexión de migración
+por la de ejecución. No habilitar otras rutas hasta completar las verificaciones
+de origen, correo, sesiones y acceso restringido.
+
+Usar una base de pruebas separada. Con la conexión de migración en
+`ConnectionStrings__TournamentDb`, ejecutar `dotnet tool restore` y
+`dotnet tool run dotnet-ef database update --project backend/TournamentManager.Infrastructure --startup-project backend/TournamentManager.Api`.
+Usar otra identidad para la aplicación, con acceso a datos y secuencias,
+sin propiedad del esquema. Para PostgreSQL remoto exigir TLS con verificación
+del servidor (`SSL Mode=VerifyFull`). Guardar la conexión en secretos del servidor.
+
+## Conexión privada de Pages
+
+La rama principal se publica con raíz `frontend` y salida `dist`. La función
+`functions/api/[[path]].js` acepta solo el origen de producción de Pages.
+Las vistas previas no pueden usar el proxy. Las sondas no reciben cookies.
+El sitio de pruebas muestra el estado de los servicios mientras falte correo.
+El resto de la aplicación sigue disponible en desarrollo local.
+
+1. Configurar en Render `Deployment__MigrateInitialDatabase=false`, conservar
+   `Deployment__HealthOnly=true` como respaldo y activar `Deployment__PrivatePages=true`
+   en Staging. Este modo tiene prioridad y nunca ejecuta migraciones.
+2. Usar el mismo secreto aleatorio de al menos 32 caracteres en
+   `Deployment__PagesKey` (Render) y `PAGES_KEY` (secreto de producción de Pages).
+   Configurar `Deployment__InvitedEmail` solo en Render. Nunca usar variables VITE
+   para estos valores. Al rotar la clave, volver a desplegar ambos servicios.
+3. Conservar el origen público exacto sin barra final. Las peticiones de sesión
+   requieren la clave del proxy. El servidor fija esquema y host desde la
+   configuración y exige Origin exacto, JSON y CSRF para login y logout.
+   GET de perfil y CSRF y POST de login y logout son las únicas rutas privadas.
+   La invitación no crea una cuenta ni elude la confirmación. Las cookies
+   __Host- usan Secure, HttpOnly, Path=/ y SameSite Lax (sesión) o Strict (CSRF).
+4. Comprobar sondas 200, perfil anónimo 401, login sin CSRF 400, registro 404
+   y acceso directo a perfil en Render 404. No registrar tokens ni cookies.
+   La API no confía en las IP reenviadas por el navegador. Los límites por IP
+   pueden compartirse entre visitantes detrás del proxy.
+
+## Antes de habilitar cuentas y funcionalidades de negocio
+
+- Definir `Accounts__PublicBaseUrl=https://bestto-friendo.pages.dev` y
+  `AllowedHosts=bestto-friendo.pages.dev` si se conserva ese Host en la API.
+- Enrutar únicamente `/api/*` desde el mismo origen HTTPS. El proxy debe conservar
+  el host, limpiar cabeceras reenviadas y evitar el acceso directo al servidor.
+  Revisar [protección del proxy](ABUSE_PROTECTION.md) antes de habilitarlo.
+- Restringir el entorno a los participantes de la prueba. Configurar correo
+  de prueba, persistencia protegida de claves de Data Protection y recuperación
+  de cuentas antes de admitir usuarios. No copiar claves de desarrollo.
+- Comprobar disponibilidad en `/api/health/ready`, sesión, CSRF y persistencia
+  después de reiniciar. No habilitar Swagger en Staging.

@@ -64,7 +64,7 @@ function Services() {
         <div className="section-heading">
           <div>
             <h2>Estado de los servicios</h2>
-            <p>Chequeos reales a través de la API local.</p>
+            <p>Estado actual de la API y su conexión con la base de datos.</p>
           </div>
           <button type="button" onClick={() => void refresh()} disabled={refreshing}>
             <span aria-hidden="true">↻</span> {refreshing ? 'Actualizando…' : 'Actualizar'}
@@ -97,6 +97,20 @@ function route() {
 }
 
 export default function App() {
+  if (location.hostname.endsWith('.pages.dev')) {
+    return <div className="app-shell">
+      <header className="site-header"><span className="logo-mark">B</span><strong>Bestto Friendo</strong></header>
+      <main className="main-content">
+        <h1>Prueba privada</h1>
+        <p className="lead">El registro y la recuperación de cuentas están cerrados hasta habilitar el correo de verificación.</p>
+        {location.hostname === 'bestto-friendo.pages.dev' && <Services />}
+      </main>
+    </div>
+  }
+  return <Application />
+}
+
+function Application() {
   const [current, setCurrent] = useState(route)
   useEffect(() => {
     function navigate(event: HashChangeEvent) {

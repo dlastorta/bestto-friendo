@@ -1,4 +1,10 @@
-# Tournament Manager
+# Bestto Friendo
+
+[Novedades en español](CHANGELOG.md#español) · [Release notes in English](CHANGELOG.md#english)
+
+Gestión de torneos de juegos de cartas, desde la inscripción hasta los resultados.
+
+Card game tournament management, from registration to final standings.
 
 Para inscribir sin cuenta, aplicá la migración AddTournamentGuests en cada base.
 Abrí un borrador en Mis torneos → Inscripciones, indicá un nombre o apodo y

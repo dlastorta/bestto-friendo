@@ -24,8 +24,9 @@ it('retira la confirmación anterior al iniciar desde el detalle completo', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar inicio' }))
   await screen.findByText(/Torneo en curso\. Reglas históricas/)
   expect(screen.queryByRole('button', { name: 'Confirmar inicio' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Obtener enlace de inscripción' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Guardar reglas' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('link', { name: 'Inscripciones' }))
+  expect(await screen.findByRole('button', { name: 'Obtener enlace de inscripción' })).toBeDisabled()
 })
 
 it('exige confirmación y envía versiones observadas con CSRF al iniciar', async () => {

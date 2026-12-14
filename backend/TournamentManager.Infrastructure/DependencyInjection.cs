@@ -71,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<IMetagameSource, EfMetagameSource>();
         services.AddScoped<IDeckLibrary, EfDeckLibrary>();
         services.AddScoped<ITournamentDrafts, EfTournamentDrafts>();
+        services.AddScoped<IGuestRegistrationStore, EfTournamentRegistrations>();
         services.AddScoped<ITournamentRegistrations, EfTournamentRegistrations>();
         services.AddScoped<ITournamentMatches, EfTournamentMatches>();
         services.AddScoped<ITournamentByes, EfTournamentByes>();

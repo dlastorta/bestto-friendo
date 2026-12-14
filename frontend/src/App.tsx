@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchHealth, pendingHealth, type HealthCheck } from './features/system/health'
 import { GamesCatalog } from './features/games/GamesCatalog'
 import { AccountPanel } from './features/identity/AccountPanel'
-import type { PlayerProfile } from './features/identity/api'
+import { identityRequest, type PlayerProfile } from './features/identity/api'
 import { DeckLibrary } from './features/decks/DeckLibrary'
 import { TournamentDrafts } from './features/tournaments/TournamentDrafts'
 import { Registrations } from './features/tournaments/Registrations'
@@ -40,10 +40,7 @@ function ServiceCard({ label, description, check, code }: ServiceCardProps) {
   )
 }
 
-function Workspace() {
-  const [profile, setProfile] = useState<PlayerProfile | null>(null)
-  const [sessionKey, setSessionKey] = useState(0)
-  const expireSession = useCallback(() => { setProfile(null); setSessionKey(value => value + 1) }, [])
+function Services() {
   const [api, setApi] = useState<HealthCheck>(pendingHealth)
   const [database, setDatabase] = useState<HealthCheck>(pendingHealth)
   const [refreshing, setRefreshing] = useState(false)
@@ -63,25 +60,7 @@ function Workspace() {
     void refresh()
   }, [refresh])
 
-  return (
-    <div className="app-shell">
-      <header className="site-header">
-        <div className="logo-mark" aria-hidden="true">T</div>
-        <div className="brand">
-          <span className="brand-name">Tournament Manager</span>
-          <span className="brand-subtitle">Developer workspace</span>
-        </div>
-        <span className="milestone">SLICE 15</span>
-      </header>
-
-      <main className="main-content">
-        <div className="eyebrow"><span className="eyebrow-line" /> CATÁLOGO MULTIJUEGO</div>
-        <h1>Cada torneo empieza<br /><span>con su juego.</span></h1>
-        <p className="lead">
-          Registrá juegos, sus clanes o colores y cuántos pueden combinarse.
-          Cada regla permanece dentro del dominio, sin acoplarse a la base de datos.
-        </p>
-
+  return <>
         <div className="section-heading">
           <div>
             <h2>Estado de los servicios</h2>
@@ -107,36 +86,102 @@ function Workspace() {
           />
         </div>
 
-        <AccountPanel key={sessionKey} onChange={setProfile} />
-        {profile && <ClientModules key={`client-${profile.id}`} />}
-        {profile?.canOrganizeTournaments && <TournamentDrafts key={`tournaments-${profile.id}`} onAccessLost={expireSession} />}
-        {profile && <DeckLibrary key={`decks-${profile.id}`} onSessionExpired={expireSession} />}
-        {profile && <Registrations key={`registrations-${profile.id}`} onSessionExpired={expireSession} />}
-        <GamesCatalog canCreate={profile?.canManageCatalog ?? false} />
-        {profile?.canManageCatalog && <TaxonomyAdmin key={`taxonomy-${profile.id}`} onAccessLost={expireSession} />}
-        <Metagame />
+  </>
+}
 
-        <div className="next-step">
-          <span className="next-tag">LO QUE SIGUE</span>
-          <div>
-            <h2>Herramientas de desarrollo</h2>
-            <p>Swagger UI queda como siguiente mejora acordada.</p>
-          </div>
-          <span className="next-arrow" aria-hidden="true">→</span>
-        </div>
-
-        <p className="footer-note">Tu cuenta y tu perfil, separados de los resultados históricos.</p>
-      </main>
-    </div>
-  )
+function route() {
+  const hash = window.location.hash.slice(1)
+  const params = new URLSearchParams(hash)
+  const page = hash.startsWith('account-') ? 'perfil' : params.has('inscripcion') ? 'inscripciones' : hash.split('/')[0]
+  return { page, publicId: params.get('torneo') }
 }
 
 export default function App() {
-  const [publicId, setPublicId] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('torneo'))
+  const [current, setCurrent] = useState(route)
   useEffect(() => {
-    const change = () => setPublicId(new URLSearchParams(window.location.hash.slice(1)).get('torneo'))
-    window.addEventListener('hashchange', change)
-    return () => window.removeEventListener('hashchange', change)
+    function navigate(event: HashChangeEvent) {
+      // La pantalla de seguridad elimina el token de la URL en cuanto lo recibe.
+      setCurrent(new URL(event.newURL || location.href).hash.startsWith('#account-')
+        ? { page: 'perfil', publicId: null } : route())
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  return publicId !== null ? <PublicTournament key={publicId} id={publicId} /> : <Workspace />
+  return current.publicId !== null
+    ? <PublicTournament key={current.publicId} id={current.publicId} />
+    : <Workspace requested={current.page} />
+}
+
+function Workspace({ requested }: { requested: string }) {
+  const [profile, setProfile] = useState<PlayerProfile | null>(null)
+  const [sessionKey, setSessionKey] = useState(0)
+  const [admin, setAdmin] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const expire = useCallback(() => {
+    setProfile(null)
+    setAdmin(false)
+    setSessionKey(n => n + 1)
+    window.location.hash = 'perfil'
+  }, [])
+  useEffect(() => {
+    let active = true
+    setAdmin(false)
+    if (profile) identityRequest<{ canManagePlatform: boolean }>('/api/client')
+      .then(client => { if (active) setAdmin(client.canManagePlatform) })
+      .catch(() => { if (active) setAdmin(false) })
+    return () => { active = false }
+  }, [profile])
+
+  const links = [
+    ['inicio', 'Inicio', 'Accesos rápidos'],
+    ...(profile?.canOrganizeTournaments ? [['torneos', 'Mis torneos', 'Crear un torneo o gestionar rondas y resultados']] : []),
+    ...(profile ? [
+      ['inscripciones', 'Mis inscripciones', 'Consultar torneos y presentar un mazo'],
+      ['mazos', 'Mis mazos', 'Crear y editar listas de cartas'],
+    ] : []),
+    ['catalogo', 'Catálogo', 'Explorar juegos y facciones'],
+    ['estadisticas', 'Estadísticas', 'Consultar el metajuego por formato'],
+    ...(admin ? [['administracion', 'Administración', 'Gestionar clientes y módulos']] : []),
+    ['perfil', profile ? 'Mi perfil' : 'Ingresar', 'Cuenta y seguridad'],
+  ]
+  const [page, title] = links.find(([id]) => id === requested)
+    ?? links.find(([id]) => id === (requested && !profile ? 'perfil' : 'inicio'))!
+  useEffect(() => {
+    document.title = title + ' · Bestto Friendo'
+    setExpanded(false)
+    document.getElementById('contenido')?.focus()
+  }, [page, title])
+
+  return <div className="app-shell workspace">
+    <aside className="sidebar">
+      <a className="brand-link" href="#inicio"><span className="logo-mark">B</span>Bestto Friendo</a>
+      <button className="menu-toggle" aria-controls="navigation" aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}>Menú</button>
+      <nav id="navigation" aria-label="Principal" className={expanded ? 'expanded' : ''}>
+        {links.map(([id, label]) => <a key={id} href={'#' + id} aria-current={page === id ? 'page' : undefined}
+          onClick={() => setExpanded(false)}>{label}</a>)}
+      </nav>
+    </aside>
+    <main id="contenido" tabIndex={-1}>
+      <div className="page-name">{title}</div>
+      {page === 'inicio' && <>
+        <h1>{profile ? 'Hola, ' + profile.displayName : 'Bestto Friendo'}</h1>
+        {profile && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
+          <a key={id} href={'#' + id}><strong>{label} <span aria-hidden="true">↗</span></strong>{description}</a>)}</div>}
+      </>}
+      <div hidden={page !== 'perfil' && !(page === 'inicio' && !profile)}>
+        <AccountPanel key={sessionKey} onChange={setProfile} />
+      </div>
+      {page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
+      {page === 'administracion' && admin && profile && <ClientModules key={profile.id} />}
+      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts key={profile.id} onAccessLost={expire} />}
+      {page === 'mazos' && profile && <DeckLibrary key={profile.id} onSessionExpired={expire} />}
+      {page === 'inscripciones' && profile && <Registrations key={profile.id} onSessionExpired={expire} />}
+      {page === 'catalogo' && <>
+        {profile?.canManageCatalog && <details><summary>Administrar formatos y arquetipos</summary><TaxonomyAdmin key={profile.id} onAccessLost={expire} /></details>}
+        <GamesCatalog canCreate={profile?.canManageCatalog ?? false} />
+      </>}
+      {page === 'estadisticas' && <Metagame />}
+    </main>
+  </div>
 }

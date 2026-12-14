@@ -1,5 +1,17 @@
 # Roadmap — Tournament Manager
 
+## Inscripción manual — 2026-12-14
+
+El organizador propietario anota invitados sin cuenta en borradores y carga su mazo antes del inicio. Verificar permisos, CSRF, concurrencia, privacidad y participación deportiva. Sin conciliación de cuentas.
+
+## Navegación y usabilidad — 2026-12-13
+
+1. Separar inicio, cuenta, biblioteca, inscripciones, torneos, catálogo, estadísticas y administración por permisos.
+2. Dar al torneo una vista propia con secciones según estado. Mantener el historial de módulos en solo lectura.
+3. Verificar navegación móvil, atrás, recarga, enlaces públicos, invitaciones, recuperación y pérdida de acceso.
+
+La aceptación requiere poder acceder a cada función desde el menú o el torneo sin recorrer módulos ajenos. Sin cambios de reglas deportivas.
+
 ## Próximas entregas autorizadas — 2026-12-07
 
 Slice 22 autorizado el 2026-12-12: [Tercer tiempo: evento e invitados](slices/22-TERCER-TIEMPO.md).
@@ -123,7 +135,7 @@ Los módulos financieros son independientes de clasificación, emparejamiento y 
 - Facciones principales/secundarias, combinación de colores y sus restricciones por juego/formato.
 - Ampliaciones de la política de visibilidad fuera de lo confirmado en Slices 14 y 15.
 - Variantes futuras de suizo fuera de la política confirmada en Slice 12.
-- Gestión de usuarios invitados y conciliación futura con una cuenta.
+- Conciliación futura de invitados con una cuenta.
 
 ## Implementación actual
 

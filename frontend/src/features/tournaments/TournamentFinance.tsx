@@ -11,8 +11,8 @@ type View = { enabled: boolean; currency: string | null; entryFee: number; versi
 class AccessLost extends Error {}
 class ReadOnly extends Error {}
 
-export function TournamentFinance({ tournamentId, onAccessLost }: { tournamentId: string; onAccessLost: () => void }) {
-  const [open, setOpen] = useState(false)
+export function TournamentFinance({ tournamentId, onAccessLost, initiallyOpen = false }: { initiallyOpen?: boolean; tournamentId: string; onAccessLost: () => void }) {
+  const [open, setOpen] = useState(initiallyOpen)
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

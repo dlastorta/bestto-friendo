@@ -15,7 +15,7 @@ internal sealed class AccountAccess(
     public async Task<AccountResult> RegisterAsync(string email, string password, Player player, CancellationToken ct)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
-        var account = new IdentityUser<Guid> { Id = player.AccountId, UserName = email, Email = email };
+        var account = new IdentityUser<Guid> { Id = player.AccountId ?? throw new InvalidOperationException("Un invitado no tiene credenciales."), UserName = email, Email = email };
         try
         {
             var result = await users.CreateAsync(account, password);

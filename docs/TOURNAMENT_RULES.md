@@ -63,7 +63,8 @@ Estado: reglas acordadas y propuestas explícitamente distinguidas. Actualizadas
 - Solo un administrador del catálogo (`CatalogAdmin`) puede crear juegos; registrarse no concede ese permiso. Consultar el catálogo sigue siendo público.
 - Cada cuenta registrada tiene su propio perfil de jugador. Consultarlo o modificarlo usa la identidad de la sesión, nunca un identificador de dueño provisto por el cliente.
 - Política técnica inicial del perfil: nombre visible de 2 a 80 caracteres, sin exigir unicidad; el perfil tiene un identificador distinto de la cuenta.
-- Los invitados y su futura conciliación con cuentas siguen pendientes; no se les asignan credenciales ficticias.
+- Desde el 2026-12-14 el organizador propietario puede inscribir por nombre o apodo a un invitado sin cuenta en un borrador. Cada alta crea un jugador independiente para ese torneo. No se concilian cuentas.
+- El organizador carga la presentación inicial del invitado antes del inicio. Se aplican las mismas reglas de juego y facciones. La lista queda privada, sin autorización de publicación. No hay edición posterior de la presentación manual. Los jugadores con cuenta siguen administrando sus propios mazos.
 - La propiedad de mazos se implementará y verificará en Slice 03. El inicio de sesión con Google queda en el backlog futuro, sin decidir aún cómo vincular cuentas.
 
 ### Decisiones del Slice 04 (2026-11-25)

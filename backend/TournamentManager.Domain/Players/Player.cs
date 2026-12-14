@@ -6,8 +6,15 @@ public sealed class Player
     private Player() { }
 
     public Guid Id { get; private set; }
-    public Guid AccountId { get; private set; }
+    public Guid? AccountId { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
+
+    public static Player Guest(string? displayName)
+    {
+        var player = new Player { Id = Guid.NewGuid() };
+        player.Rename(displayName);
+        return player;
+    }
 
     public static Player Create(Guid accountId, string? displayName)
     {

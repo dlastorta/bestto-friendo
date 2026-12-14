@@ -96,7 +96,7 @@ public sealed class PostgresPublicationTests
         using var scope = factory.Services.CreateInitialClientScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-        var account = db.Players.Single(x => x.Id == p[0]).AccountId;
+        var account = db.Players.Single(x => x.Id == p[0]).AccountId!.Value;
         Assert.True((await users.RemoveFromRoleAsync((await users.FindByIdAsync(account.ToString()))!, "TournamentOrganizer")).Succeeded);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync(path + "/publication", new SetTournamentPublication(true, 4, 3))).StatusCode);
     }

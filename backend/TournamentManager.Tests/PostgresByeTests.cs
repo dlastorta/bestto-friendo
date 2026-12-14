@@ -85,9 +85,9 @@ public sealed class PostgresByeTests
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
-            var other = db.Players.Single(x => x.Id == p[1]).AccountId;
+            var other = db.Players.Single(x => x.Id == p[1]).AccountId!.Value;
             Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(other.ToString()))!, "TournamentOrganizer")).Succeeded);
-            var account = db.Players.Single(x => x.Id == p[0]).AccountId;
+            var account = db.Players.Single(x => x.Id == p[0]).AccountId!.Value;
             Assert.True((await users.RemoveFromRoleAsync((await users.FindByIdAsync(account.ToString()))!, "TournamentOrganizer")).Succeeded);
         }
         Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(path)).StatusCode);

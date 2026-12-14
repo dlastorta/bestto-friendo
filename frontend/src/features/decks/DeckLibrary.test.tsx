@@ -91,6 +91,7 @@ describe('biblioteca personal', () => {
       }
       return response({ status: 'ok' })
     }))
+    history.replaceState(null, '', '/#mazos')
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Mazo privado · revisión 1' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Mi biblioteca de mazos' })).not.toBeInTheDocument())

@@ -6,7 +6,7 @@ using TournamentManager.Infrastructure.Persistence;
 
 namespace TournamentManager.Infrastructure.Tournaments;
 
-internal sealed class EfTournamentRegistrations(TournamentDbContext db) : ITournamentRegistrations
+internal sealed class EfTournamentRegistrations(TournamentDbContext db) : ITournamentRegistrations, IGuestRegistrationStore
 {
     public Task<Tournament?> FindByTokenAsync(Guid token, CancellationToken ct) =>
         db.Tournaments.SingleOrDefaultAsync(t => t.RegistrationToken == token, ct);
@@ -21,7 +21,19 @@ internal sealed class EfTournamentRegistrations(TournamentDbContext db) : ITourn
     public async Task<IReadOnlyList<ParticipantStatus>> ListParticipantsAsync(Guid tournamentId, CancellationToken ct) =>
         await (from r in db.Registrations.AsNoTracking() join p in db.Players on r.PlayerId equals p.Id
                where r.TournamentId == tournamentId orderby p.DisplayName, p.Id
-               select new ParticipantStatus(p.Id, p.DisplayName, r.Snapshots.Any())).ToListAsync(ct);
+               select new ParticipantStatus(p.Id, p.DisplayName, r.Snapshots.Any(), r.RegisteredByOrganizerId != null)).ToListAsync(ct);
+    public Task AddGuestAsync(Domain.Players.Player guest, TournamentRegistration registration, CancellationToken ct)
+    {
+        db.Players.Add(guest);
+        return AddAsync(registration, ct);
+    }
+
+    public Task AddDeckAsync(Domain.Decks.Deck deck, CancellationToken ct)
+    {
+        db.Decks.Add(deck);
+        return SaveAsync(ct);
+    }
+
     public async Task AddAsync(TournamentRegistration registration, CancellationToken ct)
     {
         db.Registrations.Add(registration);

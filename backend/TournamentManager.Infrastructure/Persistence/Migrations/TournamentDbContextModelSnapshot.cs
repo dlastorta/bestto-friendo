@@ -715,7 +715,7 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("AccountId")
+                    b.Property<Guid?>("AccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
@@ -1359,6 +1359,9 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("RegisteredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("RegisteredByOrganizerId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TournamentId")
                         .HasColumnType("uuid");
 
@@ -1372,6 +1375,8 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PlayerId");
+
+                    b.HasIndex("RegisteredByOrganizerId");
 
                     b.HasIndex("TournamentId", "PlayerId")
                         .IsUnique();
@@ -1638,8 +1643,7 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
                         .WithOne()
                         .HasForeignKey("TournamentManager.Domain.Players.Player", "AccountId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
@@ -1832,6 +1836,11 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("RegisteredByOrganizerId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
                         .WithMany()

@@ -13,6 +13,8 @@ using Xunit;
 
 namespace TournamentManager.Tests;
 
+// Finanzas y tercer tiempo comparten la versión y el historial del cliente inicial.
+[Collection("Initial client modules")]
 public sealed partial class PostgresFinanceTests
 {
     [PostgresFact]
@@ -25,7 +27,7 @@ public sealed partial class PostgresFinanceTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            accountId = (await db.Players.SingleAsync(p => p.Id == seed.OwnerId)).AccountId;
+            accountId = (await db.Players.SingleAsync(p => p.Id == seed.OwnerId)).AccountId!.Value;
         }
         var platformPath = $"/api/platform/clients/{Client.InitialId}/finance";
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync("/api/platform/clients")).StatusCode);
@@ -40,7 +42,7 @@ public sealed partial class PostgresFinanceTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            var otherId = (await db.Players.SingleAsync(p => p.Id == seed.PlayerId)).AccountId;
+            var otherId = (await db.Players.SingleAsync(p => p.Id == seed.PlayerId)).AccountId!.Value;
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(otherId.ToString()))!, "TournamentOrganizer")).Succeeded);
         }

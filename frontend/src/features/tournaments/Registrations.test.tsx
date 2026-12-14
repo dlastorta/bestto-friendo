@@ -86,3 +86,28 @@ it('permite autorizar y retirar solo la presentación propia usando versiones y 
   await screen.findByRole('button', { name: 'Autorizar publicación de esta presentación' })
   expect(request).toHaveBeenCalledWith('/api/registrations/cup/deck/visibility', expect.objectContaining({ body: JSON.stringify({ visible: false, snapshotNumber: 1, expectedVersion: 1 }), headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }) }))
 })
+
+it('permite ingresar un invitado y solo ofrece cargar su mazo', async () => {
+  const roster = [{ playerId: 'p', displayName: 'Ana', hasPresentedDeck: false, isGuest: false }]
+  const request = vi.fn(async (url: string) => {
+    if (url.endsWith('/csrf')) return response({ token: 'csrf' })
+    if (url.endsWith('/guests')) {
+      roster.push({ playerId: 'g', displayName: 'Sol', hasPresentedDeck: false, isGuest: true })
+      return response({ participationVersion: 2 })
+    }
+    return response([...roster])
+  })
+  vi.stubGlobal('fetch', request)
+  const saved = vi.fn()
+  render(<TournamentParticipants tournamentId="cup" version={1} onSaved={saved} onAccessLost={vi.fn()}
+    game={{ id: 'game', name: 'Juego', minimumFactions: 1, maximumFactions: 1, factions: [{ id: 'a', name: 'Azul' }] }} />)
+  await screen.findByText(/Ana · Mazo pendiente/)
+  fireEvent.change(screen.getByLabelText('Nombre o apodo'), { target: { value: 'Sol' } })
+  fireEvent.click(screen.getByText('Inscribir invitado'))
+  expect(await screen.findByText('Cargar mazo de Sol')).toBeInTheDocument()
+  expect(screen.queryByText('Cargar mazo de Ana')).toBeNull()
+  expect(saved).toHaveBeenCalledWith({ participationVersion: 2 })
+  expect(request).toHaveBeenCalledWith('/api/tournaments/cup/guests', expect.objectContaining({
+    body: JSON.stringify({ displayName: 'Sol', expectedParticipationVersion: 1 }),
+  }))
+})

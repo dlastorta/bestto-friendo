@@ -8,8 +8,8 @@ const responses: Record<string, string> = { Yes: 'Sí', No: 'No', Unknown: 'No s
 class AccessLost extends Error {}
 class ReadOnly extends Error {}
 
-export function ThirdTime({ tournamentId, onAccessLost }: { tournamentId: string; onAccessLost: () => void }) {
-  const [open, setOpen] = useState(false)
+export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }: { initiallyOpen?: boolean; tournamentId: string; onAccessLost: () => void }) {
+  const [open, setOpen] = useState(initiallyOpen)
   const [view, setView] = useState<View | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

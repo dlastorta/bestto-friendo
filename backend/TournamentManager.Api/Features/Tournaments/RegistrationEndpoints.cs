@@ -9,6 +9,10 @@ public static class RegistrationEndpoints
     {
         var owner = endpoints.MapGroup("/api/tournaments/{id:guid}").RequireAuthorization("OrganizeTournaments")
             .AddEndpointFilter<TournamentErrorsFilter>().AddEndpointFilter<CsrfFilter>();
+        owner.MapPost("/guests", async (Guid id, RegisterGuest command, GuestRegistrationHandler handler, TournamentDraftsHandler drafts, CancellationToken ct) =>
+            await handler.RegisterAsync(id, command, ct) ? Results.Ok(await drafts.GetAsync(id, ct)) : Results.NotFound());
+        owner.MapPost("/guests/{playerId:guid}/deck", async (Guid id, Guid playerId, GuestDeck command, GuestRegistrationHandler handler, TournamentDraftsHandler drafts, CancellationToken ct) =>
+            await handler.PresentAsync(id, playerId, command, ct) ? Results.Ok(await drafts.GetAsync(id, ct)) : Results.NotFound());
         owner.MapPost("/registration-link", async (Guid id, TournamentRegistrationsHandler handler, CancellationToken ct) =>
         {
             var token = await handler.EnableLinkAsync(id, ct);

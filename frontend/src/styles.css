@@ -104,7 +104,7 @@ button span { margin-right: 6px; font-size: 17px; }
 .form-header p, .game-card p, .catalog-empty p { color: #9eb1ca; font-size: 12px; line-height: 1.5; margin: 4px 0 0; }
 .form-icon { border-radius: 9px; width: 42px; height: 42px; display: grid; place-items: center; background: #284563; font-size: 27px; color: #b4d2ff; }
 .game-form label { display: block; font-weight: 650; font-size: 12px; color: #d9e8ff; margin-top: 7px; }
-.game-form input, .game-form textarea { width: 100%; min-width: 0; border: 1px solid #435a78; background: #0c182a; color: #eaf1fa; border-radius: 8px; padding: 11px 12px; font-family: inherit; font-size: 13px; }
+.game-form input:not([type=checkbox]), .game-form textarea { width: 100%; min-width: 0; border: 1px solid #435a78; background: #0c182a; color: #eaf1fa; border-radius: 8px; padding: 11px 12px; font-family: inherit; font-size: 13px; }
 .game-form textarea { resize: vertical; }
 .game-form input:focus, .game-form textarea:focus { outline: 2px solid #7fb6f3; outline-offset: 1px; }
 .game-form input::placeholder, .game-form textarea::placeholder { color: #748ba7; }
@@ -135,3 +135,42 @@ button span { margin-right: 6px; font-size: 17px; }
 .metagame th, .metagame td { padding: 12px; text-align: left; border-bottom: 1px solid #30425d; }
 .metagame caption { text-align: left; padding-block: 12px; }
 .metagame meter { display: block; width: 100px; height: 16px; }
+
+.workspace { display:grid; grid-template-columns: 238px minmax(0,1fr); align-items:start; }
+.sidebar { position:sticky; top:0; height:100dvh; overflow:auto; padding:28px 16px; background:#101d30; border-right:1px solid #263954; }
+.workspace a { color:#a8ceff; text-decoration:none; }
+.workspace a.brand-link { display:flex; align-items:center; gap:12px; font-weight:800; color:white; margin:0 6px 32px; }
+.sidebar nav { display:grid; gap:5px; }
+.workspace nav a { padding:12px; border-radius:8px; color:#c1cfe4; font-weight:550; }
+.workspace nav a:hover, .shortcuts a:hover { background:#223a57; }
+.workspace nav a[aria-current] { background:#a8ceff; color:#10213a; }
+.menu-toggle { display:none; }
+#contenido { width:100%; max-width:1180px; margin:0 auto; padding:clamp(18px,4vw,56px); overflow-wrap:anywhere; outline:none; }
+#contenido section { margin-top:18px; min-width:0; }
+#contenido h1 { font-size:clamp(28px,4vw,44px); }
+.page-name { color:#a1c5fb; text-transform:uppercase; font-size:12px; font-weight:750; letter-spacing:.14em; margin-bottom:22px; }
+.shortcuts { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); }
+.shortcuts a { padding:24px; border:1px solid #30425d; border-radius:14px; background:#132239; color:#b6c7dc; line-height:1.5; }
+.shortcuts strong { display:flex; justify-content:space-between; color:white; font-size:18px; margin-bottom:10px; }
+.shortcuts span { color:#a8ceff; }
+.diagnostics { margin-top:42px; color:#aebfd6; }
+.workspace summary { cursor:pointer; padding:10px 0; }
+.tournament-tabs { display:flex; gap:4px; flex-wrap:wrap; padding:14px 0; margin:16px 0; border-block:1px solid #30425d; }
+.tournament-detail dl { display:grid; grid-template-columns:auto 1fr; gap:8px 18px; align-items:baseline; }
+.tournament-detail dd { margin:0; }
+.workspace :is(input,select,textarea,button) { max-width:100%; min-width:0; }
+.workspace :is(input:not([type=checkbox],[type=radio]),select,textarea) { color:#e6eefb; background:#111e30; border:1px solid #4a6587; border-radius:7px; padding:10px; font:inherit; }
+.workspace :is(button,a,summary,input,select,textarea):focus-visible { outline:3px solid #8de5d1; outline-offset:2px; }
+.workspace table { display:block; overflow:auto; }
+.workspace :is(th,td) { padding:9px; text-align:left; border-bottom:1px solid #30425d; }
+.workspace .section-heading { flex-wrap:wrap; }
+@media(max-width:960px) {
+  .workspace { grid-template-columns:minmax(0,1fr); }
+  .sidebar { position:static; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; height:auto; padding:14px; }
+  .workspace a.brand-link { margin:0; }
+  .menu-toggle { display:block; }
+  .sidebar nav { display:none; width:100%; margin-top:14px; }
+  .sidebar nav.expanded { display:grid; }
+  .tournament-detail { padding:12px; }
+  .workspace .tournament-tabs a { font-size:14px; padding:10px 8px; }
+}

@@ -71,7 +71,7 @@ public sealed class PostgresMatchTests
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            var playerAccount = db.Players.Single(p => p.Id == seed.PlayerId).AccountId;
+            var playerAccount = db.Players.Single(p => p.Id == seed.PlayerId).AccountId!.Value;
             Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(playerAccount.ToString()))!, "TournamentOrganizer")).Succeeded);
         }
         Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(path)).StatusCode);
@@ -80,7 +80,7 @@ public sealed class PostgresMatchTests
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
-            var account = db.Players.Single(p => p.Id == seed.OwnerId).AccountId;
+            var account = db.Players.Single(p => p.Id == seed.OwnerId).AccountId!.Value;
             Assert.True((await users.RemoveFromRoleAsync((await users.FindByIdAsync(account.ToString()))!, "TournamentOrganizer")).Succeeded);
         }
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(path)).StatusCode);

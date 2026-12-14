@@ -207,6 +207,7 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         var registration = modelBuilder.Entity<TournamentRegistration>();
         registration.ToTable("tournament_registrations");
         registration.HasKey(r => r.Id);
+        registration.HasOne<Player>().WithMany().HasForeignKey(r => r.RegisteredByOrganizerId).OnDelete(DeleteBehavior.Restrict);
         registration.Property(r => r.VisibilityVersion).IsConcurrencyToken();
         registration.Property(r => r.Id).ValueGeneratedNever();
         registration.HasIndex(r => new { r.TournamentId, r.PlayerId }).IsUnique();

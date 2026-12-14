@@ -50,7 +50,7 @@ public sealed partial class PostgresFinanceTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            var account = (await db.Players.SingleAsync(p => p.Id == seed.PlayerId)).AccountId;
+            var account = (await db.Players.SingleAsync(p => p.Id == seed.PlayerId)).AccountId!.Value;
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(account.ToString()))!, "TournamentOrganizer")).Succeeded);
         }
@@ -74,7 +74,7 @@ public sealed partial class PostgresFinanceTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            var account = (await db.Players.SingleAsync(p => p.Id == seed.OwnerId)).AccountId;
+            var account = (await db.Players.SingleAsync(p => p.Id == seed.OwnerId)).AccountId!.Value;
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.RemoveFromRoleAsync((await users.FindByIdAsync(account.ToString()))!, "TournamentOrganizer")).Succeeded);
         }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 
 afterEach(() => {
@@ -41,4 +41,19 @@ describe('Slice 00 · pantalla de estado', () => {
       expect(screen.getByText('Servicio no disponible')).toBeInTheDocument()
     })
   })
+})
+
+it('abre el catálogo por enlace y filtra sin cargar torneos privados', async () => {
+  history.replaceState(null, '', '/#catalogo')
+  const request = vi.fn(async (url: string) => ({
+    ok: url !== '/api/me', status: url === '/api/me' ? 401 : 200,
+    json: async () => url === '/api/games' ? [{ id: '1', name: 'Cobalto', factions: [] }] : {},
+  }))
+  vi.stubGlobal('fetch', request)
+  render(<App />)
+  expect(await screen.findByText('Cobalto')).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'otro' } })
+  expect(screen.queryByText('Cobalto')).toBeNull()
+  expect(request.mock.calls.some(([url]) => url.startsWith('/api/tournaments'))).toBe(false)
+  history.replaceState(null, '', '/')
 })

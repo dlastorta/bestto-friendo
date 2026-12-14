@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError, csrfHeaders } from '../identity/api'
 import { deckRequest, type DeckSummary } from '../decks/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
+import type { Game } from '../games/api'
+import type { Tournament } from './api'
 import { Standings } from './Standings'
 
 type Entry = { tournamentId: string; name: string; gameId: string; hasPresentedDeck: boolean }
@@ -23,9 +25,15 @@ export async function registrationRequest<T>(path = '', body?: unknown): Promise
   return response.json() as Promise<T>
 }
 
-export function TournamentParticipants({ tournamentId, status = 'Draft', onAccessLost }: { tournamentId: string; status?: string; onAccessLost: () => void }) {
+export function TournamentParticipants({ tournamentId, status = 'Draft', onAccessLost, game, version, onSaved }: {
+  tournamentId: string; status?: string; onAccessLost: () => void
+  game?: Game; version?: number; onSaved?: (value: Tournament) => void
+}) {
+  const [name, setName] = useState('')
+  const [editing, setEditing] = useState('')
+  const [message, setMessage] = useState('')
   const [link, setLink] = useState('')
-  const [participants, setParticipants] = useState<{ playerId: string; displayName: string; hasPresentedDeck: boolean }[]>([])
+  const [participants, setParticipants] = useState<{ playerId: string; displayName: string; hasPresentedDeck: boolean; isGuest?: boolean }[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const mounted = useRef(false)
@@ -39,7 +47,37 @@ export function TournamentParticipants({ tournamentId, status = 'Draft', onAcces
       }
     } finally { if (mounted.current) setBusy(false) }
   }
+  async function refreshParticipants() {
+    const result = await tournamentRequest<typeof participants>(`/${tournamentId}/participants`)
+    if (mounted.current) setParticipants(result)
+  }
+  useEffect(() => {
+    if (onSaved) void run(refreshParticipants)
+  }, [tournamentId])
+
+  async function save(path: string, data: object, success: string) {
+    setMessage('')
+    const updated = await tournamentRequest<Tournament>(`/${tournamentId}/guests${path}`, {
+      ...data, expectedParticipationVersion: version,
+    })
+    if (!mounted.current) return
+    onSaved?.(updated)
+    if (!path) setName('')
+    setEditing('')
+    setMessage(success)
+    await refreshParticipants()
+  }
   return <section aria-label="Inscripciones del torneo">
+    {status === 'Draft' && onSaved && <form className="game-form" onSubmit={event => {
+      event.preventDefault()
+      void run(() => save('', { displayName: name }, 'Invitado inscripto. Cargá su mazo antes de iniciar.'))
+    }}>
+      <h3>Inscribir sin cuenta</h3>
+      <label>Nombre o apodo<input required minLength={2} maxLength={80} value={name} disabled={busy}
+        onChange={event => setName(event.target.value)} /></label>
+      <button disabled={busy || version === undefined}>Inscribir invitado</button>
+    </form>}
+    {message && <p role="status">{message}</p>}
     <h4>Inscripciones</h4>
     <p>Compartí el enlace con los jugadores. Solo ellos pueden ver sus listas.</p>
     {error && <p role="alert">{error}</p>}
@@ -48,11 +86,29 @@ export function TournamentParticipants({ tournamentId, status = 'Draft', onAcces
       if (mounted.current) setLink(`${window.location.origin}/#inscripcion=${result.token}`)
     })}>Obtener enlace de inscripción</button>
     {link && <label>Enlace de inscripción<input readOnly value={link} /></label>}
-    <button disabled={busy} onClick={() => void run(async () => {
-      const result = await tournamentRequest<typeof participants>(`/${tournamentId}/participants`)
-      if (mounted.current) setParticipants(result)
-    })}>Consultar inscriptos</button>
-    <ul>{participants.map(p => <li key={p.playerId}>{p.displayName} · {p.hasPresentedDeck ? 'Mazo presentado' : 'Mazo pendiente'}</li>)}</ul>
+    <button disabled={busy} onClick={() => void run(refreshParticipants)}>Consultar inscriptos</button>
+    <ul className="tournament-list">{participants.map(p => <li key={p.playerId}>
+      {p.displayName} · {p.hasPresentedDeck ? 'Mazo presentado' : 'Mazo pendiente'}{p.isGuest && ' · Invitado'}
+      {status === 'Draft' && p.isGuest && !p.hasPresentedDeck && game && (
+        editing !== p.playerId ? <button disabled={busy} onClick={() => setEditing(p.playerId)}>Cargar mazo de {p.displayName}</button> :
+          <form className="game-form" onSubmit={event => {
+            event.preventDefault()
+            const data = new FormData(event.currentTarget)
+            void run(() => save('/' + p.playerId + '/deck', {
+              name: data.get('name'), listText: data.get('list'), factionIds: data.getAll('faction'),
+            }, 'Mazo presentado.'))
+          }}>
+            <label>Nombre del mazo<input name="name" required minLength={2} maxLength={120} /></label>
+            <fieldset><legend>Facciones ({game.minimumFactions} a {game.maximumFactions})</legend>
+              {game.factions.map(f => <label key={f.id}><input type="checkbox" name="faction" value={f.id} /> {f.name}</label>)}
+            </fieldset>
+            <label>Lista de cartas<textarea name="list" rows={6} /></label>
+            <p>Revisá los datos antes de confirmar. La presentación es privada y no podrás editarla después.</p>
+            <button disabled={busy}>Presentar mazo del invitado</button>
+            <button type="button" disabled={busy} onClick={() => setEditing('')}>Cancelar</button>
+          </form>
+      )}
+    </li>)}</ul>
   </section>
 }
 
@@ -83,6 +139,19 @@ export function Registrations({ onSessionExpired }: { onSessionExpired: () => vo
       }
     } finally { if (mounted.current) setBusy(false) }
   }
+  const [initialLoading, setInitialLoading] = useState(true)
+  useEffect(() => {
+    let active = true
+    registrationRequest<Entry[]>().then(result => {
+      if (active) setEntries(result)
+    }).catch(cause => {
+      if (!active) return
+      if (cause instanceof AuthenticationError) onSessionExpired()
+      else setError('No se pudieron cargar tus inscripciones.')
+    }).finally(() => { if (active) setInitialLoading(false) })
+    return () => { active = false }
+  }, [onSessionExpired])
+
   async function refresh() {
     const result = await registrationRequest<Entry[]>()
     if (mounted.current) setEntries(result)
@@ -109,7 +178,8 @@ export function Registrations({ onSessionExpired }: { onSessionExpired: () => vo
         await refresh()
         if (mounted.current) setInvitation(null)
       })}>Inscribirme</button></div>}
-      <button onClick={() => void run(refresh)}>Recargar mis inscripciones</button>
+      <button disabled={initialLoading} onClick={() => void run(refresh)}>Recargar mis inscripciones</button>
+      {initialLoading ? <p role="status">Cargando inscripciones…</p> : !error && !entries.length && <p>Todavía no tenés inscripciones.</p>}
       <ul>{entries.map(entry => <li key={entry.tournamentId}>
         <button onClick={() => void run(() => open(entry))}>{entry.name}</button> · {entry.hasPresentedDeck ? 'Mazo presentado' : 'Mazo pendiente'}
       </li>)}</ul>

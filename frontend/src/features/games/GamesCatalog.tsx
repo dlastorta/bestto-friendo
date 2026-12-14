@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createGame, listGames, type Game } from './api'
 
 export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
+  const [query, setQuery] = useState('')
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingError, setLoadingError] = useState<string | null>(null)
@@ -56,11 +57,11 @@ export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
     }
   }
 
+  const matches = games.filter(game => game.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   return (
     <section className="games-section" aria-labelledby="games-heading">
       <div className="section-heading">
         <div>
-          <div className="eyebrow section-eyebrow"><span className="eyebrow-line" /> SLICE 01</div>
           <h2 id="games-heading">Juegos y facciones</h2>
           <p>Definí el universo de cada juego antes de crear torneos o mazos.</p>
         </div>
@@ -149,7 +150,9 @@ export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
               <p>Creá el primero para comenzar a configurar facciones.</p>
             </div>
           )}
-          {!loading && !loadingError && games.map(game => (
+          <input type="search" aria-label="Buscar juego por nombre" placeholder="Buscar juego por nombre" value={query} onChange={event => setQuery(event.target.value)} />
+          {!loading && !loadingError && games.length > 0 && !matches.length && <p>No hay juegos con ese nombre.</p>}
+          {!loading && !loadingError && matches.map(game => (
             <article key={game.id} className="game-card">
               <div className="game-card-heading">
                 <div className="game-monogram" aria-hidden="true">{game.name[0].toUpperCase()}</div>

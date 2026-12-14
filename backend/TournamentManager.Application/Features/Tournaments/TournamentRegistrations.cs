@@ -5,7 +5,7 @@ using TournamentManager.Domain.Tournaments;
 namespace TournamentManager.Application.Features.Tournaments;
 
 public sealed record RegistrationInvitation(Guid TournamentId, string Name, Guid GameId, string Status);
-public sealed record ParticipantStatus(Guid PlayerId, string DisplayName, bool HasPresentedDeck);
+public sealed record ParticipantStatus(Guid PlayerId, string DisplayName, bool HasPresentedDeck, bool IsGuest = false);
 public sealed record MyRegistration(Guid TournamentId, string Name, Guid GameId, bool HasPresentedDeck, string Status = "Draft");
 public sealed record PresentedDeck(Guid SourceDeckId, int SourceRevision, Guid GameId, string Name,
     string ListText, IReadOnlyList<Guid> FactionIds, DateTimeOffset PresentedAt, int Number, Guid ActorPlayerId, string Reason,

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TournamentDrafts } from './TournamentDrafts'
 import App from '../../App'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
 const game = { id: 'game', name: 'Juego Azul', minimumFactions: 1, maximumFactions: 1, factions: [{ id: 'blue', name: 'Azul' }] }
 const draft = { id: 'draft', name: 'Copa local', gameId: 'game', status: 'Draft' }
 function response(body: unknown, status = 200) { return { ok: status < 400, status, json: async () => body } }
@@ -15,6 +15,7 @@ describe('torneos en borrador', () => {
       if (url === '/api/games') return response([game])
       if (url === '/api/auth/csrf') return response({ token: 'csrf' })
       if (url === '/api/tournaments' && options?.method === 'POST') { exists = true; return response(draft, 201) }
+      if (url.endsWith('/third-time')) return response({ enabled: true, version: 0, event: null, guests: [], history: [] })
       if (url === '/api/tournaments/draft') return response(draft)
       return response(exists ? [draft] : [])
     })
@@ -29,7 +30,11 @@ describe('torneos en borrador', () => {
       method: 'POST', credentials: 'same-origin', headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }),
       body: JSON.stringify({ name: draft.name, gameId: game.id }),
     }))
-    expect(screen.getByLabelText('Nombre del torneo')).toHaveValue('')
+    expect(screen.queryByRole('link', { name: 'Rondas' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Tercer tiempo' }))
+    await screen.findByRole('button', { name: 'Ocultar tercer tiempo' })
+    fireEvent.click(screen.getByRole('link', { name: /Volver a mis torneos/ }))
+    expect(await screen.findByLabelText('Nombre del torneo')).toHaveValue('')
     fireEvent.change(screen.getByLabelText('Filtrar torneos por juego'), { target: { value: game.id } })
     fireEvent.click(await screen.findByRole('button', { name: draft.name }))
     expect(await screen.findByRole('heading', { name: 'Detalle del torneo' })).toBeInTheDocument()
@@ -68,6 +73,7 @@ describe('torneos en borrador', () => {
       if (url.startsWith('/api/decks')) return response([])
       return response({ status: 'ok' })
     }))
+    history.replaceState(null, '', '/#torneos')
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: draft.name }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Mis torneos' })).not.toBeInTheDocument())
@@ -82,8 +88,9 @@ describe('torneos en borrador', () => {
       return response({ status: 'ok' })
     })
     vi.stubGlobal('fetch', requests)
+    history.replaceState(null, '', '/#torneos')
     render(<App />)
-    await screen.findByRole('heading', { name: 'Mi perfil' })
+    await screen.findByText('Hola, Ana')
     expect(screen.queryByRole('button', { name: 'Crear torneo' })).not.toBeInTheDocument()
     expect(requests.mock.calls.some(([url]) => url.startsWith('/api/tournaments'))).toBe(false)
   })

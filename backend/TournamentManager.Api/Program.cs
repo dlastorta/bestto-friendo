@@ -31,6 +31,7 @@ builder.Services.AddScoped<RegisterAccountHandler>();
 builder.Services.AddScoped<PlayerProfileHandler>();
 builder.Services.AddScoped<DeckLibraryHandler>();
 builder.Services.AddScoped<TournamentDraftsHandler>();
+builder.Services.AddScoped<GuestRegistrationHandler>();
 builder.Services.AddScoped<TournamentRegistrationsHandler>();
 builder.Services.AddScoped<TournamentMatchesHandler>();
 builder.Services.AddScoped<TournamentByesHandler>();

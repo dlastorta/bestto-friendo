@@ -1,5 +1,15 @@
 # Tournament Manager
 
+Para inscribir sin cuenta, aplicá la migración AddTournamentGuests en cada base.
+Abrí un borrador en Mis torneos → Inscripciones, indicá un nombre o apodo y
+elegí Inscribir invitado. Usá Cargar mazo junto a su nombre antes de iniciar.
+Revisá los datos antes de presentar porque la carga manual es única.
+
+Desde Inicio, elegí una sección en el menú lateral (en celular, **Menú**).
+Para gestionar un evento, entrá en **Mis torneos**, abrí el torneo y elegí
+**Tercer tiempo**. La plataforma habilita escrituras desde **Administración**.
+Para cerrar sesión, entrá en **Mi perfil**.
+
 Slice 22: **Tercer tiempo** permite al organizador propietario crear un evento por
 torneo y cargar invitados, respuestas y asistencia manualmente, con historial de
 correcciones. Es un módulo independiente habilitado por la plataforma para cada

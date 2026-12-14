@@ -9,6 +9,7 @@ public sealed class TournamentRegistration
     public Guid Id { get; private set; }
     public Guid TournamentId { get; private set; }
     public Guid PlayerId { get; private set; }
+    public Guid? RegisteredByOrganizerId { get; private set; }
     public DateTimeOffset RegisteredAt { get; private set; }
     public int? PublicSnapshotNumber { get; private set; }
     public int VisibilityVersion { get; private set; }
@@ -30,6 +31,24 @@ public sealed class TournamentRegistration
         if (playerId == Guid.Empty) throw new TournamentRuleViolationException("La inscripción requiere un jugador.");
         tournament.RecordParticipationChange();
         return new() { Id = Guid.NewGuid(), TournamentId = tournament.Id, PlayerId = playerId, RegisteredAt = now };
+    }
+
+    public static TournamentRegistration RegisterGuest(Tournament tournament, Players.Player guest, DateTimeOffset now)
+    {
+        if (guest.AccountId.HasValue) throw new TournamentRuleViolationException("El jugador ya tiene cuenta.");
+        var registration = Create(tournament, guest.Id, now);
+        registration.RegisteredByOrganizerId = tournament.OrganizerPlayerId;
+        return registration;
+    }
+
+    public void PresentGuestDeck(Tournament tournament, Deck deck, DateTimeOffset now)
+    {
+        if (RegisteredByOrganizerId != tournament.OrganizerPlayerId || tournament.Id != TournamentId ||
+            deck.OwnerPlayerId != PlayerId || deck.GameId != tournament.GameId)
+            throw new TournamentRuleViolationException("Solo se puede cargar el mazo de un invitado propio.");
+        if (Snapshot is not null) throw new TournamentConflictException("El invitado ya presentó mazo.");
+        tournament.RecordParticipationChange();
+        _snapshots.Add(new TournamentDeckSnapshot(Id, deck, 1, tournament.OrganizerPlayerId, "Presentación manual", now));
     }
 
     public void Present(Tournament tournament, Deck deck, int expectedDeckVersion, DateTimeOffset now)

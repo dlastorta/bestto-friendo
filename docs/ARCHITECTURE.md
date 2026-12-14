@@ -241,3 +241,17 @@ La lectura pública conserva la transacción RepeatableRead y proyecta únicamen
 Application define puertos IAccountRecovery, IAccountEmail e IExternalAccounts, sin Identity ni EF. Infrastructure utiliza UserManager, tokens Data Protection con propósito separado y vencimiento de una hora, MailKit SMTP y transacciones para perfil/vínculos externos. API configura OAuth Google con estado, correlación y PKCE; recibe claims del servidor del proveedor, nunca del cliente. Cookies incluyen SecurityStamp revalidado en cada petición junto con email confirmado y roles. ResetPassword y RemoveLogin invalidan sesiones anteriores. No cambia el esquema: las tablas Identity existentes ya contienen email confirmado, security stamp y logins externos.
 
 Los enlaces de correo usan un origen configurado, no Host del request, y fragmentos que React retira de la URL. La confirmación requiere acción explícita y POST con CSRF, evitando que un escáner de enlaces la consuma. Reenvío/recuperación responden genéricamente; fallos SMTP se registran sin dirección, enlace ni contenido. Google deshabilitado mientras faltan credenciales. Ver [operación y pruebas](slices/17-SEGURIDAD-CUENTAS.md).
+
+## Navegación de la aplicación
+
+React selecciona la sección por el fragmento de la URL. El detalle privado usa `#torneos/{id}/{sección}`. Los enlaces públicos, de inscripción y de cuenta conservan sus formatos. El panel de cuenta mantiene la sesión entre secciones. Los permisos del menú solo orientan al usuario y la API conserva los controles de acceso. Cambiar de sección desmonta el formulario activo y conserva únicamente los datos guardados.
+
+## Inscripciones sin cuenta
+
+AddTournamentGuests permite players.account_id nulo y registra al organizador en
+la inscripción manual. POST /api/tournaments/{id}/guests y POST
+/api/tournaments/{id}/guests/{playerId}/deck requieren titularidad, rol, CSRF y
+expectedParticipationVersion. El contexto del cliente guarda alta y perfil juntos,
+o mazo y snapshot juntos, con control de concurrencia sobre el torneo.
+La lista de participantes solo agrega isGuest. El invitado no tiene sesión ni
+puede autorizar publicación. El downgrade requiere que no haya perfiles sin cuenta.

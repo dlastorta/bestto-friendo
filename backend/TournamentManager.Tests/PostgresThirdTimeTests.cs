@@ -25,7 +25,7 @@ public sealed class PostgresThirdTimeTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            accountId = (await db.Players.SingleAsync(p => p.Id == seed.OwnerId)).AccountId;
+            accountId = (await db.Players.SingleAsync(p => p.Id == seed.OwnerId)).AccountId!.Value;
         }
         var path = $"/api/tournaments/{seed.TournamentId}/third-time";
         var platform = $"/api/platform/clients/{Client.InitialId}/third-time";
@@ -55,7 +55,7 @@ public sealed class PostgresThirdTimeTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            var userId = (await db.Players.SingleAsync(p => p.Id == seed.PlayerId)).AccountId;
+            var userId = (await db.Players.SingleAsync(p => p.Id == seed.PlayerId)).AccountId!.Value;
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(userId.ToString()))!, "TournamentOrganizer")).Succeeded);
         }

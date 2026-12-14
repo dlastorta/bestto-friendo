@@ -29,7 +29,7 @@ public sealed class PostgresMetagameTests
         using (var scope = factory.Services.CreateInitialClientScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TournamentDbContext>();
-            account = db.Players.Single(p => p.Id == seed.OwnerId).AccountId;
+            account = db.Players.Single(p => p.Id == seed.OwnerId).AccountId!.Value;
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var user = (await users.FindByIdAsync(account.ToString()))!;
             Assert.True((await users.AddToRoleAsync(user, "CatalogAdmin")).Succeeded);

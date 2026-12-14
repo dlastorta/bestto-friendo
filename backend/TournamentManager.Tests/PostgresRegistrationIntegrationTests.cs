@@ -17,6 +17,39 @@ namespace TournamentManager.Tests;
 public sealed class PostgresRegistrationIntegrationTests
 {
     [PostgresFact]
+    public async Task GuestHasNoAccountAndNeedsPrivateDeckToStart()
+    {
+        using var factory = AccountTestFactory.Create();
+        using var owner = factory.CreateClient();
+        using var player = factory.CreateClient();
+        var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
+        var path = $"/api/tournaments/{seed.TournamentId}";
+        var draft = (await owner.GetFromJsonAsync<TournamentDto>(path))!;
+        var command = new RegisterGuest("  Sol  ", draft.ParticipationVersion);
+        Assert.Equal(HttpStatusCode.Forbidden, (await player.PostAsJsonAsync(path + "/guests", command)).StatusCode);
+        owner.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(path + "/guests", command)).StatusCode);
+        await IdentityTestSupport.SetCsrfAsync(owner);
+        (await owner.PostAsJsonAsync(path + "/guests", command)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path + "/guests", command)).StatusCode);
+        var guest = Assert.Single((await owner.GetFromJsonAsync<ParticipantStatus[]>(path + "/participants"))!, p => p.IsGuest);
+        Assert.Equal("Sol", guest.DisplayName);
+        using var scope = factory.Services.CreateInitialClientScope();
+        var db = scope.ServiceProvider.GetRequiredService<TournamentManager.Infrastructure.Persistence.TournamentDbContext>();
+        Assert.Null(db.Players.Single(p => p.Id == guest.PlayerId).AccountId);
+        var game = (await scope.ServiceProvider.GetRequiredService<IGameCatalog>().FindAsync(draft.GameId, default))!;
+        var version = draft.ParticipationVersion + 1;
+        Assert.False((await owner.PostAsJsonAsync(path + "/start", new StartTournament(draft.RulesVersion, version))).IsSuccessStatusCode);
+        var deck = new GuestDeck("Azul", "Lista privada", game.Factions.Select(f => f.Id).ToArray(), version);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PostAsJsonAsync(path + $"/guests/{seed.PlayerId}/deck", deck)).StatusCode);
+        (await owner.PostAsJsonAsync(path + $"/guests/{guest.PlayerId}/deck", deck)).EnsureSuccessStatusCode();
+        Assert.DoesNotContain("Lista privada", await owner.GetStringAsync(path + "/participants"));
+        (await owner.PostAsJsonAsync(path + "/start", new StartTournament(draft.RulesVersion, version + 1))).EnsureSuccessStatusCode();
+        var started = (await owner.GetFromJsonAsync<TournamentDto>(path))!;
+        Assert.False((await owner.PostAsJsonAsync(path + "/guests", new RegisterGuest("Otro", started.ParticipationVersion))).IsSuccessStatusCode);
+    }
+
+    [PostgresFact]
     public async Task LinkAllowsJoiningWithoutDeck_AndOnlyPlayerCanReadPersistentSnapshot()
     {
         using var factory = AccountTestFactory.Create();
@@ -73,7 +106,7 @@ public sealed class PostgresRegistrationIntegrationTests
         var roster = (await owner.GetFromJsonAsync<JsonElement[]>(ownerPath + "/participants"))!;
         var participant = Assert.Single(roster);
         Assert.True(participant.GetProperty("hasPresentedDeck").GetBoolean());
-        Assert.Equal(new[] { "displayName", "hasPresentedDeck", "playerId" }, participant.EnumerateObject().Select(p => p.Name).Order().ToArray());
+        Assert.Equal(new[] { "displayName", "hasPresentedDeck", "isGuest", "playerId" }, participant.EnumerateObject().Select(p => p.Name).Order().ToArray());
         // El organizador inscripto solo puede consultar su propia presentación, nunca la de otro jugador.
         (await owner.PostAsJsonAsync(invitePath, new { })).EnsureSuccessStatusCode();
         Assert.Null((await owner.GetFromJsonAsync<RegistrationDetail>(minePath))!.Deck);

@@ -56,7 +56,7 @@ public sealed class PostgresPlayoffTests
         {
             var otherUsers = otherScope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var profile = await otherScope.ServiceProvider.GetRequiredService<TournamentManager.Infrastructure.Persistence.TournamentDbContext>().Players.FindAsync(players[1]);
-            var otherAccount = await otherUsers.FindByIdAsync(profile!.AccountId.ToString());
+            var otherAccount = await otherUsers.FindByIdAsync(profile!.AccountId!.Value.ToString());
             Assert.True((await otherUsers.AddToRoleAsync(otherAccount!, "TournamentOrganizer")).Succeeded);
         }
         Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(path + "/playoffs")).StatusCode);
@@ -97,7 +97,7 @@ public sealed class PostgresPlayoffTests
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
         // Revalidation applies to an already authenticated owner cookie.
         var account = await users.FindByIdAsync((await scope.ServiceProvider.GetRequiredService<TournamentManager.Infrastructure.Persistence.TournamentDbContext>()
-            .Players.FindAsync(players[0]))!.AccountId.ToString());
+            .Players.FindAsync(players[0]))!.AccountId!.Value.ToString());
         Assert.True((await users.RemoveFromRoleAsync(account!, "TournamentOrganizer")).Succeeded);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(path + "/playoffs")).StatusCode);
     }

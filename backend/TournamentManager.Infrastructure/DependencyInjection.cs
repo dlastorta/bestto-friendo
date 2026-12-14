@@ -19,6 +19,13 @@ namespace TournamentManager.Infrastructure;
 // Composition/registrations de infraestructura. EF Core no se referencia desde Application o Domain.
 public static class DependencyInjection
 {
+    public static void MigrateInitialDatabase(this IConfiguration configuration)
+    {
+        using var db = new TournamentDbContext(new DbContextOptionsBuilder<TournamentDbContext>()
+            .UseNpgsql(configuration.GetConnectionString("TournamentDb")).Options);
+        db.Database.Migrate();
+    }
+
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration)

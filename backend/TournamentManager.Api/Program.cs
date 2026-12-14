@@ -106,6 +106,20 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseRouting();
+if (app.Configuration.GetValue<bool>("Deployment:HealthOnly"))
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.GetEndpoint()?.Metadata.GetMetadata<HealthEndpointMetadata>() is null)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        await next(context);
+    });
+    if (app.Environment.IsStaging() && app.Configuration.GetValue<bool>("Deployment:MigrateInitialDatabase"))
+        app.Configuration.MigrateInitialDatabase();
+}
 app.Use((context, next) => app.Services.GetRequiredService<RequestAdmission>().InvokeAsync(context, next));
 app.UseMiddleware<ClientResolution>();
 

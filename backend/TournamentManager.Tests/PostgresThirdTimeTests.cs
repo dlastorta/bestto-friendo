@@ -13,6 +13,7 @@ using Xunit;
 
 namespace TournamentManager.Tests;
 
+[Collection("Initial client modules")]
 public sealed class PostgresThirdTimeTests
 {
     [PostgresFact]

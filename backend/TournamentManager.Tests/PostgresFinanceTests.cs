@@ -13,6 +13,8 @@ using Xunit;
 
 namespace TournamentManager.Tests;
 
+// Finanzas y tercer tiempo comparten la versión y el historial del cliente inicial.
+[Collection("Initial client modules")]
 public sealed partial class PostgresFinanceTests
 {
     [PostgresFact]

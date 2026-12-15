@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchHealth, pendingHealth, type HealthCheck } from './features/system/health'
 import { GamesCatalog } from './features/games/GamesCatalog'
 import { AccountPanel } from './features/identity/AccountPanel'
-import { identityRequest, type PlayerProfile } from './features/identity/api'
+import { currentProfile, identityRequest, type PlayerProfile } from './features/identity/api'
 import { DeckLibrary } from './features/decks/DeckLibrary'
 import { TournamentDrafts } from './features/tournaments/TournamentDrafts'
 import { Registrations } from './features/tournaments/Registrations'
@@ -96,21 +96,21 @@ function route() {
   return { page, publicId: params.get('torneo') }
 }
 
-export default function App() {
-  if (location.hostname.endsWith('.pages.dev')) {
-    return <div className="app-shell">
-      <header className="site-header"><span className="logo-mark">B</span><strong>Bestto Friendo</strong></header>
-      <main className="main-content">
-        <h1>Prueba privada</h1>
-        <p className="lead">El registro y la recuperación de cuentas están cerrados hasta habilitar el correo de verificación.</p>
-        {location.hostname === 'bestto-friendo.pages.dev' && <Services />}
-      </main>
-    </div>
-  }
-  return <Application />
+function SessionStatus() {
+  const [message, setMessage] = useState('Consultando sesión…')
+  useEffect(() => {
+    let active = true
+    void currentProfile().then(profile => {
+      if (active) setMessage(profile ? 'Sesión iniciada como ' + profile.displayName : 'No hay una sesión iniciada.')
+    }).catch(() => { if (active) setMessage('No se pudo consultar el estado de tu sesión.') })
+    return () => { active = false }
+  }, [])
+  return <section><h1>Mi cuenta</h1><p role="status">{message}</p>
+    <p className="lead">El registro y la recuperación de cuentas están cerrados hasta habilitar el correo de verificación.</p>
+  </section>
 }
 
-function Application() {
+export default function App({ hostname = location.hostname }: { hostname?: string }) {
   const [current, setCurrent] = useState(route)
   useEffect(() => {
     function navigate(event: HashChangeEvent) {
@@ -121,12 +121,15 @@ function Application() {
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  return current.publicId !== null
+  const restricted = hostname.endsWith('.pages.dev')
+  if (restricted && hostname !== 'bestto-friendo.pages.dev')
+    return <main className="main-content"><h1>Vista previa</h1><p>Esta versión no se conecta a la API de pruebas.</p></main>
+  return !restricted && current.publicId !== null
     ? <PublicTournament key={current.publicId} id={current.publicId} />
-    : <Workspace requested={current.page} />
+    : <Workspace requested={current.page} restricted={restricted} />
 }
 
-function Workspace({ requested }: { requested: string }) {
+function Workspace({ requested, restricted }: { requested: string; restricted: boolean }) {
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
   const [admin, setAdmin] = useState(false)
@@ -146,7 +149,11 @@ function Workspace({ requested }: { requested: string }) {
     return () => { active = false }
   }, [profile])
 
-  const links = [
+  const links = restricted ? [
+    ['inicio', 'Inicio', 'Accesos rápidos'],
+    ['perfil', 'Mi cuenta', 'Consultar el estado de tu sesión'],
+    ['estado', 'Estado de los servicios', 'Comprobar la API y la base de datos'],
+  ] : [
     ['inicio', 'Inicio', 'Accesos rápidos'],
     ...(profile?.canOrganizeTournaments ? [['torneos', 'Mis torneos', 'Crear un torneo o gestionar rondas y resultados']] : []),
     ...(profile ? [
@@ -159,7 +166,7 @@ function Workspace({ requested }: { requested: string }) {
     ['perfil', profile ? 'Mi perfil' : 'Ingresar', 'Cuenta y seguridad'],
   ]
   const [page, title] = links.find(([id]) => id === requested)
-    ?? links.find(([id]) => id === (requested && !profile ? 'perfil' : 'inicio'))!
+    ?? links.find(([id]) => id === (requested && !profile && !restricted ? 'perfil' : 'inicio'))!
   useEffect(() => {
     document.title = title + ' · Bestto Friendo'
     setExpanded(false)
@@ -180,13 +187,16 @@ function Workspace({ requested }: { requested: string }) {
       <div className="page-name">{title}</div>
       {page === 'inicio' && <>
         <h1>{profile ? 'Hola, ' + profile.displayName : 'Bestto Friendo'}</h1>
-        {profile && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
+        {restricted && <p className="lead">Prueba privada. Los torneos, el catálogo y las inscripciones todavía no están habilitados en este sitio.</p>}
+        {(profile || restricted) && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
           <a key={id} href={'#' + id}><strong>{label} <span aria-hidden="true">↗</span></strong>{description}</a>)}</div>}
       </>}
-      <div hidden={page !== 'perfil' && !(page === 'inicio' && !profile)}>
+      {restricted && page === 'perfil' && <SessionStatus />}
+      {restricted && page === 'estado' && <Services />}
+      {!restricted && <div hidden={page !== 'perfil' && !(page === 'inicio' && !profile)}>
         <AccountPanel key={sessionKey} onChange={setProfile} />
-      </div>
-      {page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
+      </div>}
+      {!restricted && page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
       {page === 'administracion' && admin && profile && <ClientModules key={profile.id} />}
       {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts key={profile.id} onAccessLost={expire} />}
       {page === 'mazos' && profile && <DeckLibrary key={profile.id} onSessionExpired={expire} />}

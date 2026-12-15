@@ -18,6 +18,30 @@ TestResults/
 !.env.example
 **/appsettings.Local.json
 **/appsettings.Production.json
+appsettings.Staging.json
+appsettings.*.Local.json
+*.env
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.secrets/
+secrets.json
+credentials.json
+client_secret*.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+id_rsa
+id_ed25519
+*.pgpass
+.pgpass
+*.dump
+*.sql.gz
+*.log
+gitleaks-report.json
 
 # OS / editors
 .DS_Store

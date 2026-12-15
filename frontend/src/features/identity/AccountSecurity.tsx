@@ -10,7 +10,7 @@ function readLink() {
   return { action, email: values.get('email') ?? '', token: values.get('token') ?? '' }
 }
 
-export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolean; onSessionEnded: () => void }) {
+export function AccountSecurity({ signedIn, onSessionEnded, privateBeta = false }: { privateBeta?: boolean; signedIn: boolean; onSessionEnded: () => void }) {
   const [link, setLink] = useState(readLink)
   useEffect(() => { if (link) window.history.replaceState(null, '', window.location.pathname + window.location.search) }, [link])
   const [email, setEmail] = useState(link?.email ?? '')
@@ -32,12 +32,13 @@ export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolea
     return () => window.removeEventListener('hashchange', receiveLink)
   }, [])
   useEffect(() => {
+    if (privateBeta) return
     let active = true
     void identityRequest<{ google: boolean }>('/api/auth/providers').then(v => { if (active) setGoogle(v.google) }).catch(() => {})
     if (signedIn) void identityRequest<{ hasPassword: boolean; hasGoogle: boolean }>('/api/auth/methods').then(v => { if (active) setMethods(v) }).catch(() => {})
     else setMethods(null)
     return () => { active = false }
-  }, [signedIn])
+  }, [signedIn, privateBeta])
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(''); setMessage('')
     try { await action() } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo completar la operación.') }
@@ -53,11 +54,12 @@ export function AccountSecurity({ signedIn, onSessionEnded }: { signedIn: boolea
   }
   return <section className="account-security" aria-label="Seguridad de la cuenta">
     <h3>Acceso y recuperación</h3>
+    {privateBeta && !signedIn && !link && <p>Primer ingreso: ingresá el email invitado y pedí la verificación. Una vez confirmado, usá Recuperar contraseña para elegir tu clave.</p>}
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     <fieldset disabled={busy}>
       {!used && link?.action === 'confirm' && <button onClick={() => void run(async () => {
         await identityRequest('/api/auth/confirm-email', 'POST', { email: link.email, token: link.token })
-        setUsed(true); setMessage('Email verificado. Ya podés iniciar sesión.')
+        setUsed(true); setMessage(privateBeta ? 'Email verificado. Usá Recuperar contraseña para elegir tu primera contraseña.' : 'Email verificado. Ya podés iniciar sesión.')
       })}>Confirmar mi email</button>}
       {!used && link?.action === 'reset' && <form className="game-form" onSubmit={e => { e.preventDefault(); void run(async () => {
         await identityRequest('/api/auth/reset-password', 'POST', { email: link.email, token: link.token, password })

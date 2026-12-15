@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchHealth, pendingHealth, type HealthCheck } from './features/system/health'
 import { GamesCatalog } from './features/games/GamesCatalog'
 import { AccountPanel } from './features/identity/AccountPanel'
-import { currentProfile, identityRequest, type PlayerProfile } from './features/identity/api'
+import { identityRequest, type PlayerProfile } from './features/identity/api'
 import { DeckLibrary } from './features/decks/DeckLibrary'
 import { TournamentDrafts } from './features/tournaments/TournamentDrafts'
 import { Registrations } from './features/tournaments/Registrations'
@@ -96,20 +96,6 @@ function route() {
   return { page, publicId: params.get('torneo') }
 }
 
-function SessionStatus() {
-  const [message, setMessage] = useState('Consultando sesión…')
-  useEffect(() => {
-    let active = true
-    void currentProfile().then(profile => {
-      if (active) setMessage(profile ? 'Sesión iniciada como ' + profile.displayName : 'No hay una sesión iniciada.')
-    }).catch(() => { if (active) setMessage('No se pudo consultar el estado de tu sesión.') })
-    return () => { active = false }
-  }, [])
-  return <section><h1>Mi cuenta</h1><p role="status">{message}</p>
-    <p className="lead">El registro y la recuperación de cuentas están cerrados hasta habilitar el correo de verificación.</p>
-  </section>
-}
-
 export default function App({ hostname = location.hostname }: { hostname?: string }) {
   const [current, setCurrent] = useState(route)
   useEffect(() => {
@@ -143,15 +129,19 @@ function Workspace({ requested, restricted }: { requested: string; restricted: b
   useEffect(() => {
     let active = true
     setAdmin(false)
-    if (profile) identityRequest<{ canManagePlatform: boolean }>('/api/client')
+    if (profile && !restricted) identityRequest<{ canManagePlatform: boolean }>('/api/client')
       .then(client => { if (active) setAdmin(client.canManagePlatform) })
       .catch(() => { if (active) setAdmin(false) })
     return () => { active = false }
-  }, [profile])
+  }, [profile, restricted])
 
   const links = restricted ? [
     ['inicio', 'Inicio', 'Accesos rápidos'],
-    ['perfil', 'Mi cuenta', 'Consultar el estado de tu sesión'],
+    ...(profile?.canOrganizeTournaments ? [
+      ['catalogo', 'Catálogo', 'Crear juegos y configurar formatos'],
+      ['torneos', 'Mis torneos', 'Inscribir jugadores a mano y gestionar rondas'],
+    ] : []),
+    ['perfil', 'Mi cuenta', 'Ingresar o recuperar el acceso'],
     ['estado', 'Estado de los servicios', 'Comprobar la API y la base de datos'],
   ] : [
     ['inicio', 'Inicio', 'Accesos rápidos'],
@@ -187,18 +177,17 @@ function Workspace({ requested, restricted }: { requested: string; restricted: b
       <div className="page-name">{title}</div>
       {page === 'inicio' && <>
         <h1>{profile ? 'Hola, ' + profile.displayName : 'Bestto Friendo'}</h1>
-        {restricted && <p className="lead">Prueba privada. Los torneos, el catálogo y las inscripciones todavía no están habilitados en este sitio.</p>}
+        {restricted && <p className="lead">{profile ? 'Creá un juego en Catálogo. Después creá un torneo, configurá sus reglas y agregá jugadores en Inscripciones.' : 'Beta privada para el organizador. Ingresá desde Mi cuenta. Los jugadores se anotan en persona.'}</p>}
         {(profile || restricted) && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
           <a key={id} href={'#' + id}><strong>{label} <span aria-hidden="true">↗</span></strong>{description}</a>)}</div>}
       </>}
-      {restricted && page === 'perfil' && <SessionStatus />}
       {restricted && page === 'estado' && <Services />}
-      {!restricted && <div hidden={page !== 'perfil' && !(page === 'inicio' && !profile)}>
-        <AccountPanel key={sessionKey} onChange={setProfile} />
-      </div>}
+      <div hidden={page !== 'perfil' && (restricted || page !== 'inicio' || !!profile)}>
+        <AccountPanel privateBeta={restricted} key={sessionKey} onChange={setProfile} />
+      </div>
       {!restricted && page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
       {page === 'administracion' && admin && profile && <ClientModules key={profile.id} />}
-      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts key={profile.id} onAccessLost={expire} />}
+      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts manualOnly={restricted} key={profile.id} onAccessLost={expire} />}
       {page === 'mazos' && profile && <DeckLibrary key={profile.id} onSessionExpired={expire} />}
       {page === 'inscripciones' && profile && <Registrations key={profile.id} onSessionExpired={expire} />}
       {page === 'catalogo' && <>

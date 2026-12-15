@@ -23,7 +23,7 @@ internal sealed class AccountRecovery(UserManager<IdentityUser<Guid>> users, IAc
         var link = origin.TrimEnd('/') + "/#account-" + (reset ? "reset" : "confirm") + "?email=" + Uri.EscapeDataString(account.Email!) + "&token=" + encoded;
         try { await mail.SendAsync(account.Email!, reset ? "Recuperar tu cuenta" : "Verificar tu email",
             $"Abrí este enlace para {(reset ? "elegir una nueva contraseña" : "verificar tu email")}:\n{link}\nEl enlace vence en una hora. Si no lo solicitaste, ignorá este mensaje.", ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // Do not log addresses, credentials, links or SMTP payloads, nor reveal account existence in HTTP responses.
             logger.LogError("No se pudo entregar un correo de cuenta. Revisá la configuración del transporte. Tipo: {Type}", ex.GetType().Name);

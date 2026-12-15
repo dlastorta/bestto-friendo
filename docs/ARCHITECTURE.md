@@ -240,7 +240,9 @@ La lectura pública conserva la transacción RepeatableRead y proyecta únicamen
 
 Application define puertos IAccountRecovery, IAccountEmail e IExternalAccounts, sin Identity ni EF. Infrastructure utiliza UserManager, tokens Data Protection con propósito separado y vencimiento de una hora, MailKit SMTP y transacciones para perfil/vínculos externos. API configura OAuth Google con estado, correlación y PKCE; recibe claims del servidor del proveedor, nunca del cliente. Cookies incluyen SecurityStamp revalidado en cada petición junto con email confirmado y roles. ResetPassword y RemoveLogin invalidan sesiones anteriores. No cambia el esquema: las tablas Identity existentes ya contienen email confirmado, security stamp y logins externos.
 
-Los enlaces de correo usan un origen configurado, no Host del request, y fragmentos que React retira de la URL. La confirmación requiere acción explícita y POST con CSRF, evitando que un escáner de enlaces la consuma. Reenvío/recuperación responden genéricamente; fallos SMTP se registran sin dirección, enlace ni contenido. Google deshabilitado mientras faltan credenciales. Ver [operación y pruebas](slices/17-SEGURIDAD-CUENTAS.md).
+Infrastructure selecciona el transporte de IAccountEmail mediante Accounts:EmailProvider. SMTP es el predeterminado. La prueba privada permite Resend por HTTPS con destinatario único y clave exclusiva del servidor. Ver [configuración de staging](API_STAGING.md#correo-de-prueba-por-https).
+
+Los enlaces de correo usan un origen configurado, no Host del request, y fragmentos que React retira de la URL. La confirmación requiere acción explícita y POST con CSRF, evitando que un escáner de enlaces la consuma. Reenvío y recuperación responden genéricamente. Los fallos de envío se registran sin dirección, enlace ni contenido. Google deshabilitado mientras faltan credenciales. Ver [operación y pruebas](slices/17-SEGURIDAD-CUENTAS.md).
 
 ## Navegación de la aplicación
 

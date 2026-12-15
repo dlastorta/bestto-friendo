@@ -47,6 +47,50 @@ El resto de la aplicación sigue disponible en desarrollo local.
    La API no confía en las IP reenviadas por el navegador. Los límites por IP
    pueden compartirse entre visitantes detrás del proxy.
 
+## Correo de prueba por HTTPS
+
+Usar una cuenta de Resend con el mismo correo que `Deployment__InvitedEmail`.
+El [remitente de prueba](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+solo entrega al titular de la cuenta. En Render, seleccionar
+`Accounts__EmailProvider=Resend` y guardar una clave restringida a envío en
+`Accounts__Resend__ApiKey`. La clave es exclusiva del backend. Nunca copiarla
+a Pages, al repositorio, a los logs ni al chat.
+
+La API envía texto a través de `https://api.resend.com/emails`. No sigue
+redirecciones ni cambia a SMTP ante un error. Si falta la clave o el destinatario
+no coincide, no envía. Para volver al transporte anterior, seleccionar `Smtp`.
+En desarrollo se conserva Mailpit por defecto.
+
+La selección del transporte no abre rutas. Antes de probar con una cuenta real
+hay que habilitar el flujo privado de confirmación y recuperación en la API,
+el proxy y React, persistir las claves y otorgar permisos mínimos de identidad.
+Verificar la entrega en el buzón invitado y el uso único de los enlaces.
+Mantener bloqueado el registro público.
+
+## Beta privada de organizador
+
+En Staging, mantener PrivatePages y HealthOnly y activar
+`Deployment__OrganizerBeta=true` únicamente después de preparar el entorno.
+El modo anterior sigue disponible al desactivar OrganizerBeta. La interfaz de
+Pages se publica con el formulario privado, pero la API decide el acceso.
+
+- Montar un archivo secreto `/etc/secrets/beta-key.xml` generado por ASP.NET
+  Core Data Protection para este entorno. El anillo es de solo lectura.
+  Rotar antes del vencimiento conservando las claves anteriores como otros
+  XML del directorio hasta que expiren sesiones y enlaces. No subir XML a Git.
+- Preparar manualmente el perfil invitado en la base inicial, sin contraseña
+  ni email confirmado, con roles TournamentOrganizer y CatalogAdmin. Mantener
+  a la API sin permisos de escritura en roles ni habilitaciones. El bloqueo
+  FOR SHARE de módulos necesita UPDATE de una columna como Version.
+- En Mi cuenta, solicitar verificación, confirmar desde el enlace y usar
+  Recuperar contraseña para establecer la primera clave. Los enlaces se
+  consumen en la interfaz desde el fragmento. Solo se admite el email invitado.
+- Comprobar catálogo, reglas, inscripción manual, presentación, inicio, rondas,
+  resultados y cierre. Finanzas y Tercer tiempo respetan los permisos por cliente.
+  Sin registro público, publicación, Google ni enlaces de inscripción.
+- Verificar 401 en catálogo anónimo, 404 en registro y perfil directo por
+  Render, y rechazo de escrituras sin CSRF. Verificar acceso tras un reinicio.
+
 ## Antes de habilitar cuentas y funcionalidades de negocio
 
 - Definir `Accounts__PublicBaseUrl=https://bestto-friendo.pages.dev` y

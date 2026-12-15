@@ -25,8 +25,8 @@ export async function registrationRequest<T>(path = '', body?: unknown): Promise
   return response.json() as Promise<T>
 }
 
-export function TournamentParticipants({ tournamentId, status = 'Draft', onAccessLost, game, version, onSaved }: {
-  tournamentId: string; status?: string; onAccessLost: () => void
+export function TournamentParticipants({ manualOnly = false, tournamentId, status = 'Draft', onAccessLost, game, version, onSaved }: {
+  manualOnly?: boolean; tournamentId: string; status?: string; onAccessLost: () => void
   game?: Game; version?: number; onSaved?: (value: Tournament) => void
 }) {
   const [name, setName] = useState('')
@@ -79,12 +79,12 @@ export function TournamentParticipants({ tournamentId, status = 'Draft', onAcces
     </form>}
     {message && <p role="status">{message}</p>}
     <h4>Inscripciones</h4>
-    <p>Compartí el enlace con los jugadores. Solo ellos pueden ver sus listas.</p>
+    {!manualOnly && <p>Compartí el enlace con los jugadores. Solo ellos pueden ver sus listas.</p>}
     {error && <p role="alert">{error}</p>}
-    <button disabled={busy || status !== 'Draft'} onClick={() => void run(async () => {
+    {!manualOnly && <button disabled={busy || status !== 'Draft'} onClick={() => void run(async () => {
       const result = await tournamentRequest<{ token: string }>(`/${tournamentId}/registration-link`, {})
       if (mounted.current) setLink(`${window.location.origin}/#inscripcion=${result.token}`)
-    })}>Obtener enlace de inscripción</button>
+    })}>Obtener enlace de inscripción</button>}
     {link && <label>Enlace de inscripción<input readOnly value={link} /></label>}
     <button disabled={busy} onClick={() => void run(refreshParticipants)}>Consultar inscriptos</button>
     <ul className="tournament-list">{participants.map(p => <li key={p.playerId}>

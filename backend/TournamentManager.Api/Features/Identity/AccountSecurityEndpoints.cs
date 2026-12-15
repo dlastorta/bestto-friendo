@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using TournamentManager.Application.Features.Identity;
 using TournamentManager.Application.Features.Clients;
 using TournamentManager.Api.Features.Clients;
+using TournamentManager.Api.Features.System;
 
 namespace TournamentManager.Api.Features.Identity;
 
@@ -64,6 +65,18 @@ public static class AccountSecurityEndpoints
             {
                 context.HttpContext.Response.Headers.CacheControl = "no-store";
                 context.HttpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
+                if (context.HttpContext.RequestServices.GetService<PrivatePages>() is { } pages)
+                {
+                    var email = context.Arguments.FirstOrDefault() switch
+                    {
+                        EmailRequest request => request.Email,
+                        EmailToken confirmation => confirmation.Email,
+                        ResetAccountPassword reset => reset.Email,
+                        _ => null
+                    };
+                    if (!pages.Invited(email))
+                        return context.Arguments.FirstOrDefault() is EmailRequest ? Results.NoContent() : InvalidLink();
+                }
                 return await next(context);
             });
         group.MapGet("/providers", (IConfiguration config) => Results.Ok(new { google = GoogleEnabled(config) }));

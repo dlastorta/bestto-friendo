@@ -4,6 +4,34 @@ import App from './App'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  history.replaceState(null, '', '/')
+})
+
+it('Pages mantiene la navegación de la prueba privada sin solicitar datos de negocio', async () => {
+  history.replaceState(null, '', '/#catalogo')
+  const request = vi.fn(async (url: string) => ({
+    ok: url !== '/api/me', status: url === '/api/me' ? 401 : 200,
+    json: async () => ({ status: url.endsWith('/ready') ? 'ready' : 'healthy' }),
+  }))
+  vi.stubGlobal('fetch', request)
+  render(<App hostname="bestto-friendo.pages.dev" />)
+  expect(screen.getByRole('navigation')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Catálogo' })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Mi cuenta' }))
+  expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument()
+  expect(screen.queryByText('Registrarme')).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Estado de los servicios' }))
+  expect(await screen.findByText('Base de datos conectada')).toBeInTheDocument()
+  expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/me', '/api/health/live', '/api/health/ready'])
+})
+
+it('una vista previa de Pages no consulta la API ni por un enlace de torneo', () => {
+  history.replaceState(null, '', '/#torneo=example')
+  const request = vi.fn()
+  vi.stubGlobal('fetch', request)
+  render(<App hostname="preview.bestto-friendo.pages.dev" />)
+  expect(screen.getByText('Vista previa')).toBeInTheDocument()
+  expect(request).not.toHaveBeenCalled()
 })
 
 describe('Slice 00 · pantalla de estado', () => {

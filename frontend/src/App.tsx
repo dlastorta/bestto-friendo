@@ -96,21 +96,7 @@ function route() {
   return { page, publicId: params.get('torneo') }
 }
 
-export default function App() {
-  if (location.hostname.endsWith('.pages.dev')) {
-    return <div className="app-shell">
-      <header className="site-header"><span className="logo-mark">B</span><strong>Bestto Friendo</strong></header>
-      <main className="main-content">
-        <h1>Prueba privada</h1>
-        <p className="lead">El registro y la recuperación de cuentas están cerrados hasta habilitar el correo de verificación.</p>
-        {location.hostname === 'bestto-friendo.pages.dev' && <Services />}
-      </main>
-    </div>
-  }
-  return <Application />
-}
-
-function Application() {
+export default function App({ hostname = location.hostname }: { hostname?: string }) {
   const [current, setCurrent] = useState(route)
   useEffect(() => {
     function navigate(event: HashChangeEvent) {
@@ -121,12 +107,15 @@ function Application() {
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  return current.publicId !== null
+  const restricted = hostname.endsWith('.pages.dev')
+  if (restricted && hostname !== 'bestto-friendo.pages.dev')
+    return <main className="main-content"><h1>Vista previa</h1><p>Esta versión no se conecta a la API de pruebas.</p></main>
+  return !restricted && current.publicId !== null
     ? <PublicTournament key={current.publicId} id={current.publicId} />
-    : <Workspace requested={current.page} />
+    : <Workspace requested={current.page} restricted={restricted} />
 }
 
-function Workspace({ requested }: { requested: string }) {
+function Workspace({ requested, restricted }: { requested: string; restricted: boolean }) {
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
   const [admin, setAdmin] = useState(false)
@@ -140,13 +129,21 @@ function Workspace({ requested }: { requested: string }) {
   useEffect(() => {
     let active = true
     setAdmin(false)
-    if (profile) identityRequest<{ canManagePlatform: boolean }>('/api/client')
+    if (profile && !restricted) identityRequest<{ canManagePlatform: boolean }>('/api/client')
       .then(client => { if (active) setAdmin(client.canManagePlatform) })
       .catch(() => { if (active) setAdmin(false) })
     return () => { active = false }
-  }, [profile])
+  }, [profile, restricted])
 
-  const links = [
+  const links = restricted ? [
+    ['inicio', 'Inicio', 'Accesos rápidos'],
+    ...(profile?.canOrganizeTournaments ? [
+      ['catalogo', 'Catálogo', 'Crear juegos y configurar formatos'],
+      ['torneos', 'Mis torneos', 'Inscribir jugadores a mano y gestionar rondas'],
+    ] : []),
+    ['perfil', 'Mi cuenta', 'Ingresar o recuperar el acceso'],
+    ['estado', 'Estado de los servicios', 'Comprobar la API y la base de datos'],
+  ] : [
     ['inicio', 'Inicio', 'Accesos rápidos'],
     ...(profile?.canOrganizeTournaments ? [['torneos', 'Mis torneos', 'Crear un torneo o gestionar rondas y resultados']] : []),
     ...(profile ? [
@@ -159,7 +156,7 @@ function Workspace({ requested }: { requested: string }) {
     ['perfil', profile ? 'Mi perfil' : 'Ingresar', 'Cuenta y seguridad'],
   ]
   const [page, title] = links.find(([id]) => id === requested)
-    ?? links.find(([id]) => id === (requested && !profile ? 'perfil' : 'inicio'))!
+    ?? links.find(([id]) => id === (requested && !profile && !restricted ? 'perfil' : 'inicio'))!
   useEffect(() => {
     document.title = title + ' · Bestto Friendo'
     setExpanded(false)
@@ -180,15 +177,17 @@ function Workspace({ requested }: { requested: string }) {
       <div className="page-name">{title}</div>
       {page === 'inicio' && <>
         <h1>{profile ? 'Hola, ' + profile.displayName : 'Bestto Friendo'}</h1>
-        {profile && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
+        {restricted && <p className="lead">{profile ? 'Creá un juego en Catálogo. Después creá un torneo, configurá sus reglas y agregá jugadores en Inscripciones.' : 'Beta privada para el organizador. Ingresá desde Mi cuenta. Los jugadores se anotan en persona.'}</p>}
+        {(profile || restricted) && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
           <a key={id} href={'#' + id}><strong>{label} <span aria-hidden="true">↗</span></strong>{description}</a>)}</div>}
       </>}
-      <div hidden={page !== 'perfil' && !(page === 'inicio' && !profile)}>
-        <AccountPanel key={sessionKey} onChange={setProfile} />
+      {restricted && page === 'estado' && <Services />}
+      <div hidden={page !== 'perfil' && (restricted || page !== 'inicio' || !!profile)}>
+        <AccountPanel privateBeta={restricted} key={sessionKey} onChange={setProfile} />
       </div>
-      {page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
+      {!restricted && page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
       {page === 'administracion' && admin && profile && <ClientModules key={profile.id} />}
-      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts key={profile.id} onAccessLost={expire} />}
+      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts manualOnly={restricted} key={profile.id} onAccessLost={expire} />}
       {page === 'mazos' && profile && <DeckLibrary key={profile.id} onSessionExpired={expire} />}
       {page === 'inscripciones' && profile && <Registrations key={profile.id} onSessionExpired={expire} />}
       {page === 'catalogo' && <>

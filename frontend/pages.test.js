@@ -7,6 +7,28 @@ const env = { PAGES_KEY: 'x'.repeat(48) }
 const request = (path, init) => new Request(site + path, init)
 afterEach(() => vi.unstubAllGlobals())
 
+it('permite gestión privada, comprobantes y filtros sin habilitar publicaciones ni invitaciones', async () => {
+  const id = '00112233-4455-6677-8899-aabbccddeeff'
+  const response = new Response('{}')
+  response.headers.getAll = () => []
+  const fetch = vi.fn(async () => response)
+  vi.stubGlobal('fetch', fetch)
+  const path = '/api/tournaments/' + id
+  const post = { method: 'POST', headers: { Origin: site, 'Content-Type': 'application/json' } }
+  for (const url of [path + '/publication', path + '/registration-link', '/api/auth/register', '/api/auth/google/start'])
+    expect((await onRequest({ env, request: request(url, post) })).status).toBe(404)
+  expect(fetch).not.toHaveBeenCalled()
+  for (const url of [path + '/guests', path + '/third-time/guests', '/api/auth/confirmation'])
+    expect((await onRequest({ env, request: request(url, post) })).status).toBe(200)
+  await onRequest({ env, request: request('/api/tournaments?gameId=' + id) })
+  expect(fetch.mock.calls.at(-1)[0]).toContain('?gameId=' + id)
+  const url = path + '/finance/entries/' + id + '/receipts'
+  const upload = { method: 'POST', headers: { Origin: site, 'Content-Type': 'image/png', 'X-Finance-Version': '3' } }
+  expect((await onRequest({ env, request: request(url, upload) })).status).toBe(200)
+  expect(fetch.mock.calls.at(-1)[1].headers.get('X-Finance-Version')).toBe('3')
+  expect((await onRequest({ env, request: request(path + '/guests', upload) })).status).toBe(415)
+})
+
 it('rechaza previews, rutas privadas, falta de clave y escrituras de otro origen', async () => {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)

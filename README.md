@@ -224,3 +224,5 @@ La final debe tener ganador para cerrar. La publicación muestra campeón, subca
 Registrar ya no inicia sesión: primero hay que confirmar el email. Las cuentas existentes deben usar «Reenviar verificación»; no se verifican automáticamente. Recuperar contraseña invalida las sesiones anteriores.
 
 Para desarrollo, `docker compose up -d mailpit` abre un buzón local en http://localhost:8025 y SMTP en localhost:1025, ambos solo loopback. No envía correos a Internet. Google se habilita únicamente al configurar su cliente OAuth. Ver [configuración, transición y pruebas](docs/slices/17-SEGURIDAD-CUENTAS.md).
+
+La prueba privada admite [Resend por HTTPS para un único buzón invitado](docs/API_STAGING.md#correo-de-prueba-por-https). Elegir el proveedor no habilita el registro.

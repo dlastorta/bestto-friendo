@@ -69,7 +69,19 @@ public static class DependencyInjection
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
         services.AddScoped<IAccountRecovery, AccountRecovery>();
         services.AddScoped<IExternalAccounts, ExternalAccounts>();
-        services.AddScoped<IAccountEmail, AccountEmail>();
+        services.AddHttpClient("AccountResend", client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false
+            });
+        services.AddScoped<IAccountEmail>(provider =>
+            provider.GetRequiredService<IConfiguration>()["Accounts:EmailProvider"] switch
+            {
+                null or "Smtp" => ActivatorUtilities.CreateInstance<AccountEmail>(provider),
+                "Resend" => ActivatorUtilities.CreateInstance<ResendAccountEmail>(provider),
+                _ => throw new InvalidOperationException("Proveedor de correo de cuentas desconocido.")
+            });
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<IPlayerProfiles, PlayerProfiles>();
         services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();

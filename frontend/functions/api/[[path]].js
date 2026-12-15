@@ -5,11 +5,16 @@ const reject = status => new Response(null, { status, headers })
 
 export async function onRequest({ request, env }) {
   const { origin, pathname, search } = new URL(request.url)
-  if (origin !== site || search) return reject(404)
+  if (origin !== site || (search && !(pathname === '/api/tournaments' && request.method === 'GET' &&
+    /^\?gameId=[a-f0-9-]{36}$/i.test(search)))) return reject(404)
   const health = pathname === '/api/health/live' || pathname === '/api/health/ready'
-  const write = pathname === '/api/auth/login' || pathname === '/api/auth/logout'
-  if (!health && !write && pathname !== '/api/me' && pathname !== '/api/auth/csrf') return reject(404)
-  if (request.method !== (write ? 'POST' : 'GET')) return reject(405)
+  const account = /^\/api\/auth\/(login|logout|confirmation|recovery|confirm-email|reset-password)$/.test(pathname)
+  const workspace = /^\/api\/(games|tournaments)(\/[a-zA-Z0-9-]+)*$/.test(pathname) &&
+    !/\/(registration-link|publication)(\/|$)/i.test(pathname)
+  if (!health && !account && !workspace && pathname !== '/api/me' && pathname !== '/api/auth/csrf') return reject(404)
+  const methods = account ? ['POST'] : workspace ? ['GET', 'POST', 'PUT'] : pathname === '/api/me' ? ['GET', 'PUT'] : ['GET']
+  if (!methods.includes(request.method)) return reject(405)
+  const write = request.method !== 'GET'
 
   const upstream = new Headers({ Accept: 'application/json' })
   if (!health) {
@@ -21,20 +26,29 @@ export async function onRequest({ request, env }) {
   }
   if (write) {
     if (request.headers.get('Origin') !== site) return reject(403)
-    if (!/^application\/json(;|$)/i.test(request.headers.get('Content-Type') || '')) return reject(415)
+    const type = request.headers.get('Content-Type') || ''
+    if (/^\/api\/tournaments\/[a-f0-9-]{36}\/finance\/entries\/[a-f0-9-]{36}\/receipts$/i.test(pathname)) {
+      if (!['application/pdf', 'image/png', 'image/jpeg'].includes(type)) return reject(415)
+      if (Number(request.headers.get('Content-Length')) > 5 * 1024 * 1024) return reject(413)
+      for (const name of ['X-Receipt-Name', 'X-Receipt-Reason', 'X-Finance-Version'])
+        upstream.set(name, request.headers.get(name) || '')
+      upstream.set('Content-Type', type)
+    } else {
+      if (!/^application\/json(;|$)/i.test(type)) return reject(415)
+      upstream.set('Content-Type', 'application/json')
+    }
     upstream.set('Origin', site)
-    upstream.set('Content-Type', 'application/json')
     upstream.set('X-CSRF-TOKEN', request.headers.get('X-CSRF-TOKEN') || '')
   }
 
   try {
-    const result = await fetch(api + pathname, {
+    const result = await fetch(api + pathname + search, {
       method: request.method, headers: upstream, redirect: 'manual', cache: 'no-store',
       body: write ? request.body : undefined,
     })
     if (result.status >= 300 && result.status < 400) return reject(502)
     const output = new Headers(headers)
-    for (const name of ['Content-Type', 'Retry-After']) {
+    for (const name of ['Content-Type', 'Retry-After', 'Content-Disposition', 'Content-Security-Policy']) {
       if (result.headers.has(name)) output.set(name, result.headers.get(name))
     }
     if (!health) {

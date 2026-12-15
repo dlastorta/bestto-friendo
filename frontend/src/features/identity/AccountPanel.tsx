@@ -2,7 +2,7 @@ import { AccountSecurity } from './AccountSecurity'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AuthenticationError, currentProfile, identityRequest, type PlayerProfile } from './api'
 
-export function AccountPanel({ onChange }: { onChange: (profile: PlayerProfile | null) => void }) {
+export function AccountPanel({ onChange, privateBeta = false }: { privateBeta?: boolean; onChange: (profile: PlayerProfile | null) => void }) {
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [registering, setRegistering] = useState(false)
   const [email, setEmail] = useState('')
@@ -60,7 +60,7 @@ export function AccountPanel({ onChange }: { onChange: (profile: PlayerProfile |
   }
 
   return <section className="account-section" aria-labelledby="account-heading">
-    <h2 id="account-heading">{profile ? 'Mi perfil' : 'Tu cuenta de jugador'}</h2>
+    <h2 id="account-heading">{profile ? 'Mi perfil' : privateBeta ? 'Cuenta del organizador' : 'Tu cuenta de jugador'}</h2>
     <p>{profile ? (profile.canManageCatalog ? 'Administrador del catálogo' : 'Jugador') : 'Ingresá para acceder a tu perfil personal.'}</p>
     {profile?.canOrganizeTournaments && <p>Organizador de torneos</p>}
     <form className="game-form" onSubmit={event => void submit(event)}>
@@ -79,10 +79,10 @@ export function AccountPanel({ onChange }: { onChange: (profile: PlayerProfile |
       {message && <p role="status">{message}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Procesando…' : profile ? 'Guardar perfil' : registering ? 'Crear cuenta' : 'Iniciar sesión'}</button>
       {profile ? <button type="button" disabled={busy} onClick={() => void logout()}>Cerrar sesión</button>
-        : <button type="button" disabled={busy} onClick={() => { setRegistering(!registering); setError(null); setPassword('') }}>
+        : !privateBeta && <button type="button" disabled={busy} onClick={() => { setRegistering(!registering); setError(null); setPassword('') }}>
           {registering ? 'Ya tengo cuenta' : 'Registrarme'}
         </button>}
     </form>
-    <AccountSecurity signedIn={!!profile} onSessionEnded={clearSession} />
+    <AccountSecurity privateBeta={privateBeta} signedIn={!!profile} onSessionEnded={clearSession} />
   </section>
 }

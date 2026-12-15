@@ -67,6 +67,30 @@ el proxy y React, persistir las claves y otorgar permisos mínimos de identidad.
 Verificar la entrega en el buzón invitado y el uso único de los enlaces.
 Mantener bloqueado el registro público.
 
+## Beta privada de organizador
+
+En Staging, mantener PrivatePages y HealthOnly y activar
+`Deployment__OrganizerBeta=true` únicamente después de preparar el entorno.
+El modo anterior sigue disponible al desactivar OrganizerBeta. La interfaz de
+Pages se publica con el formulario privado, pero la API decide el acceso.
+
+- Montar un archivo secreto `/etc/secrets/beta-key.xml` generado por ASP.NET
+  Core Data Protection para este entorno. El anillo es de solo lectura.
+  Rotar antes del vencimiento conservando las claves anteriores como otros
+  XML del directorio hasta que expiren sesiones y enlaces. No subir XML a Git.
+- Preparar manualmente el perfil invitado en la base inicial, sin contraseña
+  ni email confirmado, con roles TournamentOrganizer y CatalogAdmin. Mantener
+  a la API sin permisos de escritura en roles ni habilitaciones. El bloqueo
+  FOR SHARE de módulos necesita UPDATE de una columna como Version.
+- En Mi cuenta, solicitar verificación, confirmar desde el enlace y usar
+  Recuperar contraseña para establecer la primera clave. Los enlaces se
+  consumen en la interfaz desde el fragmento. Solo se admite el email invitado.
+- Comprobar catálogo, reglas, inscripción manual, presentación, inicio, rondas,
+  resultados y cierre. Finanzas y Tercer tiempo respetan los permisos por cliente.
+  Sin registro público, publicación, Google ni enlaces de inscripción.
+- Verificar 401 en catálogo anónimo, 404 en registro y perfil directo por
+  Render, y rechazo de escrituras sin CSRF. Verificar acceso tras un reinicio.
+
 ## Antes de habilitar cuentas y funcionalidades de negocio
 
 - Definir `Accounts__PublicBaseUrl=https://bestto-friendo.pages.dev` y

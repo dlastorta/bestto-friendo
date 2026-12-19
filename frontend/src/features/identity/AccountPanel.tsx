@@ -2,7 +2,11 @@ import { AccountSecurity } from './AccountSecurity'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AuthenticationError, currentProfile, identityRequest, type PlayerProfile } from './api'
 
-export function AccountPanel({ onChange, privateBeta = false }: { privateBeta?: boolean; onChange: (profile: PlayerProfile | null) => void }) {
+export function AccountPanel({ onChange, onLogin, privateBeta = false }: {
+  privateBeta?: boolean
+  onChange: (profile: PlayerProfile | null) => void
+  onLogin?: () => void
+}) {
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [registering, setRegistering] = useState(false)
   const [email, setEmail] = useState('')
@@ -45,6 +49,7 @@ export function AccountPanel({ onChange, privateBeta = false }: { privateBeta?: 
         await identityRequest('/api/auth/login', 'POST', { email, password })
         const updated = await currentProfile()
         setProfile(updated); setDisplayName(updated?.displayName ?? ''); onChange(updated); setPassword('')
+        if (updated) onLogin?.()
       }
     } catch (reason) { handleError(reason) }
     finally { setBusy(false) }

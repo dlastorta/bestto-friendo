@@ -36,5 +36,21 @@ public sealed class PostgresGameCatalogIntegrationTests
         Assert.NotNull(found);
         Assert.Equal(name, found.Name);
         Assert.Equal(2, found.Factions.Count);
+
+        var path = $"/api/games/{created.Id}";
+        var edit = new EditGame(found.Version, 1, 1, [
+            new(found.Factions[0].Id, "Casa Alfa", false),
+            new(found.Factions[1].Id, "Casa B", true),
+            new(null, "Casa C", false)]);
+        client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, edit)).StatusCode);
+        await IdentityTestSupport.SetCsrfAsync(client);
+        (await client.PutAsJsonAsync(path, edit)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync(path, edit)).StatusCode);
+        var result = (await client.GetFromJsonAsync<GameDto>(path))!;
+        Assert.Equal(1, result.MaximumFactions);
+        Assert.Equal(3, result.Factions.Count);
+        Assert.Contains(result.Factions, f => f.Id == found.Factions[0].Id && f.Name == "Casa Alfa");
+        Assert.Contains(result.Factions, f => f.Id == found.Factions[1].Id && f.Disabled);
     }
 }

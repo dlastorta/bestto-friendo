@@ -265,6 +265,8 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         revision.Property(item => item.Name).HasMaxLength(120).IsRequired();
         revision.Property(item => item.ListText).IsRequired();
         revision.Ignore(item => item.FactionIds);
+        revision.Ignore(item => item.FactionNames);
+        revision.Property<string[]>("_factionNames").HasColumnName("faction_names").HasColumnType("text[]").IsRequired();
         revision.Property<Guid[]>("_factionIds").HasColumnName("faction_ids").HasColumnType("uuid[]").IsRequired();
         modelBuilder.Entity<IdentityRole<Guid>>().HasData(new IdentityRole<Guid>
         {
@@ -291,6 +293,7 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         game.Property(item => item.NormalizedName).HasColumnName("normalized_name").HasMaxLength(120).IsRequired();
         game.Property(item => item.MinimumFactions).HasColumnName("minimum_factions");
         game.Property(item => item.MaximumFactions).HasColumnName("maximum_factions");
+        game.Property(item => item.Version).HasColumnName("version").IsConcurrencyToken();
         game.HasIndex(item => item.NormalizedName).IsUnique().HasDatabaseName("ux_games_normalized_name");
 
         game.HasMany(item => item.Factions)
@@ -304,6 +307,7 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         faction.HasKey(item => item.Id);
         faction.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever();
         faction.Property(item => item.GameId).HasColumnName("game_id");
+        faction.Property(item => item.Disabled).HasColumnName("disabled");
         faction.Property(item => item.Name).HasColumnName("name").HasMaxLength(80).IsRequired();
         faction.Property(item => item.NormalizedName).HasColumnName("normalized_name").HasMaxLength(80).IsRequired();
         faction.HasIndex(item => new { item.GameId, item.NormalizedName })

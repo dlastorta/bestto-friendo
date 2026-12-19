@@ -6,8 +6,22 @@ using TournamentManager.Infrastructure.Persistence;
 
 namespace TournamentManager.Infrastructure.Games;
 
-internal sealed class EfGameCatalog(TournamentDbContext db) : IGameCatalog
+internal sealed class EfGameCatalog(TournamentDbContext db) : IGameCatalog, IGameEditor
 {
+    public Task<Game?> LoadAsync(Guid id, CancellationToken ct) =>
+        db.Games.Include(g => g.Factions).SingleOrDefaultAsync(g => g.Id == id, ct);
+
+    public async Task SaveAsync(CancellationToken ct)
+    {
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { throw new GameConflictException(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_game_factions_game_name" })
+        {
+            throw new GameConflictException();
+        }
+    }
+
     public Task<bool> NameExistsAsync(string normalizedName, CancellationToken cancellationToken) =>
         db.Games.AnyAsync(game => game.NormalizedName == normalizedName, cancellationToken);
 

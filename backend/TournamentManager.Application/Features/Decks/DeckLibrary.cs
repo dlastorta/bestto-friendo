@@ -5,7 +5,7 @@ using TournamentManager.Domain.Decks;
 namespace TournamentManager.Application.Features.Decks;
 
 public sealed record DeckSummary(Guid Id, Guid GameId, string Name, int Revision, int Version, bool IsArchived);
-public sealed record DeckRevisionDto(int Number, string Name, string ListText, IReadOnlyList<Guid> FactionIds, Guid? FormatId = null, string? FormatName = null, Guid? ArchetypeId = null, string? ArchetypeName = null);
+public sealed record DeckRevisionDto(int Number, string Name, string ListText, IReadOnlyList<Guid> FactionIds, Guid? FormatId = null, string? FormatName = null, Guid? ArchetypeId = null, string? ArchetypeName = null, IReadOnlyList<string>? FactionNames = null);
 public sealed record DeckDto(Guid Id, Guid GameId, bool IsArchived, int Version, DeckRevisionDto Current);
 public sealed record CreateDeck(Guid GameId, string? Name, string? ListText, Guid[]? FactionIds, Guid? FormatId = null, Guid? ArchetypeId = null);
 public sealed record EditDeck(string? Name, string? ListText, Guid[]? FactionIds, int ExpectedVersion, Guid? FormatId = null, Guid? ArchetypeId = null);
@@ -76,6 +76,6 @@ public sealed class DeckLibraryHandler(ICurrentAccount current, IPlayerProfiles 
     }
 
     private static DeckRevisionDto ToDto(DeckRevision revision) =>
-        new(revision.Number, revision.Name, revision.ListText, revision.FactionIds.ToArray(), revision.FormatId, revision.FormatName, revision.ArchetypeId, revision.ArchetypeName);
+        new(revision.Number, revision.Name, revision.ListText, revision.FactionIds.ToArray(), revision.FormatId, revision.FormatName, revision.ArchetypeId, revision.ArchetypeName, revision.FactionNames);
     private static DeckDto ToDto(Deck deck) => new(deck.Id, deck.GameId, deck.IsArchived, deck.Version, ToDto(deck.CurrentRevision));
 }

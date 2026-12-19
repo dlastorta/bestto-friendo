@@ -9,6 +9,14 @@ public sealed class GameFaction
     {
         Id = Guid.NewGuid();
         GameId = gameId;
+        Update(name, false);
+    }
+
+    public bool Disabled { get; private set; }
+
+    internal void Update(string name, bool disabled)
+    {
+        Disabled = disabled;
         Name = name;
         NormalizedName = name.ToUpperInvariant();
     }

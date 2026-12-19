@@ -87,6 +87,36 @@ it('permite autorizar y retirar solo la presentación propia usando versiones y 
   expect(request).toHaveBeenCalledWith('/api/registrations/cup/deck/visibility', expect.objectContaining({ body: JSON.stringify({ visible: false, snapshotNumber: 1, expectedVersion: 1 }), headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }) }))
 })
 
+it('edita el mazo privado del invitado con motivo y ambas versiones', async () => {
+  const request = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/csrf')) return response({ token: 'csrf' })
+    if (options?.method === 'PUT') return response({ participationVersion: 6 })
+    if (url.endsWith('/deck')) return response({ name: 'Mazo', listText: '1 x Carta', factionIds: ['a'], presentationVersion: 2 })
+    return response([{ playerId: 'g', displayName: 'Sol', hasPresentedDeck: true, isGuest: true },
+      { playerId: 'p', displayName: 'Ana', hasPresentedDeck: true, isGuest: false }])
+  })
+  vi.stubGlobal('fetch', request)
+  render(<TournamentParticipants manualOnly tournamentId="cup" version={5} onSaved={vi.fn()} onAccessLost={vi.fn()}
+    game={{ id: 'game', name: 'Juego', minimumFactions: 1, maximumFactions: 1, factions: [
+      { id: 'a', name: 'Azul' }, { id: 'b', name: 'Roja' }, { id: 'c', name: 'Gris', disabled: true },
+    ] }} />)
+  fireEvent.click(await screen.findByText('Editar mazo de Sol'))
+  expect(screen.queryByText('Editar mazo de Ana')).toBeNull()
+  expect(await screen.findByLabelText('Lista de cartas')).toHaveValue('1 x Carta')
+  expect(screen.getByLabelText('Azul')).toBeChecked()
+  expect(screen.queryByLabelText('Gris')).toBeNull()
+  fireEvent.click(screen.getByLabelText('Azul'))
+  fireEvent.click(screen.getByLabelText('Roja'))
+  fireEvent.change(screen.getByLabelText('Lista de cartas'), { target: { value: '2 x Carta' } })
+  fireEvent.change(screen.getByLabelText('Motivo de la corrección'), { target: { value: 'Error' } })
+  fireEvent.click(screen.getByText('Guardar cambios del mazo'))
+  await screen.findByText(/Mazo actualizado/)
+  expect(request).toHaveBeenCalledWith('/api/tournaments/cup/guests/g/deck', expect.objectContaining({
+    method: 'PUT', body: JSON.stringify({ name: 'Mazo', listText: '2 x Carta', factionIds: ['b'],
+      reason: 'Error', expectedPresentationVersion: 2, expectedParticipationVersion: 5 }),
+  }))
+})
+
 it('permite ingresar un invitado y solo ofrece cargar su mazo', async () => {
   const roster = [{ playerId: 'p', displayName: 'Ana', hasPresentedDeck: false, isGuest: false }]
   const request = vi.fn(async (url: string) => {

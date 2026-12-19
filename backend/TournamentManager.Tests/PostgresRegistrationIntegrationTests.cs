@@ -44,8 +44,41 @@ public sealed class PostgresRegistrationIntegrationTests
         Assert.Equal(HttpStatusCode.NotFound, (await owner.PostAsJsonAsync(path + $"/guests/{seed.PlayerId}/deck", deck)).StatusCode);
         (await owner.PostAsJsonAsync(path + $"/guests/{guest.PlayerId}/deck", deck)).EnsureSuccessStatusCode();
         Assert.DoesNotContain("Lista privada", await owner.GetStringAsync(path + "/participants"));
-        (await owner.PostAsJsonAsync(path + "/start", new StartTournament(draft.RulesVersion, version + 1))).EnsureSuccessStatusCode();
+        var tracked = (await scope.ServiceProvider.GetRequiredService<IGameEditor>().LoadAsync(game.Id, default))!;
+        tracked.EditFactions([..game.Factions.Select(f => new FactionEdit(f.Id, f.Name, false)), new(null, "Nueva", false)], 1, 1);
+        await db.SaveChangesAsync();
+        var added = tracked.Factions.Single(f => f.Name == "Nueva").Id;
+        var url = path + $"/guests/{guest.PlayerId}/deck";
+        var own = path + $"/guests/{seed.PlayerId}/deck";
+        var original = (await owner.GetFromJsonAsync<GuestDeckDetail>(url))!;
+        Assert.Equal("Lista privada", original.ListText);
+        var change = new CorrectGuestDeck("Verde", "  3 x Carta\n", [added], "Error de carga", version + 1, original.PresentationVersion);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(own)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.PutAsJsonAsync(own, change)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await player.PutAsJsonAsync(url, change)).StatusCode);
+        owner.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(url, change)).StatusCode);
+        await IdentityTestSupport.SetCsrfAsync(owner);
+        Assert.False((await owner.PutAsJsonAsync(url, change with { Reason = " " })).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(url, change with { ExpectedPresentationVersion = 0 })).StatusCode);
+        (await owner.PutAsJsonAsync(url, change)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(url, change)).StatusCode);
+        var edited = (await owner.GetFromJsonAsync<GuestDeckDetail>(url))!;
+        Assert.Equal(added, Assert.Single(edited.FactionIds));
+        Assert.Equal(change.ListText, edited.ListText);
+        Assert.Equal(change.Name, edited.Name);
+        var registration = (await scope.ServiceProvider.GetRequiredService<ITournamentRegistrations>().FindAsync(seed.TournamentId, guest.PlayerId, default))!;
+        Assert.Equal(2, registration.Snapshots.Count);
+        Assert.Equal(deck.FactionIds, registration.Snapshots.Single(s => s.Number == 1).FactionIds);
+        Assert.Equal("Lista privada", registration.Snapshots.Single(s => s.Number == 1).ListText);
+        Assert.Equal("Error de carga", registration.Snapshot!.Reason);
+        Assert.Equal(registration.RegisteredByOrganizerId, registration.Snapshot.ActorPlayerId);
+        (await owner.PostAsJsonAsync(path + "/start", new StartTournament(draft.RulesVersion, version + 2))).EnsureSuccessStatusCode();
         var started = (await owner.GetFromJsonAsync<TournamentDto>(path))!;
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
+        Assert.False((await owner.PutAsJsonAsync(url, change with { ExpectedParticipationVersion = started.ParticipationVersion,
+            ExpectedPresentationVersion = edited.PresentationVersion, FactionIds = deck.FactionIds })).IsSuccessStatusCode);
         Assert.False((await owner.PostAsJsonAsync(path + "/guests", new RegisterGuest("Otro", started.ParticipationVersion))).IsSuccessStatusCode);
     }
 

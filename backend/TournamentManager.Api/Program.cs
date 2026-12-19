@@ -115,6 +115,7 @@ builder.Services.AddAntiforgery(options =>
 });
 AbuseProtection.Configure(builder);
 builder.Services.AddScoped<CreateGameHandler>();
+builder.Services.AddScoped<TournamentManager.Application.Features.Games.EditGameHandler>();
 builder.Services.AddScoped<ListGamesHandler>();
 builder.Services.AddScoped<GetGameHandler>();
 // La API es la composition root: referencia Infraestructura solo aquí para registrar dependencias.

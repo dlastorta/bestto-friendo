@@ -64,7 +64,7 @@ Estado: reglas acordadas y propuestas explícitamente distinguidas. Actualizadas
 - Cada cuenta registrada tiene su propio perfil de jugador. Consultarlo o modificarlo usa la identidad de la sesión, nunca un identificador de dueño provisto por el cliente.
 - Política técnica inicial del perfil: nombre visible de 2 a 80 caracteres, sin exigir unicidad; el perfil tiene un identificador distinto de la cuenta.
 - Desde el 2026-12-14 el organizador propietario puede inscribir por nombre o apodo a un invitado sin cuenta en un borrador. Cada alta crea un jugador independiente para ese torneo. No se concilian cuentas.
-- El organizador carga la presentación inicial del invitado antes del inicio. Se aplican las mismas reglas de juego y facciones. La lista queda privada, sin autorización de publicación. No hay edición posterior de la presentación manual. Los jugadores con cuenta siguen administrando sus propios mazos.
+- El organizador propietario puede consultar y corregir el mazo que cargó para un invitado sin cuenta únicamente en borrador. Puede cambiar nombre, lista y facciones. Cada corrección requiere motivo y conserva versión anterior, actor y fecha. La lista queda privada y no puede publicarse. Los jugadores con cuenta siguen administrando sus propios mazos.
 - La propiedad de mazos se implementará y verificará en Slice 03. El inicio de sesión con Google queda en el backlog futuro, sin decidir aún cómo vincular cuentas.
 
 ### Decisiones del Slice 04 (2026-11-25)
@@ -84,6 +84,8 @@ Estado: reglas acordadas y propuestas explícitamente distinguidas. Actualizadas
 ### Política técnica provisional del Slice 01 (no decisión permanente de formatos)
 
 Para el catálogo inicial, cada juego declara `minimumFactions` y `maximumFactions` y una lista de facciones únicas. La pertenencia se valida con IDs del propio juego; `min=1` y `max=1` para juegos de una sola afiliación, y valores mayores para combinaciones.
+
+El administrador del catálogo puede agregar y corregir facciones por juego, desactivarlas o reactivarlas y ajustar ambos límites. Se conservan los identificadores y los nombres deben ser únicos incluso entre las inactivas. Los límites se validan sobre las facciones activas (1 a 50). Las nuevas revisiones y presentaciones deben cumplir las reglas vigentes. Las presentaciones previas se conservan sin cambios.
 
 La distinción de principal/secundaria, afiliaciones condicionales y reglas especiales de un juego sigue **pendiente**. No se pretende inferirlas por el simple mínimo/máximo. La edición de un catálogo ya utilizado por torneos también requiere una regla histórica futura.
 

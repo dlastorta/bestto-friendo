@@ -122,8 +122,9 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
               <option value="">Elegí un juego</option>{games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
             {game && <fieldset><legend>Facciones · entre {game.minimumFactions} y {game.maximumFactions}</legend>
-              {game.factions.map(faction => <label className="check-label" key={faction.id}>
+              {game.factions.filter(f => !f.disabled || factions.includes(f.id)).map(faction => <label className="check-label" key={faction.id}>
                 <input type="checkbox" checked={factions.includes(faction.id)} onChange={event => setFactions(current => event.target.checked ? [...current, faction.id] : current.filter(id => id !== faction.id))} />{faction.name}
+                {faction.disabled && ' (inactiva, desmarcala para guardar)'}
               </label>)}
             </fieldset>}
             <label>Lista de cartas<textarea rows={10} value={listText} onChange={event => setListText(event.target.value)} placeholder={'4 x Nombre de la carta\n2 x Otra carta'} /></label>
@@ -139,7 +140,7 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
         {history.length > 0 && <div><h3>Historial de revisiones</h3>{history.map(revision => <details key={revision.number}>
           <summary>Revisión {revision.number} · {revision.name}</summary>
           <p>{revision.formatName ?? 'Sin formato'} · {revision.archetypeName ?? 'Sin clasificar'} · Declarado por el jugador</p>
-          <p>{revision.factionIds.map(id => game?.factions.find(f => f.id === id)?.name ?? id).join(', ')}</p>
+          <p>{(revision.factionNames ?? revision.factionIds.map(id => game?.factions.find(f => f.id === id)?.name ?? id)).join(', ')}</p>
           <pre className="deck-text">{revision.listText || '(Lista vacía)'}</pre>
         </details>)}</div>}
       </div>

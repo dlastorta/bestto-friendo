@@ -56,7 +56,8 @@ public sealed class Deck
         var factions = factionIds?.ToArray();
         game.EnsureValidFactionSelection(factions);
         // La lista se conserva literalmente: no se parsea, normaliza ni valida por cartas.
-        _revisions.Add(new DeckRevision(Id, CurrentRevisionNumber + 1, normalizedName, listText ?? string.Empty, factions!, classification));
+        var names = factions!.Select(id => game.Factions.Single(f => f.Id == id).Name).ToArray();
+        _revisions.Add(new DeckRevision(Id, CurrentRevisionNumber + 1, normalizedName, listText ?? string.Empty, factions!, names, classification));
         CurrentRevisionNumber++;
         Version++;
     }
@@ -66,10 +67,13 @@ public sealed class DeckRevision
 {
     private Guid[] _factionIds = [];
     private DeckRevision() { }
-    internal DeckRevision(Guid deckId, int number, string name, string listText, Guid[] factionIds, DeckClassification? classification)
+    private string[] _factionNames = [];
+    public IReadOnlyList<string> FactionNames => Array.AsReadOnly(_factionNames);
+    internal DeckRevision(Guid deckId, int number, string name, string listText, Guid[] factionIds, string[] factionNames, DeckClassification? classification)
     {
         DeckId = deckId; Number = number; Name = name; ListText = listText;
         _factionIds = factionIds.ToArray();
+        _factionNames = factionNames;
         FormatId = classification?.FormatId; FormatName = classification?.FormatName;
         ArchetypeId = classification?.ArchetypeId; ArchetypeName = classification?.ArchetypeName;
     }

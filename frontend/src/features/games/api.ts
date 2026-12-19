@@ -1,11 +1,13 @@
 import { csrfHeaders } from '../identity/api'
 
 export type GameFaction = {
+  disabled?: boolean
   id: string
   name: string
 }
 
 export type Game = {
+  version?: number
   id: string
   name: string
   minimumFactions: number
@@ -30,12 +32,11 @@ export class GameApiError extends Error {
 function getErrorMessage(payload: unknown): string | undefined {
   if (typeof payload !== 'object' || payload === null) return undefined
   if ('message' in payload && typeof payload.message === 'string') return payload.message
-  if ('title' in payload && typeof payload.title === 'string') return payload.title
   if ('errors' in payload && typeof payload.errors === 'object' && payload.errors !== null) {
     const lists = Object.values(payload.errors).filter(Array.isArray) as string[][]
     return lists.flat()[0]
   }
-  return undefined
+  return 'title' in payload && typeof payload.title === 'string' ? payload.title : undefined
 }
 
 async function fromApi<T>(response: Response): Promise<T> {
@@ -49,6 +50,15 @@ async function fromApi<T>(response: Response): Promise<T> {
 export async function listGames(): Promise<Game[]> {
   return fromApi<Game[]>(await fetch('/api/games', {
     headers: { Accept: 'application/json' },
+  }))
+}
+
+export async function editGame(game: Game, factions: { id: string | null; name: string; disabled: boolean }[],
+  minimumFactions: number, maximumFactions: number): Promise<Game> {
+  return fromApi<Game>(await fetch('/api/games/' + game.id, {
+    method: 'PUT',
+    headers: { ...await csrfHeaders(), Accept: 'application/json' },
+    body: JSON.stringify({ expectedVersion: game.version, minimumFactions, maximumFactions, factions }),
   }))
 }
 

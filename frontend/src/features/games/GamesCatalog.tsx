@@ -1,5 +1,52 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createGame, listGames, type Game } from './api'
+import { createGame, editGame, listGames, type Game } from './api'
+
+function GameEditor({ game, onSaved }: { game: Game; onSaved: (updated: Game) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const existing = game.factions.map(f => ({
+      id: f.id, name: String(data.get(f.id)).trim(), disabled: !data.has('active-' + f.id),
+    }))
+    const additions = String(data.get('new')).split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean)
+      .map(name => ({ id: null, name, disabled: false }))
+    setBusy(true)
+    setError('')
+    try {
+      onSaved(await editGame(game, [...existing, ...additions], Number(data.get('min')), Number(data.get('max'))))
+      setEditing(false)
+      setSaved(true)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo guardar el juego.')
+    } finally { setBusy(false) }
+  }
+  if (!editing) return <>
+    <button className="edit-game" onClick={() => { setEditing(true); setError(''); setSaved(false) }}>Editar juego</button>
+    {saved && <p role="status">Cambios guardados en {game.name}.</p>}
+  </>
+  return <form className="game-form faction-editor" onSubmit={submit}>
+    <h3>Editar {game.name}</h3>
+    <label>Agregar facciones<textarea name="new" rows={2} placeholder="Una por línea o separadas por comas" /></label>
+    <p>Desmarcá Activa para quitar una facción de las nuevas selecciones. Se conserva el historial.</p>
+    {game.factions.map(f => <div key={f.id}>
+      <input name={f.id} aria-label={'Nombre de ' + f.name} defaultValue={f.name} required maxLength={80} />
+      <label><input type="checkbox" name={'active-' + f.id} aria-label={f.name + ' activa'} defaultChecked={!f.disabled} /> Activa</label>
+    </div>)}
+    <div>
+      <label>Mínimo<input name="min" type="number" min={1} max={50} required defaultValue={game.minimumFactions} /></label>
+      <label>Máximo<input name="max" type="number" min={1} max={50} required defaultValue={game.maximumFactions} /></label>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    <div>
+      <button disabled={busy}>Guardar cambios</button>
+      <button type="button" disabled={busy} onClick={() => setEditing(false)}>Cancelar</button>
+    </div>
+  </form>
+}
 
 export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
   const [query, setQuery] = useState('')
@@ -162,13 +209,15 @@ export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
                 </div>
               </div>
               <div className="faction-tags">
-                {game.factions.map(faction => <span key={faction.id} className="faction-tag">{faction.name}</span>)}
+                {game.factions.map(faction => <span key={faction.id} className="faction-tag">{faction.name}{faction.disabled && ' (inactiva)'}</span>)}
               </div>
               <p className="selection-rule">Selección permitida: <strong>
                 {game.minimumFactions === game.maximumFactions
                   ? `${game.minimumFactions} ${game.minimumFactions === 1 ? 'facción' : 'facciones'}`
                   : `${game.minimumFactions} a ${game.maximumFactions} facciones`}
               </strong></p>
+              {canCreate && <GameEditor game={game} onSaved={updated =>
+                setGames(previous => previous.map(item => item.id === updated.id ? updated : item))} />}
             </article>
           ))}
         </div>

@@ -6,6 +6,34 @@ namespace TournamentManager.Tests;
 public sealed class GamesDomainTests
 {
     [Fact]
+    public void EditsKeepIdsAndRevisionNamesAndRejectDisabledSelections()
+    {
+        var game = Game.Create("Juego", ["Azul", "Rojo"], 1, 1);
+        var first = game.Factions.First().Id;
+        var second = game.Factions.Last().Id;
+        var deck = Domain.Decks.Deck.Create(Guid.NewGuid(), game, "Mazo", "", [first]);
+        game.EditFactions([new(first, "Celeste", true), new(second, "Rojo", false), new(null, "Verde", false)], 1, 2);
+        Assert.Equal("Azul", Assert.Single(deck.CurrentRevision.FactionNames));
+        Assert.Throws<GameRuleViolationException>(() => game.EnsureValidFactionSelection([first]));
+        game.EnsureValidFactionSelection([second, game.Factions.Last().Id]);
+        game.EditFactions(game.Factions.Select(f => new FactionEdit(f.Id, f.Name, false)).ToArray(), 1, 2);
+        game.EnsureValidFactionSelection([first]);
+    }
+
+    [Fact]
+    public void InvalidEditsLeaveTheCatalogUnchanged()
+    {
+        var game = Game.Create("Juego", ["Azul"], 1, 1);
+        var id = game.Factions.Single().Id;
+        Assert.Throws<GameRuleViolationException>(() => game.EditFactions([new(null, "Otra", false)], 1, 1));
+        Assert.Throws<GameRuleViolationException>(() => game.EditFactions([new(Guid.NewGuid(), "Otra", false)], 1, 1));
+        Assert.Throws<GameRuleViolationException>(() => game.EditFactions([new(id, "Otra", false), new(null, " otra ", false)], 1, 1));
+        Assert.Throws<GameRuleViolationException>(() => game.EditFactions([new(id, "Otra", true), new(null, "Nueva", false)], 1, 2));
+        Assert.Equal("Azul", game.Factions.Single().Name);
+        Assert.Equal(0, game.Version);
+    }
+
+    [Fact]
     public void Game_WithOneFactionSelection_AcceptsOwnFaction()
     {
         var game = Game.Create(" L5R ", ["León", "Grulla"], 1, 1);

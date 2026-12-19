@@ -9,7 +9,12 @@ Card game tournament management, from registration to final standings.
 Para inscribir sin cuenta, aplicá la migración AddTournamentGuests en cada base.
 Abrí un borrador en Mis torneos → Inscripciones, indicá un nombre o apodo y
 elegí Inscribir invitado. Usá Cargar mazo junto a su nombre antes de iniciar.
-Revisá los datos antes de presentar porque la carga manual es única.
+Mientras el torneo esté en borrador, elegí **Editar mazo** junto al invitado
+para corregir nombre, lista o facciones. Indicá el motivo al guardar.
+
+En **Catálogo → Editar juego**, el administrador puede agregar, renombrar,
+desactivar y reactivar facciones, y ajustar los límites de selección.
+Aplicá la migración `EditGameFactions` en cada base antes de actualizar la API.
 
 Desde Inicio, elegí una sección en el menú lateral (en celular, **Menú**).
 Para gestionar un evento, entrá en **Mis torneos**, abrí el torneo y elegí

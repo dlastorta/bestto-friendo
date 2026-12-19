@@ -13,6 +13,14 @@ public static class RegistrationEndpoints
             await handler.RegisterAsync(id, command, ct) ? Results.Ok(await drafts.GetAsync(id, ct)) : Results.NotFound());
         owner.MapPost("/guests/{playerId:guid}/deck", async (Guid id, Guid playerId, GuestDeck command, GuestRegistrationHandler handler, TournamentDraftsHandler drafts, CancellationToken ct) =>
             await handler.PresentAsync(id, playerId, command, ct) ? Results.Ok(await drafts.GetAsync(id, ct)) : Results.NotFound());
+        owner.MapGet("/guests/{playerId:guid}/deck", async (Guid id, Guid playerId, GuestRegistrationHandler handler, HttpContext http, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "private, no-store";
+            var deck = await handler.GetDeckAsync(id, playerId, ct);
+            return deck is null ? Results.NotFound() : Results.Ok(deck);
+        });
+        owner.MapPut("/guests/{playerId:guid}/deck", async (Guid id, Guid playerId, CorrectGuestDeck command, GuestRegistrationHandler handler, TournamentDraftsHandler drafts, CancellationToken ct) =>
+            await handler.CorrectAsync(id, playerId, command, ct) ? Results.Ok(await drafts.GetAsync(id, ct)) : Results.NotFound());
         owner.MapPost("/registration-link", async (Guid id, TournamentRegistrationsHandler handler, CancellationToken ct) =>
         {
             var token = await handler.EnableLinkAsync(id, ct);

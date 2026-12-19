@@ -248,6 +248,10 @@ Los enlaces de correo usan un origen configurado, no Host del request, y fragmen
 
 React selecciona la sección por el fragmento de la URL. El detalle privado usa `#torneos/{id}/{sección}`. Los enlaces públicos, de inscripción y de cuenta conservan sus formatos. El panel de cuenta mantiene la sesión entre secciones. Los permisos del menú solo orientan al usuario y la API conserva los controles de acceso. Cambiar de sección desmonta el formulario activo y conserva únicamente los datos guardados.
 
+## Edición del catálogo
+
+`PUT /api/games/{id}` requiere CatalogAdmin, CSRF y la versión vigente. Se envían todas las facciones existentes por ID y las nuevas sin ID. La migración `EditGameFactions` agrega control de versión, desactivación y nombres históricos por revisión de mazo. Para revisiones existentes se toman los nombres del catálogo en el orden de los IDs al migrar.
+
 ## Inscripciones sin cuenta
 
 AddTournamentGuests permite players.account_id nulo y registra al organizador en
@@ -257,3 +261,5 @@ expectedParticipationVersion. El contexto del cliente guarda alta y perfil junto
 o mazo y snapshot juntos, con control de concurrencia sobre el torneo.
 La lista de participantes solo agrega isGuest. El invitado no tiene sesión ni
 puede autorizar publicación. El downgrade requiere que no haya perfiles sin cuenta.
+
+GET y PUT sobre `/api/tournaments/{id}/guests/{playerId}/deck` se limitan al organizador propietario y a invitados manuales en borrador. El PUT exige CSRF, motivo y versiones de participación y presentación. La revisión del mazo, el nuevo snapshot y el incremento de participación se guardan juntos. GET devuelve solo la versión vigente sin caché. La lista de inscriptos no incluye datos del mazo.

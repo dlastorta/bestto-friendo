@@ -86,6 +86,7 @@ public static class DependencyInjection
         services.AddScoped<IPlayerProfiles, PlayerProfiles>();
         services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();
         services.AddScoped<IGameCatalog, EfGameCatalog>();
+        services.AddScoped<IGameEditor, EfGameCatalog>();
         services.AddScoped<IGameTaxonomy, EfGameTaxonomy>();
         services.AddScoped<IMetagameSource, EfMetagameSource>();
         services.AddScoped<IDeckLibrary, EfDeckLibrary>();

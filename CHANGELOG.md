@@ -4,6 +4,10 @@
 
 ## Español
 
+### Sin publicar
+
+- Al ingresar desde Mi cuenta se abre Inicio. El administrador puede editar las facciones y los límites de cada juego. El organizador puede corregir los mazos de invitados antes del inicio con motivo e historial.
+
 Las entradas siguen el orden de integración en `main`. Las fechas corresponden a integraciones, no a despliegues.
 
 ### 2026-12-14
@@ -61,6 +65,10 @@ Las entradas siguen el orden de integración en `main`. Las fechas corresponden 
 - [#2](https://github.com/dlastorta/bestto-friendo/pull/2) Se documentaron las propuestas de finanzas y encuentros posteriores al torneo para futuras entregas.
 
 ## English
+
+### Unreleased
+
+- Signing in from My Account opens Home. Catalog admins can edit each game’s factions and selection limits. Organizers can correct guest decks before the tournament starts. Each change records a reason and preserves the previous version.
 
 Entries follow merge order on `main`. Dates refer to merges, not deployments.
 

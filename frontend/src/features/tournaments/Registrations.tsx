@@ -10,6 +10,7 @@ type Entry = { tournamentId: string; name: string; gameId: string; hasPresentedD
 type PresentedDeck = { name: string; listText: string; sourceRevision: number; number: number; reason: string; presentedAt: string; formatName?: string | null; archetypeName?: string | null }
 type Detail = { tournamentId: string; hasPresentedDeck: boolean; deck: PresentedDeck | null; status: string; deckIsPublic: boolean; visibilityVersion: number }
 type Invitation = { tournamentId: string; name: string; gameId: string; status: string }
+type GuestDeck = { name: string; listText: string; factionIds: string[]; presentationVersion: number }
 
 export async function registrationRequest<T>(path = '', body?: unknown): Promise<T> {
   const response = await fetch(`/api/registrations${path}`, {
@@ -34,6 +35,7 @@ export function TournamentParticipants({ manualOnly = false, tournamentId, statu
   const [message, setMessage] = useState('')
   const [link, setLink] = useState('')
   const [participants, setParticipants] = useState<{ playerId: string; displayName: string; hasPresentedDeck: boolean; isGuest?: boolean }[]>([])
+  const [guestDeck, setGuestDeck] = useState<GuestDeck | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const mounted = useRef(false)
@@ -55,14 +57,22 @@ export function TournamentParticipants({ manualOnly = false, tournamentId, statu
     if (onSaved) void run(refreshParticipants)
   }, [tournamentId])
 
-  async function save(path: string, data: object, success: string) {
+  async function openDeck(playerId: string, presented: boolean) {
+    setMessage('')
+    const deck = presented ? await tournamentRequest<GuestDeck>(`/${tournamentId}/guests/${playerId}/deck`) : null
+    if (!mounted.current) return
+    setGuestDeck(deck)
+    setEditing(playerId)
+  }
+  async function save(path: string, data: object, success: string, method = 'POST') {
     setMessage('')
     const updated = await tournamentRequest<Tournament>(`/${tournamentId}/guests${path}`, {
       ...data, expectedParticipationVersion: version,
-    })
+    }, method)
     if (!mounted.current) return
     onSaved?.(updated)
     if (!path) setName('')
+    setGuestDeck(null)
     setEditing('')
     setMessage(success)
     await refreshParticipants()
@@ -89,23 +99,29 @@ export function TournamentParticipants({ manualOnly = false, tournamentId, statu
     <button disabled={busy} onClick={() => void run(refreshParticipants)}>Consultar inscriptos</button>
     <ul className="tournament-list">{participants.map(p => <li key={p.playerId}>
       {p.displayName} · {p.hasPresentedDeck ? 'Mazo presentado' : 'Mazo pendiente'}{p.isGuest && ' · Invitado'}
-      {status === 'Draft' && p.isGuest && !p.hasPresentedDeck && game && (
-        editing !== p.playerId ? <button disabled={busy} onClick={() => setEditing(p.playerId)}>Cargar mazo de {p.displayName}</button> :
+      {status === 'Draft' && p.isGuest && game && (
+        editing !== p.playerId ? <button disabled={busy} onClick={() => void run(() => openDeck(p.playerId, p.hasPresentedDeck))}>
+          {p.hasPresentedDeck ? 'Editar mazo de ' : 'Cargar mazo de '}{p.displayName}</button> :
           <form className="game-form" onSubmit={event => {
             event.preventDefault()
             const data = new FormData(event.currentTarget)
             void run(() => save('/' + p.playerId + '/deck', {
               name: data.get('name'), listText: data.get('list'), factionIds: data.getAll('faction'),
-            }, 'Mazo presentado.'))
+              ...(guestDeck && { reason: data.get('reason'), expectedPresentationVersion: guestDeck.presentationVersion }),
+            }, guestDeck ? 'Mazo actualizado. Se conservó la presentación anterior.' : 'Mazo presentado.', guestDeck ? 'PUT' : 'POST'))
           }}>
-            <label>Nombre del mazo<input name="name" required minLength={2} maxLength={120} /></label>
+            <label>Nombre del mazo<input name="name" defaultValue={guestDeck?.name} required minLength={2} maxLength={120} /></label>
             <fieldset><legend>Facciones ({game.minimumFactions} a {game.maximumFactions})</legend>
-              {game.factions.map(f => <label key={f.id}><input type="checkbox" name="faction" value={f.id} /> {f.name}</label>)}
+              {game.factions.filter(f => !f.disabled).map(f => <label key={f.id}>
+                <input type="checkbox" name="faction" value={f.id} defaultChecked={guestDeck?.factionIds.includes(f.id)} /> {f.name}</label>)}
+              {game.factions.filter(f => f.disabled && guestDeck?.factionIds.includes(f.id)).map(f =>
+                <p key={f.id}>{f.name} está inactiva y se quitará al guardar.</p>)}
             </fieldset>
-            <label>Lista de cartas<textarea name="list" rows={6} /></label>
-            <p>Revisá los datos antes de confirmar. La presentación es privada y no podrás editarla después.</p>
-            <button disabled={busy}>Presentar mazo del invitado</button>
-            <button type="button" disabled={busy} onClick={() => setEditing('')}>Cancelar</button>
+            <label>Lista de cartas<textarea name="list" defaultValue={guestDeck?.listText} rows={6} /></label>
+            {guestDeck && <label>Motivo de la corrección<input name="reason" required maxLength={500} /></label>}
+            <p>La lista es privada. Podés editar el mazo hasta que empiece el torneo.</p>
+            <button disabled={busy}>{guestDeck ? 'Guardar cambios del mazo' : 'Presentar mazo del invitado'}</button>
+            <button type="button" disabled={busy} onClick={() => { setEditing(''); setGuestDeck(null) }}>Cancelar</button>
           </form>
       )}
     </li>)}</ul>

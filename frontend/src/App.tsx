@@ -183,7 +183,10 @@ function Workspace({ requested, restricted }: { requested: string; restricted: b
       </>}
       {restricted && page === 'estado' && <Services />}
       <div hidden={page !== 'perfil' && (restricted || page !== 'inicio' || !!profile)}>
-        <AccountPanel privateBeta={restricted} key={sessionKey} onChange={setProfile} />
+        <AccountPanel privateBeta={restricted} key={sessionKey} onChange={setProfile}
+          onLogin={() => {
+            if (requested === 'perfil' || !requested) window.location.hash = 'inicio'
+          }} />
       </div>
       {!restricted && page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
       {page === 'administracion' && admin && profile && <ClientModules key={profile.id} />}

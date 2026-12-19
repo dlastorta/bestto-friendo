@@ -1,5 +1,9 @@
 # Roadmap — Tournament Manager
 
+## Edición de facciones y mazos de invitados
+
+Editar facciones y límites por juego con rol de catálogo. Permitir al organizador propietario corregir el mazo manual en borrador con motivo e historial. Verificar versiones, aislamiento y bloqueo al iniciar.
+
 ## Inscripción manual — 2026-12-14
 
 El organizador propietario anota invitados sin cuenta en borradores y carga su mazo antes del inicio. Verificar permisos, CSRF, concurrencia, privacidad y participación deportiva. Sin conciliación de cuentas.

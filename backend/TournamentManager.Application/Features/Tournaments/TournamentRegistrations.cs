@@ -1,3 +1,5 @@
+using TournamentManager.Application.Features.Games;
+using TournamentManager.Domain.Games;
 using TournamentManager.Application.Features.Decks;
 using TournamentManager.Application.Features.Identity;
 using TournamentManager.Domain.Tournaments;
@@ -26,7 +28,7 @@ public interface ITournamentRegistrations
 }
 
 public sealed class TournamentRegistrationsHandler(ICurrentAccount current, IPlayerProfiles profiles,
-    ITournamentDrafts drafts, ITournamentRegistrations registrations, IDeckLibrary decks)
+    ITournamentDrafts drafts, ITournamentRegistrations registrations, IDeckLibrary decks, IGameCatalog games)
 {
     private async Task<Guid> PlayerAsync(CancellationToken ct) =>
         (await profiles.FindByAccountAsync(current.AccountId ?? throw new UnauthorizedAccessException(), ct))?.Id
@@ -93,6 +95,14 @@ public sealed class TournamentRegistrationsHandler(ICurrentAccount current, IPla
         return registration is null || tournament is null ? null : Detail(registration, tournament);
     }
 
+    private async Task ValidateFactionsAsync(Tournament tournament, Domain.Decks.Deck deck, CancellationToken ct)
+    {
+        var game = await games.FindAsync(tournament.GameId, ct)
+            ?? throw new TournamentRuleViolationException("Juego no disponible.");
+        try { game.EnsureValidFactionSelection(deck.CurrentRevision.FactionIds); }
+        catch (GameRuleViolationException e) { throw new TournamentRuleViolationException(e.Message); }
+    }
+
     public async Task<RegistrationDetail?> PresentAsync(Guid id, PresentDeck command, CancellationToken ct)
     {
         var player = await PlayerAsync(ct);
@@ -102,6 +112,7 @@ public sealed class TournamentRegistrationsHandler(ICurrentAccount current, IPla
         var deck = await decks.FindOwnedAsync(command.DeckId, player, ct);
         if (deck is null || tournament is null) return null;
         if (command.ExpectedDeckVersion is null) throw new TournamentRuleViolationException("Debés indicar la versión del mazo.");
+        await ValidateFactionsAsync(tournament, deck, ct);
         registration.Present(tournament, deck, command.ExpectedDeckVersion.Value, DateTimeOffset.UtcNow);
         await registrations.SaveAsync(ct);
         return Detail(registration, tournament);
@@ -123,6 +134,7 @@ public sealed class TournamentRegistrationsHandler(ICurrentAccount current, IPla
         if (deck is null) return null;
         if (command.ExpectedDeckVersion is null || command.ExpectedPresentationVersion is null)
             throw new TournamentRuleViolationException("Debés indicar las versiones del mazo y de la presentación.");
+        await ValidateFactionsAsync(tournament, deck, ct);
         registration.Replace(tournament, deck, command.ExpectedDeckVersion.Value, command.ExpectedPresentationVersion.Value, command.Reason, DateTimeOffset.UtcNow);
         await registrations.SaveAsync(ct);
         return Detail(registration, tournament);

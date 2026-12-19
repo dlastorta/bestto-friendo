@@ -43,6 +43,23 @@ public static class GameEndpoints
             }
         }).WithName("CreateGame").RequireAuthorization("ManageCatalog").AddEndpointFilter<CsrfFilter>();
 
+        games.MapPut("/{id:guid}", async (Guid id, EditGame command, EditGameHandler handler, CancellationToken ct) =>
+        {
+            try
+            {
+                var updated = await handler.HandleAsync(id, command, ct);
+                return updated is null ? Results.NotFound() : Results.Ok(updated);
+            }
+            catch (GameRuleViolationException ex)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["game"] = [ex.Message] });
+            }
+            catch (GameConflictException ex)
+            {
+                return Results.Conflict(new { message = ex.Message });
+            }
+        }).WithName("EditGame").RequireAuthorization("ManageCatalog").AddEndpointFilter<CsrfFilter>();
+
         return endpoints;
     }
 }

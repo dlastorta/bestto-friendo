@@ -120,6 +120,11 @@ button span { margin-right: 6px; font-size: 17px; }
 .catalog-empty { min-height: 255px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
 .empty-symbol { font-size: 45px; color: #7391b9; margin-bottom: 15px; }
 .game-card { padding: 23px; }
+.edit-game, .game-form.faction-editor { margin-top: 16px; }
+.game-form.faction-editor { padding: 14px; }
+.faction-editor > div { display: flex; align-items: center; gap: 10px; }
+.faction-editor > div label { white-space: nowrap; min-width: 0; margin: 0; }
+.faction-editor p[role=alert] { color: #ffbcbc; }
 .game-card-heading { display: flex; align-items: center; gap: 13px; }
 .game-monogram { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 10px; background: #304a70; font-size: 20px; font-weight: 800; color: #d8eafa; }
 .faction-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 21px; }

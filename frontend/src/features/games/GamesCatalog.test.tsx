@@ -5,6 +5,31 @@ import { GamesCatalog } from './GamesCatalog'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Slice 01 · Catálogo', () => {
+  it('guarda nombres, altas, bajas y límites en la versión del juego abierta', async () => {
+    const game = { id: 'g', name: 'Juego', version: 3, minimumFactions: 1, maximumFactions: 2,
+      factions: [{ id: 'a', name: 'Azul' }, { id: 'b', name: 'Blanco' }] }
+    const request = vi.fn(async (url: string, options?: RequestInit) => ({
+      ok: true, status: 200, json: async () => url.endsWith('/csrf') ? { token: 'csrf' }
+        : options?.method === 'PUT' ? { ...game, ...JSON.parse(String(options.body)), version: 4 } : [game],
+    }))
+    vi.stubGlobal('fetch', request)
+    render(<GamesCatalog canCreate />)
+    fireEvent.click(await screen.findByText('Editar juego'))
+    fireEvent.change(screen.getByLabelText('Nombre de Azul'), { target: { value: 'Celeste' } })
+    fireEvent.click(screen.getByLabelText('Blanco activa'))
+    fireEvent.change(screen.getByLabelText('Agregar facciones'), { target: { value: 'Verde' } })
+    fireEvent.change(screen.getByLabelText('Máximo', { selector: 'input[name=max]' }), { target: { value: '1' } })
+    fireEvent.click(screen.getByText('Guardar cambios'))
+    expect(await screen.findByText('Blanco (inactiva)')).toBeInTheDocument()
+    expect(screen.getByText('Verde')).toBeInTheDocument()
+    expect(request).toHaveBeenCalledWith('/api/games/g', expect.objectContaining({
+      method: 'PUT', body: JSON.stringify({ expectedVersion: 3, minimumFactions: 1, maximumFactions: 1, factions: [
+        { id: 'a', name: 'Celeste', disabled: false }, { id: 'b', name: 'Blanco', disabled: true },
+        { id: null, name: 'Verde', disabled: false },
+      ] }),
+    }))
+  })
+
   it('permite crear un juego y mostrar las facciones devueltas por la API', async () => {
     const fetchMock = vi.fn(async (_url: string, options?: RequestInit) => {
       if (_url === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ token: 'test-csrf' }) }

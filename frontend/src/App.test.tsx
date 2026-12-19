@@ -25,6 +25,27 @@ it('Pages mantiene la navegación de la prueba privada sin solicitar datos de ne
   expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/me', '/api/health/live', '/api/health/ready'])
 })
 
+it.each(['perfil', 'account-reset'])('vuelve a Inicio al iniciar sesión desde #%s en la beta', async page => {
+  history.replaceState(null, '', '/#' + page)
+  let loggedIn = false
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/auth/login') loggedIn = true
+    const anonymous = url === '/api/me' && !loggedIn
+    return {
+      ok: !anonymous, status: anonymous ? 401 : 200,
+      json: async () => url === '/api/auth/csrf' ? { token: 'csrf-test' }
+        : { id: '1', displayName: 'Ana', canOrganizeTournaments: true },
+    }
+  }))
+  render(<App hostname="bestto-friendo.pages.dev" />)
+  const login = await screen.findByRole('button', { name: 'Iniciar sesión' })
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@example.org' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'test-password' } })
+  fireEvent.click(login)
+  expect(await screen.findByRole('heading', { name: 'Hola, Ana' })).toBeInTheDocument()
+  expect(location.hash).toBe('#inicio')
+})
+
 it('una vista previa de Pages no consulta la API ni por un enlace de torneo', () => {
   history.replaceState(null, '', '/#torneo=example')
   const request = vi.fn()

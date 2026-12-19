@@ -398,6 +398,11 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid[]")
                         .HasColumnName("faction_ids");
 
+                    b.PrimitiveCollection<string[]>("_factionNames")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("faction_names");
+
                     b.HasKey("DeckId", "Number");
 
                     b.ToTable("deck_revisions", (string)null);
@@ -610,6 +615,11 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("normalized_name");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedName")
@@ -657,6 +667,10 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<bool>("Disabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("disabled");
 
                     b.Property<Guid>("GameId")
                         .HasColumnType("uuid")

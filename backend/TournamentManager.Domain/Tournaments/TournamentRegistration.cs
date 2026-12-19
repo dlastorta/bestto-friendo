@@ -51,6 +51,29 @@ public sealed class TournamentRegistration
         _snapshots.Add(new TournamentDeckSnapshot(Id, deck, 1, tournament.OrganizerPlayerId, "Presentación manual", now));
     }
 
+    public void CorrectGuestDeck(Tournament tournament, Deck deck, Games.Game game, string? name,
+        string? listText, Guid[]? factionIds, string? reason, DateTimeOffset now)
+    {
+        var previous = Snapshot;
+        if (RegisteredByOrganizerId != tournament.OrganizerPlayerId || tournament.Id != TournamentId ||
+            previous is null || deck.OwnerPlayerId != PlayerId || deck.GameId != tournament.GameId ||
+            previous.SourceDeckId != deck.Id || previous.SourceRevision != deck.CurrentRevisionNumber)
+            throw new TournamentRuleViolationException("Solo se puede corregir la presentación vigente de un invitado propio.");
+        var note = reason?.Trim() ?? "";
+        if (note.Length is < 1 or > 500)
+            throw new TournamentRuleViolationException("Indicá un motivo de entre 1 y 500 caracteres.");
+        if (listText is null)
+            throw new TournamentRuleViolationException("Enviá la lista de cartas, aunque esté vacía.");
+        if (name?.Trim() == previous.Name && listText == previous.ListText &&
+            factionIds is not null && previous.FactionIds.ToHashSet().SetEquals(factionIds))
+            throw new TournamentRuleViolationException("No hay cambios en el mazo.");
+        if (tournament.Status != TournamentStatus.Draft)
+            throw new TournamentRuleViolationException("Solo podés editar antes del inicio.");
+        deck.Edit(game, name, listText, factionIds, deck.Version);
+        tournament.RecordParticipationChange();
+        _snapshots.Add(new TournamentDeckSnapshot(Id, deck, previous.Number + 1, tournament.OrganizerPlayerId, note, now));
+    }
+
     public void Present(Tournament tournament, Deck deck, int expectedDeckVersion, DateTimeOffset now)
     {
         if (tournament.Id != TournamentId || deck.GameId != tournament.GameId || deck.OwnerPlayerId != PlayerId)

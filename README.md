@@ -1,5 +1,7 @@
 # Bestto Friendo
 
+[Migraciones de Neon antes del despliegue en Render](docs/NEON_MIGRATIONS.md)
+
 [Novedades en español](CHANGELOG.md#español) · [Release notes in English](CHANGELOG.md#english)
 
 Gestión de torneos de juegos de cartas, desde la inscripción hasta los resultados.

@@ -48,6 +48,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check architecture boundaries
         run: python3 scripts/verify_structure.py
+      - name: Check migration policy
+        run: python3 -m unittest discover -s scripts -p test_neon_migrations.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -81,3 +83,33 @@ jobs:
       - name: Build
         working-directory: frontend
         run: npm run build
+
+  neon:
+    name: Verify and migrate Neon before Render
+    needs: [secrets, backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'dlastorta/bestto-friendo'
+    environment: neon-staging
+    concurrency:
+      group: neon-staging-migrations
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Generate EF migration plan without Neon credentials
+        run: |
+          dotnet tool restore
+          dotnet build backend/TournamentManager.Api
+          python3 scripts/neon_migrations.py prepare "$RUNNER_TEMP/plan.json"
+      - name: Apply pending compatible changes or block deployment
+        env:
+          PGHOST: ${{ vars.NEON_HOST }}
+          PGPASSWORD: ${{ secrets.NEON_MIGRATOR_PASSWORD }}
+        run: python3 scripts/neon_migrations.py apply "$RUNNER_TEMP/plan.json"

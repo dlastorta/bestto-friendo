@@ -6,6 +6,8 @@
 
 ### Sin publicar
 
+- La beta verifica las migraciones de Neon antes del despliegue de la API. Los cambios destructivos requieren revisión manual.
+
 - Al ingresar desde Mi cuenta se abre Inicio. El administrador puede editar las facciones y los límites de cada juego. El organizador puede corregir los mazos de invitados antes del inicio con motivo e historial.
 
 Las entradas siguen el orden de integración en `main`. Las fechas corresponden a integraciones, no a despliegues.
@@ -67,6 +69,8 @@ Las entradas siguen el orden de integración en `main`. Las fechas corresponden 
 ## English
 
 ### Unreleased
+
+- The beta checks Neon migrations before deploying the API. Destructive changes require manual review.
 
 - Signing in from My Account opens Home. Catalog admins can edit each game’s factions and selection limits. Organizers can correct guest decks before the tournament starts. Each change records a reason and preserves the previous version.
 

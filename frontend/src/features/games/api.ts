@@ -47,25 +47,32 @@ async function fromApi<T>(response: Response): Promise<T> {
   return payload as T
 }
 
+const alphabetical = new Intl.Collator('es', { sensitivity: 'accent', numeric: true })
+
+function sortFactions(game: Game): Game {
+  return { ...game, factions: [...(game.factions ?? [])].sort((a, b) => alphabetical.compare(a.name, b.name)) }
+}
+
 export async function listGames(): Promise<Game[]> {
-  return fromApi<Game[]>(await fetch('/api/games', {
+  const games = await fromApi<Game[]>(await fetch('/api/games', {
     headers: { Accept: 'application/json' },
   }))
+  return games.map(sortFactions)
 }
 
 export async function editGame(game: Game, factions: { id: string | null; name: string; disabled: boolean }[],
   minimumFactions: number, maximumFactions: number): Promise<Game> {
-  return fromApi<Game>(await fetch('/api/games/' + game.id, {
+  return sortFactions(await fromApi<Game>(await fetch('/api/games/' + game.id, {
     method: 'PUT',
     headers: { ...await csrfHeaders(), Accept: 'application/json' },
     body: JSON.stringify({ expectedVersion: game.version, minimumFactions, maximumFactions, factions }),
-  }))
+  })))
 }
 
 export async function createGame(payload: CreateGamePayload): Promise<Game> {
-  return fromApi<Game>(await fetch('/api/games', {
+  return sortFactions(await fromApi<Game>(await fetch('/api/games', {
     method: 'POST',
     headers: { ...await csrfHeaders(), Accept: 'application/json' },
     body: JSON.stringify(payload),
-  }))
+  })))
 }

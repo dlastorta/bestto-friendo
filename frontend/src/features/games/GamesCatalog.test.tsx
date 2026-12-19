@@ -5,6 +5,17 @@ import { GamesCatalog } from './GamesCatalog'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Slice 01 · Catálogo', () => {
+  it('ordena las facciones en español en la ficha y el editor', async () => {
+    const factions = ['Unicorn', 'Águila', 'Phoenix', 'lion', 'Ñandú'].map(name => ({ id: name, name }))
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () =>
+      [{ id: 'g', name: 'Juego', version: 0, minimumFactions: 1, maximumFactions: 1, factions }] })))
+    render(<GamesCatalog canCreate />)
+    fireEvent.click(await screen.findByText('Editar juego'))
+    const expected = ['Águila', 'lion', 'Ñandú', 'Phoenix', 'Unicorn']
+    expect(screen.getAllByText(/^(Águila|lion|Ñandú|Phoenix|Unicorn)$/).map(el => el.textContent)).toEqual(expected)
+    expect(screen.getAllByLabelText(/^Nombre de /).map(el => (el as HTMLInputElement).value)).toEqual(expected)
+  })
+
   it('guarda nombres, altas, bajas y límites en la versión del juego abierta', async () => {
     const game = { id: 'g', name: 'Juego', version: 3, minimumFactions: 1, maximumFactions: 2,
       factions: [{ id: 'a', name: 'Azul' }, { id: 'b', name: 'Blanco' }] }

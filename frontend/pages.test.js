@@ -70,3 +70,21 @@ it('no filtra credenciales en sondas ni sigue redirecciones', async () => {
   expect(options.headers.has('Cookie')).toBe(false)
   expect(options.headers.has('X-Pages-Key')).toBe(false)
 })
+
+it('limita el dominio propio a la beta y valida el origen en cada escritura', async () => {
+  const origin = 'https://besttofriendo.com'
+  const response = new Response('{}')
+  response.headers.getAll = () => []
+  const fetch = vi.fn(async () => response)
+  vi.stubGlobal('fetch', fetch)
+  const post = { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' } }
+  const call = (path, options) => onRequest({ env, request: new Request(origin + path, options) })
+  expect((await call('/api/auth/register', post)).status).toBe(404)
+  expect((await call('/api/auth/confirmation', { ...post, headers: { Origin: site } })).status).toBe(403)
+  expect((await call('/api/tournaments/id/publication', post)).status).toBe(404)
+  expect(fetch).not.toHaveBeenCalled()
+  expect((await call('/api/auth/confirmation', post)).status).toBe(200)
+  expect(fetch.mock.calls[0][1].headers.get('Origin')).toBe(origin)
+  expect((await call('/api/decks?archived=false')).status).toBe(200)
+  expect((await call('/api/registrations')).status).toBe(200)
+})

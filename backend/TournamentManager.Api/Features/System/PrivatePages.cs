@@ -4,19 +4,20 @@ using TournamentManager.Api.Features.Finance;
 
 namespace TournamentManager.Api.Features.System;
 
-// Staging has a single tenant and a single invited, already verified account.
-public sealed class PrivatePages(IConfiguration config)
+public sealed class PrivatePages(IConfiguration config, TournamentManager.Application.Features.Identity.BetaInvitations invitations)
 {
     public static bool IsWorkspace(HttpRequest request) =>
         request.Path.StartsWithSegments("/api/games") ||
         request.Path.StartsWithSegments("/api/tournaments");
 
-    private static bool BetaRoute(HttpRequest request)
+    private bool BetaRoute(HttpRequest request)
     {
+        if (invitations.CustomDomain && (request.Path.StartsWithSegments("/api/decks") ||
+            request.Path.StartsWithSegments("/api/registrations"))) return true;
         if (IsWorkspace(request))
         {
             var segments = request.Path.Value!.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            return !segments.Any(segment => segment.Equals("registration-link", StringComparison.OrdinalIgnoreCase)
+            return !segments.Any(segment => (!invitations.CustomDomain && segment.Equals("registration-link", StringComparison.OrdinalIgnoreCase))
                 || segment.Equals("publication", StringComparison.OrdinalIgnoreCase));
         }
         return (request.Method, request.Path.Value) switch
@@ -28,9 +29,8 @@ public sealed class PrivatePages(IConfiguration config)
         };
     }
 
-    public bool Invited(string? email) =>
-        !string.IsNullOrWhiteSpace(email) &&
-        string.Equals(config["Deployment:InvitedEmail"], email.Trim(), StringComparison.OrdinalIgnoreCase);
+    public bool Invited(string? email) => invitations.Recipient(email) is not null;
+    public bool IsInvitedOrganizer(string? email) => invitations.IsInvitedOrganizer(email);
 
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {

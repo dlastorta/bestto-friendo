@@ -6,6 +6,8 @@
 
 ### Sin publicar
 
+- Acceso por invitación en besttofriendo.com con correo verificado, biblioteca personal y organización de torneos.
+
 - La beta verifica las migraciones de Neon antes del despliegue de la API. Los cambios destructivos requieren revisión manual.
 
 - Al ingresar desde Mi cuenta se abre Inicio. El administrador puede editar las facciones y los límites de cada juego. El organizador puede corregir los mazos de invitados antes del inicio con motivo e historial.
@@ -69,6 +71,8 @@ Las entradas siguen el orden de integración en `main`. Las fechas corresponden 
 ## English
 
 ### Unreleased
+
+- Invitation-only access on besttofriendo.com with verified email, personal decks and tournament management.
 
 - The beta checks Neon migrations before deploying the API. Destructive changes require manual review.
 

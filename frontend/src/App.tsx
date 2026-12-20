@@ -107,15 +107,16 @@ export default function App({ hostname = location.hostname }: { hostname?: strin
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  const restricted = hostname.endsWith('.pages.dev')
-  if (restricted && hostname !== 'bestto-friendo.pages.dev')
+  const invitedBeta = hostname === 'besttofriendo.com'
+  const restricted = invitedBeta || hostname.endsWith('.pages.dev')
+  if (!invitedBeta && restricted && hostname !== 'bestto-friendo.pages.dev')
     return <main className="main-content"><h1>Vista previa</h1><p>Esta versión no se conecta a la API de pruebas.</p></main>
   return !restricted && current.publicId !== null
     ? <PublicTournament key={current.publicId} id={current.publicId} />
-    : <Workspace requested={current.page} restricted={restricted} />
+    : <Workspace requested={current.page} restricted={restricted} invitedBeta={invitedBeta} />
 }
 
-function Workspace({ requested, restricted }: { requested: string; restricted: boolean }) {
+function Workspace({ requested, restricted, invitedBeta }: { requested: string; restricted: boolean; invitedBeta: boolean }) {
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [sessionKey, setSessionKey] = useState(0)
   const [admin, setAdmin] = useState(false)
@@ -140,6 +141,10 @@ function Workspace({ requested, restricted }: { requested: string; restricted: b
     ...(profile?.canOrganizeTournaments ? [
       ['catalogo', 'Catálogo', 'Crear juegos y configurar formatos'],
       ['torneos', 'Mis torneos', 'Inscribir jugadores a mano y gestionar rondas'],
+    ] : []),
+    ...(invitedBeta && profile ? [
+      ['inscripciones', 'Mis inscripciones', 'Inscribirme por enlace y presentar mi mazo'],
+      ['mazos', 'Mis mazos', 'Crear y editar listas de cartas'],
     ] : []),
     ['perfil', 'Mi cuenta', 'Ingresar o recuperar el acceso'],
     ['estado', 'Estado de los servicios', 'Comprobar la API y la base de datos'],
@@ -177,7 +182,7 @@ function Workspace({ requested, restricted }: { requested: string; restricted: b
       <div className="page-name">{title}</div>
       {page === 'inicio' && <>
         <h1>{profile ? 'Hola, ' + profile.displayName : 'Bestto Friendo'}</h1>
-        {restricted && <p className="lead">{profile ? 'Creá un juego en Catálogo. Después creá un torneo, configurá sus reglas y agregá jugadores en Inscripciones.' : 'Beta privada para el organizador. Ingresá desde Mi cuenta. Los jugadores se anotan en persona.'}</p>}
+        {restricted && <p className="lead">{profile ? 'Creá un juego en Catálogo. Después creá un torneo, configurá sus reglas y agregá jugadores en Inscripciones.' : invitedBeta ? 'Beta por invitación. Abrí Mi cuenta y pedí la verificación con tu correo invitado.' : 'Beta privada para el organizador. Ingresá desde Mi cuenta. Los jugadores se anotan en persona.'}</p>}
         {(profile || restricted) && <div className="shortcuts">{links.slice(1).map(([id, label, description]) =>
           <a key={id} href={'#' + id}><strong>{label} <span aria-hidden="true">↗</span></strong>{description}</a>)}</div>}
       </>}
@@ -190,7 +195,7 @@ function Workspace({ requested, restricted }: { requested: string; restricted: b
       </div>
       {!restricted && page === 'inicio' && <details className="diagnostics"><summary>Estado de los servicios</summary><Services /></details>}
       {page === 'administracion' && admin && profile && <ClientModules key={profile.id} />}
-      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts manualOnly={restricted} key={profile.id} onAccessLost={expire} />}
+      {page === 'torneos' && profile?.canOrganizeTournaments && <TournamentDrafts manualOnly={restricted && !invitedBeta} hidePublication={restricted} key={profile.id} onAccessLost={expire} />}
       {page === 'mazos' && profile && <DeckLibrary key={profile.id} onSessionExpired={expire} />}
       {page === 'inscripciones' && profile && <Registrations key={profile.id} onSessionExpired={expire} />}
       {page === 'catalogo' && <>

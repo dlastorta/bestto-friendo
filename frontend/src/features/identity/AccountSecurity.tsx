@@ -76,8 +76,8 @@ export function AccountSecurity({ signedIn, onSessionEnded, privateBeta = false 
         <button>Recuperar contraseña</button>
         <button type="button" disabled={!email} onClick={() => void run(async () => {
           await identityRequest('/api/auth/confirmation', 'POST', { email })
-          setMessage('Si la cuenta necesita verificación, recibirá un enlace por email.')
-        })}>Reenviar verificación</button>
+          setMessage(privateBeta ? 'Si el correo está invitado y pendiente de verificación, vas a recibir un enlace. Si ya lo verificaste, usá Recuperar contraseña.' : 'Si la cuenta necesita verificación, recibirá un enlace por email.')
+        })}>{privateBeta ? 'Solicitar verificación' : 'Reenviar verificación'}</button>
       </form>
       {google && !methods?.hasGoogle && <button onClick={() => void run(googleStart)}>{signedIn ? 'Vincular Google a mi cuenta' : 'Continuar con Google'}</button>}
       {signedIn && methods?.hasGoogle && <>

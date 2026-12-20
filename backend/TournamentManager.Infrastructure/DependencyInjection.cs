@@ -82,6 +82,12 @@ public static class DependencyInjection
                 "Resend" => ActivatorUtilities.CreateInstance<ResendAccountEmail>(provider),
                 _ => throw new InvalidOperationException("Proveedor de correo de cuentas desconocido.")
             });
+        services.AddSingleton(provider =>
+        {
+            var settings = provider.GetRequiredService<IConfiguration>();
+            return new BetaInvitations(settings["Deployment:InvitedEmail"], settings["Deployment:InvitedOrganizers"],
+                settings["Accounts:PublicBaseUrl"]);
+        });
         services.AddScoped<IAccountAccess, AccountAccess>();
         services.AddScoped<IPlayerProfiles, PlayerProfiles>();
         services.AddScoped<IDatabaseReadinessProbe, PostgresReadinessProbe>();

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.DataProtection;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
@@ -16,6 +18,53 @@ public sealed class PostgresAccountSecurityTests
         var link = body.Split('\n').Single(line => line.StartsWith("http"));
         var query = QueryHelpers.ParseQuery(link[(link.IndexOf('?') + 1)..]);
         return new(query["email"], query["token"]);
+    }
+
+    [PostgresFact]
+    public async Task InvitedBetaUsesMailboxProofBeforeOrganizerAccess()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            DataProtectionProvider.Create(directory).CreateProtector("test").Protect("test");
+            File.Move(Assert.Single(directory.GetFiles("*.xml")).FullName, Path.Combine(directory.FullName, "beta-key.xml"));
+            var mailbox = new TestMailbox();
+            const string origin = "https://besttofriendo.com";
+            var key = Guid.NewGuid().ToString("N");
+            var email = $"invited-{Guid.NewGuid():N}@example.test";
+            using var factory = AccountTestFactory.Create(mailbox).WithWebHostBuilder(b =>
+            {
+                b.UseEnvironment("Staging");
+                b.UseSetting("Accounts:PublicBaseUrl", origin);
+                b.UseSetting("Deployment:PrivatePages", "true");
+                b.UseSetting("Deployment:OrganizerBeta", "true");
+                b.UseSetting("Deployment:KeyDirectory", directory.FullName);
+                b.UseSetting("Deployment:PagesKey", key);
+                b.UseSetting("Deployment:InvitedEmail", "owner@example.test");
+                b.UseSetting("Deployment:InvitedOrganizers", email);
+                b.UseSetting("Accounts:EmailProvider", "Resend");
+                b.UseSetting("Accounts:Resend:ApiKey", "test-key");
+            });
+            using var client = factory.CreateClient(new() { BaseAddress = new("https://render.example.test") });
+            client.DefaultRequestHeaders.Add("Origin", origin);
+            client.DefaultRequestHeaders.Add("X-Pages-Key", key);
+            await IdentityTestSupport.SetCsrfAsync(client);
+            (await client.PostAsJsonAsync("/api/auth/confirmation", new EmailRequest("outside@example.test"))).EnsureSuccessStatusCode();
+            Assert.Empty(mailbox.Messages);
+            var login = new LoginAccount(email, "new test password");
+            (await client.PostAsJsonAsync("/api/auth/confirmation", login)).EnsureSuccessStatusCode();
+            Assert.Contains(origin + "/#account-confirm", Assert.Single(mailbox.Messages).Body);
+            (await client.PostAsJsonAsync("/api/auth/confirm-email", Token(mailbox, email))).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login", login)).StatusCode);
+            (await client.PostAsJsonAsync("/api/auth/recovery", new EmailRequest(email))).EnsureSuccessStatusCode();
+            (await client.PostAsJsonAsync("/api/auth/reset-password", new ResetAccountPassword(email, Token(mailbox, email).Token, login.Password))).EnsureSuccessStatusCode();
+            (await client.PostAsJsonAsync("/api/auth/login", login)).EnsureSuccessStatusCode();
+            var profile = await client.GetFromJsonAsync<PlayerProfile>("/api/me");
+            Assert.True(profile!.CanManageCatalog && profile.CanOrganizeTournaments);
+            (await client.GetAsync("/api/decks")).EnsureSuccessStatusCode();
+            (await client.GetAsync("/api/registrations")).EnsureSuccessStatusCode();
+        }
+        finally { directory.Delete(true); }
     }
 
     [PostgresFact]

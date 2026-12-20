@@ -106,3 +106,12 @@ it('abre el catálogo por enlace y filtra sin cargar torneos privados', async ()
   expect(request.mock.calls.some(([url]) => url.startsWith('/api/tournaments'))).toBe(false)
   history.replaceState(null, '', '/')
 })
+
+it('el dominio propio ofrece verificación por invitación sin registro general', async () => {
+  history.replaceState(null, '', '/#perfil')
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401 })))
+  render(<App hostname="besttofriendo.com" />)
+  expect(await screen.findByText('Solicitar verificación')).toBeInTheDocument()
+  expect(screen.queryByText('Registrarme')).toBeNull()
+  expect(screen.queryByText('Continuar con Google')).toBeNull()
+})

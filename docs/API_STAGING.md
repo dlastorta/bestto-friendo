@@ -103,3 +103,28 @@ Pages se publica con el formulario privado, pero la API decide el acceso.
   de cuentas antes de admitir usuarios. No copiar claves de desarrollo.
 - Comprobar disponibilidad en `/api/health/ready`, sesión, CSRF y persistencia
   después de reiniciar. No habilitar Swagger en Staging.
+
+## Beta por invitación en besttofriendo.com
+
+Esta variante reemplaza la prueba de buzón único al configurar en Render
+Accounts__PublicBaseUrl=https://besttofriendo.com (sin barra final). Conservar
+PrivatePages, OrganizerBeta, la clave de Pages y la protección de cookies.
+Mantener Deployment__InvitedEmail para el titular y sus roles persistidos.
+Configurar Deployment__InvitedOrganizers en Render con correos separados por
+comas. Ausente o vacío admite solo al titular. Nunca publicar la lista ni
+incluirla en Vite. Usar únicamente direcciones de confianza, pues cada invitado
+puede administrar el catálogo compartido y organizar sus propios torneos.
+
+Verificar antes el dominio en Resend y activar el certificado de Pages. El
+remitente es noreply@besttofriendo.com. La API conserva el registro general
+cerrado. Desde Mi cuenta, solicitar verificación, confirmar el email y usar
+Recuperar contraseña para elegir la primera clave. El perfil inicial se llama
+Jugador y puede editarse. La contraseña inicial aleatoria no se envía ni se
+acepta una clave propuesta antes de verificar la casilla.
+
+Los permisos adicionales son exclusivos del entorno de beta y se validan en
+cada petición. Quitar la dirección de la lista y redesplegar revoca la sesión
+sin borrar el historial. No se otorgan permisos de plataforma ni acceso a
+torneos ajenos. La publicación pública y Google siguen deshabilitados.
+Probar con una dirección invitada controlada antes de distribuir el enlace.
+Para volver a la prueba original, quitar la lista y restaurar la URL de Pages.

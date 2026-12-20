@@ -5,12 +5,11 @@ using TournamentManager.Application.Features.Identity;
 
 namespace TournamentManager.Infrastructure.Identity;
 
-internal sealed class ResendAccountEmail(IHttpClientFactory clients, IConfiguration config) : IAccountEmail
+internal sealed class ResendAccountEmail(IHttpClientFactory clients, IConfiguration config, BetaInvitations invitations) : IAccountEmail
 {
     public async Task SendAsync(string email, string subject, string body, CancellationToken ct)
     {
-        // The sandbox sender must only deliver to the invited mailbox, even outside the HTTP flow.
-        var recipient = config["Deployment:InvitedEmail"]?.Trim();
+        var recipient = invitations.Recipient(email);
         var key = config["Accounts:Resend:ApiKey"];
         if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(recipient) ||
             !string.Equals(email.Trim(), recipient, StringComparison.OrdinalIgnoreCase))
@@ -21,7 +20,7 @@ internal sealed class ResendAccountEmail(IHttpClientFactory clients, IConfigurat
         {
             Content = JsonContent.Create(new
             {
-                from = "Bestto Friendo <onboarding@resend.dev>",
+                from = invitations.CustomDomain ? "Bestto Friendo <noreply@besttofriendo.com>" : "Bestto Friendo <onboarding@resend.dev>",
                 to = new[] { recipient },
                 subject,
                 text = body

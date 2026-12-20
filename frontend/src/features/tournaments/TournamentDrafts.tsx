@@ -15,7 +15,7 @@ import { SwissRounds } from './SwissRounds'
 import { Standings } from './Standings'
 import { TournamentLifecycle } from './TournamentLifecycle'
 
-export function TournamentDrafts({ onAccessLost, manualOnly = false }: { manualOnly?: boolean; onAccessLost: () => void }) {
+export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublication = manualOnly }: { hidePublication?: boolean; manualOnly?: boolean; onAccessLost: () => void }) {
   const [path, setPath] = useState(() => location.hash)
   const [, detailId, section] = path.startsWith('#torneos/') ? path.split('/') : []
   useEffect(() => {
@@ -103,7 +103,7 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false }: { manualO
           <TournamentStart key={`start-${selected.id}-${selected.status}`} tournament={selected} onAccessLost={onAccessLost} onSaved={value => { setSelected(value); setReload(n => n + 1) }} />
           <TournamentRulesEditor key={`${selected.id}-${selected.rulesVersion}-${selected.status}`} tournament={{ ...selected, rules: selected.startedRules ?? selected.rules }} onSaved={setSelected} onAccessLost={onAccessLost} />
           <TournamentLifecycle key={`lifecycle-${selected.id}-${selected.status}`} tournament={selected} onAccessLost={onAccessLost} onSaved={value => { setSelected(value); setReload(n => n + 1) }} />
-          {!manualOnly && <TournamentPublication key={`publication-${selected.id}-${selected.status}-${selected.publicationVersion}`} tournament={selected} onSaved={value => { setSelected(value); setReload(n => n + 1) }} onAccessLost={onAccessLost} />}
+          {!hidePublication && <TournamentPublication key={`publication-${selected.id}-${selected.status}-${selected.publicationVersion}`} tournament={selected} onSaved={value => { setSelected(value); setReload(n => n + 1) }} onAccessLost={onAccessLost} />}
           </>}
           {tab === 'inscripciones' && <TournamentParticipants manualOnly={manualOnly} game={games.find(g => g.id === selected.gameId)} version={selected.participationVersion} onSaved={setSelected} key={`participants-${selected.id}-${selected.status}`} tournamentId={selected.id} status={selected.status} onAccessLost={onAccessLost} />}
           {tab === 'finanzas' && <TournamentFinance initiallyOpen key={`finance-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}

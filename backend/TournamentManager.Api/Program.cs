@@ -94,8 +94,11 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
             if (account is null || context.Principal?.FindFirstValue("session-version") != account.SecurityStamp) { context.RejectPrincipal(); return; }
             var identity = (ClaimsIdentity)context.Principal!.Identity!;
             foreach (var role in identity.FindAll(ClaimTypes.Role).ToArray()) identity.RemoveClaim(role);
-            if (account.CanManageCatalog) identity.AddClaim(new Claim(ClaimTypes.Role, "CatalogAdmin"));
-            if (account.CanOrganizeTournaments) identity.AddClaim(new Claim(ClaimTypes.Role, "TournamentOrganizer"));
+            // Only verified sessions on the staging tenant can use server-assigned invitations.
+            var invitedOrganizer = organizerBeta && context.HttpContext.RequestServices.GetRequiredService<PrivatePages>()
+                .IsInvitedOrganizer(identity.FindFirst("staging-invite")?.Value);
+            if (account.CanManageCatalog || invitedOrganizer) identity.AddClaim(new Claim(ClaimTypes.Role, "CatalogAdmin"));
+            if (account.CanOrganizeTournaments || invitedOrganizer) identity.AddClaim(new Claim(ClaimTypes.Role, "TournamentOrganizer"));
         };
         options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = 401; return Task.CompletedTask; };
         options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = 403; return Task.CompletedTask; };

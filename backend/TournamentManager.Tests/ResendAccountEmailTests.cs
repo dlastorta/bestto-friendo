@@ -38,6 +38,25 @@ public sealed class ResendAccountEmailTests
                 .ConfigurePrimaryHttpMessageHandler(() => mailbox));
         });
 
+    [Fact]
+    public async Task VerifiedDomainUsesOnlyExactInvitations()
+    {
+        using var mailbox = new Mailbox(HttpStatusCode.OK);
+        using var factory = Factory(mailbox).WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Accounts:PublicBaseUrl", "https://besttofriendo.com");
+            builder.UseSetting("Deployment:InvitedOrganizers", "first@example.test, second@example.test");
+        });
+        using var scope = factory.Services.CreateScope();
+        var email = scope.ServiceProvider.GetRequiredService<IAccountEmail>();
+        await email.SendAsync("SECOND@example.test", "Test", "Test", default);
+        using var json = JsonDocument.Parse(mailbox.Payload!);
+        Assert.Equal("Bestto Friendo <noreply@besttofriendo.com>", json.RootElement.GetProperty("from").GetString());
+        Assert.Equal("second@example.test", Assert.Single(json.RootElement.GetProperty("to").EnumerateArray()).GetString());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => email.SendAsync("second@example.test.invalid", "Test", "Test", default));
+        Assert.Equal(1, mailbox.Requests);
+    }
+
     [Theory]
     [InlineData("Verificar tu email", "confirm")]
     [InlineData("Recuperar tu cuenta", "reset")]

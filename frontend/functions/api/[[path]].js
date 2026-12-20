@@ -1,16 +1,21 @@
-const site = 'https://bestto-friendo.pages.dev'
+const legacy = 'https://bestto-friendo.pages.dev'
+const custom = 'https://besttofriendo.com'
 const api = 'https://bestto-friendo-api-staging.onrender.com'
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 const reject = status => new Response(null, { status, headers })
 
 export async function onRequest({ request, env }) {
   const { origin, pathname, search } = new URL(request.url)
-  if (origin !== site || (search && !(pathname === '/api/tournaments' && request.method === 'GET' &&
+  const site = origin === custom ? custom : legacy
+  const deckFilter = origin === custom && pathname === '/api/decks' && request.method === 'GET' &&
+    /^\?(archived=(true|false)(&gameId=[a-f0-9-]{36})?|gameId=[a-f0-9-]{36})$/i.test(search)
+  if (origin !== site || (search && !deckFilter && !(pathname === '/api/tournaments' && request.method === 'GET' &&
     /^\?gameId=[a-f0-9-]{36}$/i.test(search)))) return reject(404)
   const health = pathname === '/api/health/live' || pathname === '/api/health/ready'
   const account = /^\/api\/auth\/(login|logout|confirmation|recovery|confirm-email|reset-password)$/.test(pathname)
-  const workspace = /^\/api\/(games|tournaments)(\/[a-zA-Z0-9-]+)*$/.test(pathname) &&
-    !/\/(registration-link|publication)(\/|$)/i.test(pathname)
+  const workspace = origin === custom
+    ? /^\/api\/(games|tournaments|decks|registrations)(\/[a-zA-Z0-9-]+)*$/.test(pathname) && !/\/publication(\/|$)/i.test(pathname)
+    : /^\/api\/(games|tournaments)(\/[a-zA-Z0-9-]+)*$/.test(pathname) && !/\/(registration-link|publication)(\/|$)/i.test(pathname)
   if (!health && !account && !workspace && pathname !== '/api/me' && pathname !== '/api/auth/csrf') return reject(404)
   const methods = account ? ['POST'] : workspace ? ['GET', 'POST', 'PUT'] : pathname === '/api/me' ? ['GET', 'PUT'] : ['GET']
   if (!methods.includes(request.method)) return reject(405)

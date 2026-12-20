@@ -80,8 +80,17 @@ public static class AccountSecurityEndpoints
                 return await next(context);
             });
         group.MapGet("/providers", (IConfiguration config) => Results.Ok(new { google = GoogleEnabled(config) }));
-        group.MapPost("/confirmation", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>
+        group.MapPost("/confirmation", async (EmailRequest command, IAccountRecovery recovery,
+            RegisterAccountHandler registration, HttpContext context, CancellationToken ct) =>
         {
+            if (context.RequestServices.GetService<PrivatePages>()?.IsInvitedOrganizer(command.Email) == true)
+            {
+                // Only the mailbox holder can establish a usable password after confirmation.
+                var password = Convert.ToHexString(global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) + "a1!";
+                var result = await registration.HandleAsync(new(command.Email, password, "Jugador"), ct);
+                if (result.Succeeded) return Results.NoContent();
+                if (!result.Conflict) return Results.Problem(statusCode: 503, title: "No se pudo preparar la cuenta.");
+            }
             await recovery.RequestAsync(command.Email, false, ct); return Results.NoContent();
         }).RequireRateLimiting("email");
         group.MapPost("/recovery", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>

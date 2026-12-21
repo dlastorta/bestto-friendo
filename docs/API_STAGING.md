@@ -128,3 +128,30 @@ sin borrar el historial. No se otorgan permisos de plataforma ni acceso a
 torneos ajenos. La publicación pública y Google siguen deshabilitados.
 Probar con una dirección invitada controlada antes de distribuir el enlace.
 Para volver a la prueba original, quitar la lista y restaurar la URL de Pages.
+
+### Bienvenida individual desde el dominio
+
+La lista de Render habilita el acceso. El envío es una operación manual separada.
+Usar Node 24 LTS o posterior en una única máquina con el mismo usuario.
+Verificar el despliegue activo y revisar los envíos previos en Resend antes
+del primer lote. En una sesión privada configurar `Deployment__InvitedOrganizers`
+con la lista vigente y `BETA_RECIPIENTS` solo con los destinatarios solicitados
+que aún no tengan invitación. Ambas listas se separan por comas. Se ignoran
+mayúsculas y espacios exteriores, se conservan puntos y alias.
+
+1. Validar con `node scripts/beta-welcome.mjs` sin enviar.
+2. Ejecutar `./scripts/send-beta-welcome.ps1` desde PowerShell 7 en Windows.
+   Ingresar una clave temporal de Resend de solo envío para besttofriendo.com
+   en el prompt oculto. No reutilizar la clave de la API. Revocar la temporal
+   al terminar. La alternativa en otros sistemas es inyectar `RESEND_API_KEY`
+   desde el gestor de secretos y ejecutar `node scripts/beta-welcome.mjs --send`.
+3. Verificar la entrega en Resend. Aceptado significa que Resend devolvió un
+   identificador. El número de fila corresponde al orden de direcciones únicas.
+
+Conservar y proteger `~/.bestto-friendo/welcome.sqlite` fuera de Git. Contiene
+huellas de direcciones, estado, hora de reserva e identificador de Resend.
+La reserva se escribe antes de cada petición. Si el estado es incierto,
+el proceso se detiene. Revisar el proveedor y excluir esa dirección al continuar
+con el resto. No borrar el registro para reintentar. Otra máquina sin la misma
+base pierde la protección local una vez vencida la [idempotencia de Resend](https://resend.com/docs/dashboard/emails/idempotency-keys).
+Probar sin red con `node --test scripts/beta-welcome.test.mjs`.

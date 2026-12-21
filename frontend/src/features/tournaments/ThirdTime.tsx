@@ -1,3 +1,5 @@
+import { ActionError } from '../ActionError'
+import { safeFetch, failureMessage } from '../request'
 import { useEffect, useState, type FormEvent } from 'react'
 import { csrfHeaders } from '../identity/api'
 
@@ -24,7 +26,7 @@ export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }:
   const [attended, setAttended] = useState(false)
   const [reason, setReason] = useState('')
   async function request(path = '', body?: object, method = 'GET'): Promise<View> {
-    const result = await fetch(`/api/tournaments/${tournamentId}/third-time${path}`, {
+    const result = await safeFetch(`/api/tournaments/${tournamentId}/third-time${path}`, {
       method, credentials: 'same-origin', cache: 'no-store',
       headers: body ? await csrfHeaders() : { Accept: 'application/json' },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -32,7 +34,7 @@ export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }:
     const payload = await result.json().catch(() => ({}))
     if (result.status === 403 && payload.code === 'module_read_only') throw new ReadOnly(payload.message)
     if ([401, 403, 404].includes(result.status)) throw new AccessLost('Ya no tenés acceso a este evento.')
-    if (!result.ok) throw new Error(payload.message ?? 'No se pudo guardar el evento.')
+    if (!result.ok) throw new Error(failureMessage(result, payload?.message))
     return payload as View
   }
   function accept(value: View) {
@@ -73,7 +75,7 @@ export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }:
     <h3>Tercer tiempo</h3>
     <button onClick={() => setOpen(value => !value)}>{open ? 'Ocultar tercer tiempo' : 'Ver tercer tiempo'}</button>
     {open && <>
-      {error && <p role="alert">{error}</p>}
+      {error && <ActionError message={error} />}
       <button disabled={busy} onClick={() => { setError(''); setRefresh(v => v + 1) }}>Recargar evento</button>
       {view && <>
         {!view.enabled && <p>Tercer tiempo en solo lectura. La empresa proveedora administra su habilitación.</p>}

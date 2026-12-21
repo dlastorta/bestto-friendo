@@ -12,6 +12,7 @@ describe('torneos en borrador', () => {
   it('crea con CSRF, lista, filtra y consulta el borrador', async () => {
     let exists = false
     const requests = vi.fn(async (url: string, options?: RequestInit) => {
+      if (url.endsWith('format-suggestion?players=17')) return response({ estimatedPlayers: 17, swissRounds: 5, topEight: true })
       if (url === '/api/games') return response([game])
       if (url === '/api/auth/csrf') return response({ token: 'csrf' })
       if (url === '/api/tournaments' && options?.method === 'POST') { exists = true; return response(draft, 201) }
@@ -24,11 +25,15 @@ describe('torneos en borrador', () => {
     await screen.findByText('No hay torneos para este filtro.')
     fireEvent.change(screen.getByLabelText('Nombre del torneo'), { target: { value: draft.name } })
     fireEvent.change(screen.getByLabelText('Juego del torneo'), { target: { value: game.id } })
+    fireEvent.change(screen.getByLabelText('Jugadores estimados'), { target: { value: '17' } })
+    await waitFor(() => expect(screen.getByLabelText('Rondas suizas')).toHaveValue(5))
+    expect(screen.getByLabelText('Jugar Top 8')).toBeChecked()
+    fireEvent.change(screen.getByLabelText('Rondas suizas'), { target: { value: '4' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear torneo' }))
     expect(await screen.findByRole('heading', { name: 'Detalle del torneo' })).toBeInTheDocument()
     expect(requests).toHaveBeenCalledWith('/api/tournaments', expect.objectContaining({
       method: 'POST', credentials: 'same-origin', headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }),
-      body: JSON.stringify({ name: draft.name, gameId: game.id }),
+      body: JSON.stringify({ name: draft.name, gameId: game.id, format: { estimatedPlayers: 17, swissRounds: 4, topEight: true } }),
     }))
     expect(screen.queryByRole('link', { name: 'Rondas' })).toBeNull()
     fireEvent.click(screen.getByRole('link', { name: 'Tercer tiempo' }))
@@ -50,6 +55,7 @@ describe('torneos en borrador', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
       if (url === '/api/games') return response([game])
       if (url === '/api/auth/csrf') return response({ token: 'csrf' })
+      if (url.includes('/format-suggestion')) return response({ estimatedPlayers: 8, swissRounds: 3, topEight: false })
       if (options?.method === 'POST') return response({ errors: { tournament: ['El juego no existe.'] } }, 400)
       return response([])
     }))
@@ -57,6 +63,8 @@ describe('torneos en borrador', () => {
     await screen.findByText('No hay torneos para este filtro.')
     fireEvent.change(screen.getByLabelText('Nombre del torneo'), { target: { value: draft.name } })
     fireEvent.change(screen.getByLabelText('Juego del torneo'), { target: { value: game.id } })
+    fireEvent.change(screen.getByLabelText('Jugadores estimados'), { target: { value: '8' } })
+    await waitFor(() => expect(screen.getByLabelText('Rondas suizas')).toHaveValue(3))
     fireEvent.click(screen.getByRole('button', { name: 'Crear torneo' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('El juego no existe.')
     expect(screen.getByLabelText('Nombre del torneo')).toHaveValue(draft.name)

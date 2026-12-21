@@ -57,6 +57,7 @@ public sealed class SwissRound
         if (matches.Any(m => m.TournamentId != tournament.Id) || byes.Any(b => b.TournamentId != tournament.Id))
             throw new TournamentRuleViolationException("Las asignaciones deben pertenecer al torneo.");
         var number = RoundProgress.NextRound(matches, byes);
+        if (number > tournament.SwissRounds) throw new TournamentConflictException("Ya se completaron las rondas previstas.");
         if (expectedRound != number) throw new TournamentConflictException("Las rondas cambiaron. Recargá antes de generar.");
         if (participants.Count < 2 || participants.Distinct().Count() != participants.Count)
             throw new TournamentRuleViolationException("Se necesitan al menos dos participantes distintos.");

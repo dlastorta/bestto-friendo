@@ -1,9 +1,11 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError, csrfHeaders } from '../identity/api'
 import { deckRequest, type DeckSummary } from '../decks/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
 import type { Game } from '../games/api'
 import type { Tournament } from './api'
+import { safeFetch, failureMessage } from '../request'
 import { Standings } from './Standings'
 
 type Entry = { tournamentId: string; name: string; gameId: string; hasPresentedDeck: boolean }
@@ -13,7 +15,7 @@ type Invitation = { tournamentId: string; name: string; gameId: string; status: 
 type GuestDeck = { name: string; listText: string; factionIds: string[]; presentationVersion: number }
 
 export async function registrationRequest<T>(path = '', body?: unknown): Promise<T> {
-  const response = await fetch(`/api/registrations${path}`, {
+  const response = await safeFetch(`/api/registrations${path}`, {
     method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
     headers: body === undefined ? { Accept: 'application/json' } : await csrfHeaders(),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -21,13 +23,13 @@ export async function registrationRequest<T>(path = '', body?: unknown): Promise
   if (response.status === 401) throw new AuthenticationError()
   if (!response.ok) {
     const error = await response.json().catch(() => ({})) as { message?: string; errors?: Record<string, string[]> }
-    throw new Error(error.message ?? Object.values(error.errors ?? {}).flat()[0] ?? 'No se pudo completar la inscripción.')
+    throw new Error(failureMessage(response, error?.message ?? Object.values(error?.errors ?? {}).flat()[0]))
   }
   return response.json() as Promise<T>
 }
 
-export function TournamentParticipants({ manualOnly = false, tournamentId, status = 'Draft', onAccessLost, game, version, onSaved }: {
-  manualOnly?: boolean; tournamentId: string; status?: string; onAccessLost: () => void
+export function TournamentParticipants({ guestId, manualOnly = false, tournamentId, status = 'Draft', onAccessLost, game, version, onSaved }: {
+  guestId?: string; manualOnly?: boolean; tournamentId: string; status?: string; onAccessLost: () => void
   game?: Game; version?: number; onSaved?: (value: Tournament) => void
 }) {
   const [name, setName] = useState('')
@@ -52,11 +54,19 @@ export function TournamentParticipants({ manualOnly = false, tournamentId, statu
   async function refreshParticipants() {
     const result = await tournamentRequest<typeof participants>(`/${tournamentId}/participants`)
     if (mounted.current) setParticipants(result)
+    return result
   }
   useEffect(() => {
-    if (onSaved) void run(refreshParticipants)
+    if (onSaved) void run(async () => {
+      const result = await refreshParticipants()
+      if (!mounted.current) return
+      if (guestId && status === 'Draft' && result.some(p => p.playerId === guestId && p.isGuest && !p.hasPresentedDeck))
+        setEditing(guestId)
+    })
   }, [tournamentId])
 
+  const deckName = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (!busy && editing && !error) deckName.current?.focus() }, [editing, busy, game, error])
   async function openDeck(playerId: string, presented: boolean) {
     setMessage('')
     const deck = presented ? await tournamentRequest<GuestDeck>(`/${tournamentId}/guests/${playerId}/deck`) : null
@@ -87,16 +97,16 @@ export function TournamentParticipants({ manualOnly = false, tournamentId, statu
         onChange={event => setName(event.target.value)} /></label>
       <button disabled={busy || version === undefined}>Inscribir invitado</button>
     </form>}
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{message} <a href={'#torneos/' + tournamentId + '/general'}>Revisar inicio del torneo</a></p>}
     <h4>Inscripciones</h4>
     {!manualOnly && <p>Compartí el enlace con los jugadores. Solo ellos pueden ver sus listas.</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     {!manualOnly && <button disabled={busy || status !== 'Draft'} onClick={() => void run(async () => {
       const result = await tournamentRequest<{ token: string }>(`/${tournamentId}/registration-link`, {})
       if (mounted.current) setLink(`${window.location.origin}/#inscripcion=${result.token}`)
     })}>Obtener enlace de inscripción</button>}
     {link && <label>Enlace de inscripción<input readOnly value={link} /></label>}
-    <button disabled={busy} onClick={() => void run(refreshParticipants)}>Consultar inscriptos</button>
+    <button disabled={busy} onClick={() => void run(async () => { await refreshParticipants() })}>Consultar inscriptos</button>
     <ul className="tournament-list">{participants.map(p => <li key={p.playerId}>
       {p.displayName} · {p.hasPresentedDeck ? 'Mazo presentado' : 'Mazo pendiente'}{p.isGuest && ' · Invitado'}
       {status === 'Draft' && p.isGuest && game && (
@@ -110,7 +120,7 @@ export function TournamentParticipants({ manualOnly = false, tournamentId, statu
               ...(guestDeck && { reason: data.get('reason'), expectedPresentationVersion: guestDeck.presentationVersion }),
             }, guestDeck ? 'Mazo actualizado. Se conservó la presentación anterior.' : 'Mazo presentado.', guestDeck ? 'PUT' : 'POST'))
           }}>
-            <label>Nombre del mazo<input name="name" defaultValue={guestDeck?.name} required minLength={2} maxLength={120} /></label>
+            <label>Nombre del mazo<input ref={deckName} name="name" defaultValue={guestDeck?.name} required minLength={2} maxLength={120} /></label>
             <fieldset><legend>Facciones ({game.minimumFactions} a {game.maximumFactions})</legend>
               {game.factions.filter(f => !f.disabled).map(f => <label key={f.id}>
                 <input type="checkbox" name="faction" value={f.id} defaultChecked={guestDeck?.factionIds.includes(f.id)} /> {f.name}</label>)}
@@ -182,7 +192,7 @@ export function Registrations({ onSessionExpired }: { onSessionExpired: () => vo
   return <section className="tournaments-section" aria-label="Mis inscripciones">
     <h2>Mis inscripciones</h2>
     <p>Podés inscribirte sin mazo. Debés presentarlo antes del inicio; solo vos podés ver su lista.</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <fieldset disabled={busy}>
       <label>Código del enlace<input value={token} onChange={e => { setToken(e.target.value); setInvitation(null) }} /></label>
       <button disabled={!token} onClick={() => void run(async () => {

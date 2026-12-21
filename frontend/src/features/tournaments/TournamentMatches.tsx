@@ -1,12 +1,23 @@
+import { QuickResult } from './QuickResult'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
 
 type Result = { number: number; outcome: string; kind: string; reason: string; actorPlayerId: string; recordedAt: string; playerOnePoints: number; playerTwoPoints: number }
-type Match = { id: string; round: number; playerOneId: string; playerTwoId: string; version: number; result: Result | null; history?: Result[] }
+type Match = { id: string; round: number; playerOneId: string; playerTwoId: string; version: number; result: Result | null; history?: Result[]; generatedRound?: number; advanceError?: string; nextAction?: string }
 type Player = { playerId: string; displayName: string }
 
-export function TournamentMatches({ tournamentId, status = 'InProgress', onAccessLost }: { tournamentId: string; status?: string; onAccessLost: () => void }) {
+export function TournamentMatches({ showCurrent, onPending, locked, autoLoad, historyOnly, onChange, tournamentId, status = 'InProgress', onAccessLost }: { showCurrent?: number; onPending?: (n: number) => void; locked?: boolean; autoLoad?: boolean; historyOnly?: boolean; onChange?: () => void; tournamentId: string; status?: string; onAccessLost: () => void }) {
+  const [view, setView] = useState<number | null>(null)
+  useEffect(() => {
+    if (!showCurrent) return
+    setView(null); setSelected(null)
+    heading.current?.focus()
+  }, [showCurrent])
+  const [notice, setNotice] = useState('')
+  const [next, setNext] = useState('')
+  const heading = useRef<HTMLHeadingElement>(null)
+  const alert = useRef<HTMLParagraphElement>(null)
   const [players, setPlayers] = useState<Player[]>([])
   const [matches, setMatches] = useState<Match[]>([])
   const [selected, setSelected] = useState<Match | null>(null)
@@ -40,39 +51,71 @@ export function TournamentMatches({ tournamentId, status = 'InProgress', onAcces
     ])
     if (mounted.current) { setMatches(list); setPlayers(participants) }
   }
+  useEffect(() => { if (autoLoad) void run(refresh) }, [autoLoad])
+  useEffect(() => { if (error) alert.current?.focus() }, [error])
+  const rounds = [...new Set(matches.map(m => m.round))].sort((a, b) => b - a)
+  useEffect(() => { onPending?.(matches.filter(m => m.round === rounds[0] && !m.result).length) }, [matches, onPending])
+  const current = view ?? rounds[0]
+  const visible = matches.filter(m => m.round === current).sort((a, b) => Number(!!a.result) - Number(!!b.result))
+  const pending = visible.filter(m => !m.result).length
+  useEffect(() => { if (current && !historyOnly && !busy && !error && !selected) heading.current?.focus() }, [current, historyOnly, busy, error, selected])
+  async function save(m: Match, outcome: string, kind: string, reason = '') {
+    setNotice(''); setNext('')
+    const updated = await tournamentRequest<Match>(`${path}/${m.id}/result`, { outcome, kind, reason, expectedVersion: m.version })
+    if (!mounted.current) return
+    setSelected(null)
+    setMatches(list => list.map(item => item.id === updated.id ? updated : item))
+    setNotice(updated.advanceError ? 'Resultado guardado. ' + updated.advanceError + ' Revisá las asignaciones y reintentá solo la generación.'
+      : updated.generatedRound ? 'Resultado guardado. Se generó la ronda ' + updated.generatedRound + '.' : 'Resultado guardado.')
+    setNext(updated.nextAction ?? '')
+    if (updated.generatedRound) setView(updated.generatedRound)
+    onChange?.()
+    await refresh()
+  }
+  const editor = useRef<HTMLElement>(null)
+  useEffect(() => { if (selected && !busy && !error) editor.current?.focus() }, [selected, busy, error])
   function select(match: Match) {
     setSelected(match); setOutcome(match.result?.outcome ?? ''); setKind(match.result?.kind ?? 'Played'); setReason('')
   }
   return <section aria-label="Partidas y resultados">
     <h4>Partidas y resultados</h4>
-    <p>Creá enfrentamientos por ronda. Los puntos usan las reglas históricas; las correcciones conservan el historial.</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" ref={alert} tabIndex={-1}>{error}</p>}
     <fieldset disabled={busy}>
       <button onClick={() => void run(async () => { await refresh(); if (mounted.current) setSelected(null) })}>Consultar partidas</button>
-      {status === 'InProgress' && <form onSubmit={event => { event.preventDefault(); void run(async () => {
+      {!locked && !historyOnly && status === 'InProgress' && <details><summary>Crear partida manual</summary><form onSubmit={event => { event.preventDefault(); void run(async () => {
         const match = await tournamentRequest<Match>(path, { round: Number(round), playerOneId: one, playerTwoId: two })
-        if (mounted.current) { select(match); setOne(''); setTwo('') }
+        if (mounted.current) { setView(match.round); onChange?.(); setSelected(null); setOne(''); setTwo('') }
         await refresh()
       }) }}>
         <label>Ronda<input type="number" min="1" step="1" required value={round} onChange={e => setRound(e.target.value)} /></label>
         <label>Jugador 1<select required value={one} onChange={e => setOne(e.target.value)}><option value="">Elegí jugador</option>{players.map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
         <label>Jugador 2<select required value={two} onChange={e => setTwo(e.target.value)}><option value="">Elegí jugador</option>{players.map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
         <button disabled={!one || !two}>Crear partida</button>
-      </form>}
-      <ul>{matches.map(m => <li key={m.id}>
-        <button onClick={() => void run(async () => {
+      </form></details>}
+      {current && <>
+        <h4 id="current-matches" ref={heading} tabIndex={-1}>Ronda {current} · {pending} de {visible.length} pendientes</h4>
+        {notice && <p role="status">{notice}</p>}
+        {next === 'TopEight' && <a href={'#torneos/' + tournamentId + '/playoffs'}>Generar Top 8</a>}
+        {next === 'Finish' && <a href={'#torneos/' + tournamentId + '/general'}>Finalizar torneo</a>}
+        <label>Ver ronda<select value={current} onChange={e => { setSelected(null); setView(Number(e.target.value)); setNotice('') }}>
+          {rounds.map(n => <option value={n} key={n}>Ronda {n}</option>)}
+        </select></label>
+      </>}
+      <ul className="match-list">{visible.map(m => <li key={m.id}>
+        <strong>{name(m.playerOneId)} vs {name(m.playerTwoId)}</strong>
+        <p>{m.result ? resultText(m, m.result) : 'Resultado pendiente'}</p>
+        {!historyOnly && !m.result && status === 'InProgress' && <QuickResult one={name(m.playerOneId)} two={name(m.playerTwoId)}
+          draw stage={'la ronda ' + m.round} submit={(value, type) => void run(() => save(m, value, type))} />}
+        {(historyOnly || (m.result && status !== 'Finished')) && <button onClick={() => void run(async () => {
           const detail = await tournamentRequest<Match>(`${path}/${m.id}`)
           if (mounted.current) select(detail)
-        })}>Ronda {m.round}: {name(m.playerOneId)} vs {name(m.playerTwoId)}</button>
-        <p>{m.result ? resultText(m, m.result) : 'Resultado pendiente'}</p>
+        })}>{historyOnly ? 'Ver historial' : 'Corregir resultado'} · {name(m.playerOneId)} vs {name(m.playerTwoId)}</button>}
       </li>)}</ul>
-      {selected && <article aria-label="Resultado de partida">
+      {selected && <article aria-label="Resultado de partida" tabIndex={-1} ref={editor}>
         <h5>{name(selected.playerOneId)} vs {name(selected.playerTwoId)} · Ronda {selected.round}</h5>
         {selected.result && <p>{resultText(selected, selected.result)}</p>}
-        {status !== 'Finished' && <form onSubmit={event => { event.preventDefault(); void run(async () => {
-          const updated = await tournamentRequest<Match>(`${path}/${selected.id}/result`, { outcome, kind, reason, expectedVersion: selected.version })
-          if (mounted.current) select(updated)
-          await refresh()
+        {!historyOnly && status !== 'Finished' && <form onSubmit={event => { event.preventDefault(); void run(async () => {
+          await save(selected, outcome, kind, reason)
         }) }}>
           <label>Resultado<select required value={outcome} onChange={e => setOutcome(e.target.value)}>
             <option value="">Elegí resultado</option><option value="PlayerOneWin">Gana {name(selected.playerOneId)}</option><option value="PlayerTwoWin">Gana {name(selected.playerTwoId)}</option><option value="Draw">Empate</option>
@@ -80,8 +123,9 @@ export function TournamentMatches({ tournamentId, status = 'InProgress', onAcces
           <label>Tipo de resultado<select value={kind} onChange={e => setKind(e.target.value)}><option value="Played">Partida jugada</option><option value="Forfeit">Forfeit / abandono de esta partida</option></select></label>
           <label>Motivo de la corrección o nota<input required={selected.version > 0} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
           <button disabled={!outcome || (selected.version > 0 && !reason.trim())}>{selected.version > 0 ? 'Corregir resultado' : 'Guardar resultado'}</button>
+          <button type="button" onClick={() => setSelected(null)}>Cancelar corrección</button>
         </form>}
-        {selected.history?.map(r => <details key={r.number}><summary>Versión {r.number} · {r.reason}</summary>
+        {historyOnly && selected.history?.map(r => <details key={r.number}><summary>Versión {r.number} · {r.reason}</summary>
           <p>{resultText(selected, r)}</p><p>Registró {name(r.actorPlayerId)} · {new Date(r.recordedAt).toLocaleString()}</p>
         </details>)}
       </article>}

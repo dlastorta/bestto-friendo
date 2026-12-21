@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useState } from 'react'
 import { csrfHeaders, identityRequest } from './api'
 
@@ -55,7 +56,7 @@ export function AccountSecurity({ signedIn, onSessionEnded, privateBeta = false 
   return <section className="account-security" aria-label="Seguridad de la cuenta">
     <h3>Acceso y recuperación</h3>
     {privateBeta && !signedIn && !link && <p>Primer ingreso: ingresá el email invitado y pedí la verificación. Una vez confirmado, usá Recuperar contraseña para elegir tu clave.</p>}
-    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {error && <ActionError message={error} />}{message && <p role="status">{message}</p>}
     <fieldset disabled={busy}>
       {!used && link?.action === 'confirm' && <button onClick={() => void run(async () => {
         await identityRequest('/api/auth/confirm-email', 'POST', { email: link.email, token: link.token })

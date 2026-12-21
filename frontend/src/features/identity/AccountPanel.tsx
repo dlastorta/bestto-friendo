@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { AccountSecurity } from './AccountSecurity'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AuthenticationError, currentProfile, identityRequest, type PlayerProfile } from './api'
@@ -80,7 +81,7 @@ export function AccountPanel({ onChange, onLogin, privateBeta = false }: {
         <input id="account-password" type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={event => setPassword(event.target.value)} required />
         {registering && <p className="input-help">Usá una contraseña de entre 12 y 128 caracteres.</p>}
       </>}
-      {error && <p role="alert" className="form-alert form-alert--error">{error}</p>}
+      {error && <ActionError message={error} />}
       {message && <p role="status">{message}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Procesando…' : profile ? 'Guardar perfil' : registering ? 'Crear cuenta' : 'Iniciar sesión'}</button>
       {profile ? <button type="button" disabled={busy} onClick={() => void logout()}>Cerrar sesión</button>

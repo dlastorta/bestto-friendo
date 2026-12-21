@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { listGames, type Game } from '../games/api'
 import { AuthenticationError } from '../identity/api'
@@ -105,7 +106,7 @@ export function DeckLibrary({ onSessionExpired }: { onSessionExpired: () => void
       <label className="check-label"><input type="checkbox" checked={archived} disabled={busy} onChange={event => setArchived(event.target.checked)} />Ver archivados</label>
       <button type="button" disabled={busy || loading} onClick={() => setReload(value => value + 1)}>Recargar biblioteca</button>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <div className="deck-layout">
       <div>{loading ? <p role="status">Cargando mazos…</p> : decks.length === 0 ? <p>No hay mazos {archived ? 'archivados' : 'activos'} para este filtro.</p> :
         <ul className="deck-list">{decks.map(deck => <li key={deck.id}>

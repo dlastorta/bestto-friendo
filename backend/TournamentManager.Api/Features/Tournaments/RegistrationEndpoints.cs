@@ -26,6 +26,12 @@ public static class RegistrationEndpoints
             var token = await handler.EnableLinkAsync(id, ct);
             return token is null ? Results.NotFound() : Results.Ok(new { token });
         });
+        owner.MapGet("/start/readiness", async (Guid id, TournamentRegistrationsHandler handler, HttpContext http, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "private, no-store";
+            var result = await handler.ReadinessAsync(id, ct);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        });
         owner.MapPost("/start", async (Guid id, StartTournament command, TournamentRegistrationsHandler handler, TournamentDraftsHandler drafts, CancellationToken ct) =>
             await handler.StartAsync(id, command, ct) ? Results.Ok(await drafts.GetAsync(id, ct)) : Results.NotFound());
         owner.MapGet("/participants", async (Guid id, TournamentRegistrationsHandler handler, CancellationToken ct) =>

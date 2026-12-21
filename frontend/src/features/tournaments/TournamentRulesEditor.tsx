@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError, type Tournament } from './api'
@@ -66,7 +67,7 @@ export function TournamentRulesEditor({ tournament, onSaved, onAccessLost }: {
   return <section className="tournament-rules" aria-labelledby="rules-heading">
     <h4 id="rules-heading">Reglas del torneo</h4>
     <p role="status">{tournament.rules ? `Configuración guardada · versión ${tournament.rulesVersion}` : 'Sin configurar'}</p>
-    {error && <p role="alert" className="form-alert form-alert--error">{error}</p>}
+    {error && <ActionError message={error} />}
     <form onSubmit={event => void save(event)}>
       <fieldset disabled={busy || tournament.status !== 'Draft'}>
         <legend>Puntuación y bye</legend>

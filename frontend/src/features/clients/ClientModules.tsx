@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useState, type FormEvent } from 'react'
 import { identityRequest } from '../identity/api'
 
@@ -33,7 +34,7 @@ export function ClientModules() {
     void change(() => identityRequest('/api/platform/clients', 'POST', { name, origin, connectionKey }))
   }
   return <section aria-label="Cliente y módulos">
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     {context && <p>Cliente: {context.name}. Finanzas: {context.financeEnabled ? 'habilitadas' : 'solo lectura'}.</p>}
     {context && <p>Tercer tiempo: {context.thirdTimeEnabled ? 'habilitado' : 'solo lectura'}.</p>}
     {context?.canManagePlatform && <>

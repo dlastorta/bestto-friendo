@@ -179,3 +179,28 @@ button span { margin-right: 6px; font-size: 17px; }
   .tournament-detail { padding:12px; }
   .workspace .tournament-tabs a { font-size:14px; padding:10px 8px; }
 }
+
+.swiss-round-form, .format-fields, .start-check, .match-list {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.match-list { padding: 0; list-style: none; }
+.match-list li { padding-block: .85rem; border-top: 1px solid currentColor; }
+.quick-result { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.quick-result label, .swiss-round-form label, .format-fields label {
+  display: flex; align-items: center; gap: .6rem; min-height: 44px; flex-wrap: wrap;
+}
+.quick-result input[type=checkbox], .swiss-round-form input[type=checkbox], .format-fields input[type=checkbox] {
+  width: 1.25rem; height: 1.25rem; margin: 0;
+}
+.quick-result dialog { max-width: min(28rem, 90vw); border-radius: 1rem; color: inherit; background: #142336; }
+.quick-result dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.quick-result dialog button { margin: .25rem; }
+#current-matches, [role=alert], .start-check { scroll-margin-top: 6rem; }
+.report-results { font-weight: 700; min-height: 44px; }
+@media (max-width: 480px) {
+  .quick-result { display: grid; grid-template-columns: 1fr 1fr; }
+  .quick-result label { min-width: 0; overflow-wrap: anywhere; }
+}

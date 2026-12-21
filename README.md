@@ -233,3 +233,15 @@ Registrar ya no inicia sesión: primero hay que confirmar el email. Las cuentas 
 Para desarrollo, `docker compose up -d mailpit` abre un buzón local en http://localhost:8025 y SMTP en localhost:1025, ambos solo loopback. No envía correos a Internet. Google se habilita únicamente al configurar su cliente OAuth. Ver [configuración, transición y pruebas](docs/slices/17-SEGURIDAD-CUENTAS.md).
 
 La prueba privada admite [Resend por HTTPS para un único buzón invitado](docs/API_STAGING.md#correo-de-prueba-por-https). Elegir el proveedor no habilita el registro.
+
+## [Slice 23](docs/slices/23-PERMISOS-Y-VALIDACIONES.md)
+
+**ES** · Estimá jugadores al crear el torneo y ajustá las rondas y el Top 8 antes de iniciar.
+Generá la primera ronda y confirmá cada resultado. Al completar la ronda se intenta
+generar la siguiente. Consultá los cambios en Historial. Aplicá la migración
+`PlanSwissRounds` antes de actualizar la API.
+
+**EN** · Enter an estimated player count and adjust Swiss rounds and Top 8 before starting.
+Generate the first round and confirm each result. Completing a round triggers an
+attempt to pair the next one. Review changes under History. Apply the
+`PlanSwissRounds` migration before updating the API.

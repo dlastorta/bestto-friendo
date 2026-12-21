@@ -8,7 +8,8 @@ public sealed record RecordMatchResult(string? Outcome, string? Kind, string? Re
 public sealed record MatchResultDto(int Number, string Outcome, string Kind, string Reason, Guid ActorPlayerId,
     DateTimeOffset RecordedAt, decimal PlayerOnePoints, decimal PlayerTwoPoints);
 public sealed record MatchDto(Guid Id, int Round, Guid PlayerOneId, Guid PlayerTwoId, int Version,
-    MatchResultDto? Result, IReadOnlyList<MatchResultDto>? History = null, int RoundRevision = 1, bool IsSuperseded = false);
+    MatchResultDto? Result, IReadOnlyList<MatchResultDto>? History = null, int RoundRevision = 1, bool IsSuperseded = false,
+    int? GeneratedRound = null, string? AdvanceError = null, string? NextAction = null);
 
 public interface ITournamentMatches
 {
@@ -19,7 +20,7 @@ public interface ITournamentMatches
 }
 
 public sealed class TournamentMatchesHandler(ICurrentAccount current, IPlayerProfiles profiles,
-    ITournamentDrafts tournaments, ITournamentRegistrations registrations, ITournamentMatches matches, ITournamentByes byes)
+    ITournamentDrafts tournaments, ITournamentRegistrations registrations, ITournamentMatches matches, ITournamentByes byes, SwissRoundsHandler swiss)
 {
     private async Task<Tournament?> OwnedAsync(Guid id, CancellationToken ct)
     {
@@ -66,7 +67,24 @@ public sealed class TournamentMatchesHandler(ICurrentAccount current, IPlayerPro
         match.RecordResult(tournament, command.Outcome, command.Kind, command.Reason, command.ExpectedVersion.Value,
             tournament.OrganizerPlayerId, DateTimeOffset.UtcNow);
         await matches.SaveAsync(ct);
-        return ToDto(match, tournament, true);
+        var saved = ToDto(match, tournament, true);
+        if (command.ExpectedVersion != 0 || tournament.SwissRounds is not int planned ||
+            tournament.Status != TournamentStatus.InProgress || tournament.CurrentPlayoff is not null)
+            return saved;
+        try
+        {
+            var active = await matches.ListAsync(id, ct);
+            if (active.Any(m => m.Round > match.Round || m.CurrentResult is null)) return saved;
+            var participants = await registrations.ListParticipantsAsync(id, ct);
+            var assigned = await byes.ListAsync(id, ct);
+            RoundProgress.EnsureComplete(participants.Select(p => p.PlayerId).ToArray(), active, assigned);
+            if (match.Round == planned)
+                return saved with { NextAction = tournament.TopEight == true ? "TopEight" : "Finish" };
+            var generated = await swiss.GenerateAsync(id, new(match.Round + 1), ct);
+            return saved with { GeneratedRound = generated?.Number };
+        }
+        catch (TournamentConflictException ex) { return saved with { AdvanceError = ex.Message }; }
+        catch (TournamentRuleViolationException ex) { return saved with { AdvanceError = ex.Message }; }
     }
 
     internal static MatchDto ToDto(TournamentMatch match, Tournament tournament, bool history = false)

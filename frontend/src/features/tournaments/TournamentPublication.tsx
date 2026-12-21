@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError, type Tournament } from './api'
@@ -26,7 +27,7 @@ export function TournamentPublication({ tournament, onSaved, onAccessLost }: {
   }
   return <section aria-label="Publicación del torneo">
     <h4>Publicación</h4>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <p>Publicar permite consultar sin sesión nombres visibles, clasificación, cruces y resultados. Cada jugador decide si comparte su presentación.</p>
     {tournament.publishedAt ? <>
       <a href={`/#torneo=${tournament.id}`}>Ver página pública</a>

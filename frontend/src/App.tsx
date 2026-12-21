@@ -121,7 +121,9 @@ function Workspace({ requested, restricted, invitedBeta }: { requested: string; 
   const [sessionKey, setSessionKey] = useState(0)
   const [admin, setAdmin] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [accessNotice, setAccessNotice] = useState('')
   const expire = useCallback(() => {
+    setAccessNotice('La sesión venció. Volvé a ingresar para continuar.')
     setProfile(null)
     setAdmin(false)
     setSessionKey(n => n + 1)
@@ -180,6 +182,7 @@ function Workspace({ requested, restricted, invitedBeta }: { requested: string; 
     </aside>
     <main id="contenido" tabIndex={-1}>
       <div className="page-name">{title}</div>
+      {accessNotice && page === 'perfil' && <p role="alert">{profile ? 'Tus permisos cambiaron. Revisá los accesos disponibles en Inicio.' : accessNotice}</p>}
       {page === 'inicio' && <>
         <h1>{profile ? 'Hola, ' + profile.displayName : 'Bestto Friendo'}</h1>
         {restricted && <p className="lead">{profile ? 'Creá un juego en Catálogo. Después creá un torneo, configurá sus reglas y agregá jugadores en Inscripciones.' : invitedBeta ? 'Beta por invitación. Abrí Mi cuenta y pedí la verificación con tu correo invitado.' : 'Beta privada para el organizador. Ingresá desde Mi cuenta. Los jugadores se anotan en persona.'}</p>}
@@ -190,6 +193,7 @@ function Workspace({ requested, restricted, invitedBeta }: { requested: string; 
       <div hidden={page !== 'perfil' && (restricted || page !== 'inicio' || !!profile)}>
         <AccountPanel privateBeta={restricted} key={sessionKey} onChange={setProfile}
           onLogin={() => {
+            setAccessNotice('')
             if (requested === 'perfil' || !requested) window.location.hash = 'inicio'
           }} />
       </div>
@@ -200,7 +204,7 @@ function Workspace({ requested, restricted, invitedBeta }: { requested: string; 
       {page === 'inscripciones' && profile && <Registrations key={profile.id} onSessionExpired={expire} />}
       {page === 'catalogo' && <>
         {profile?.canManageCatalog && <details><summary>Administrar formatos y arquetipos</summary><TaxonomyAdmin key={profile.id} onAccessLost={expire} /></details>}
-        <GamesCatalog canCreate={profile?.canManageCatalog ?? false} />
+        <GamesCatalog onAccessLost={expire} canCreate={profile?.canManageCatalog ?? false} />
       </>}
       {page === 'estadisticas' && <Metagame />}
     </main>

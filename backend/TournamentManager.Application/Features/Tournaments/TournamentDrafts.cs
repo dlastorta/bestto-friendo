@@ -4,10 +4,12 @@ using TournamentManager.Domain.Tournaments;
 
 namespace TournamentManager.Application.Features.Tournaments;
 
-public sealed record CreateTournamentDraft(string? Name, Guid GameId);
+public sealed record CreateTournamentDraft(string? Name, Guid GameId, TournamentFormat? Format = null);
+public sealed record TournamentFormat(int EstimatedPlayers, int SwissRounds, bool TopEight);
+public sealed record UpdateFormat(TournamentFormat? Format, int? ExpectedRulesVersion);
 public sealed record TournamentDto(Guid Id, string Name, Guid GameId, string Status, int RulesVersion = 0, TournamentRulesDto? Rules = null,
     int ParticipationVersion = 0, DateTimeOffset? StartedAt = null, TournamentRulesDto? StartedRules = null,
-    int MatchesVersion = 0, int ResultsVersion = 0, int LifecycleVersion = 0, DateTimeOffset? FinishedAt = null, DateTimeOffset? PublishedAt = null, int PublicationVersion = 0, bool HasPlayoff = false);
+    int MatchesVersion = 0, int ResultsVersion = 0, int LifecycleVersion = 0, DateTimeOffset? FinishedAt = null, DateTimeOffset? PublishedAt = null, int PublicationVersion = 0, bool HasPlayoff = false, TournamentFormat? Format = null);
 public sealed record StartTournament(int? ExpectedRulesVersion, int? ExpectedParticipationVersion);
 public sealed record TournamentRulesDto(decimal WinPoints, decimal DrawPoints, decimal LossPoints,
     bool ByesEnabled, decimal ByePoints, int MaximumByesPerParticipant, IReadOnlyList<string> TieBreakers);
@@ -40,6 +42,8 @@ public sealed class TournamentDraftsHandler(ICurrentAccount current, IPlayerProf
         var game = await games.FindAsync(command.GameId, ct)
             ?? throw new TournamentRuleViolationException("El juego no existe.");
         var tournament = Tournament.CreateDraft(organizer, game.Id, command.Name);
+        if (command.Format is { } format)
+            tournament.ConfigureFormat(format.EstimatedPlayers, format.SwissRounds, format.TopEight, 0);
         await drafts.AddAsync(tournament, ct);
         return ToDto(tournament);
     }
@@ -54,6 +58,17 @@ public sealed class TournamentDraftsHandler(ICurrentAccount current, IPlayerProf
     {
         var tournament = await drafts.FindOwnedAsync(id, await OrganizerAsync(ct), ct);
         return tournament is null ? null : ToDto(tournament);
+    }
+
+    public async Task<TournamentDto?> ConfigureFormatAsync(Guid id, UpdateFormat command, CancellationToken ct)
+    {
+        var tournament = await drafts.FindOwnedAsync(id, await OrganizerAsync(ct), ct);
+        if (tournament is null) return null;
+        if (command.Format is not { } format || command.ExpectedRulesVersion is not int version)
+            throw new TournamentRuleViolationException("Completá el formato e indicá la versión de reglas.");
+        tournament.ConfigureFormat(format.EstimatedPlayers, format.SwissRounds, format.TopEight, version);
+        await drafts.SaveAsync(tournament, ct);
+        return ToDto(tournament);
     }
 
     public async Task<TournamentDto?> ConfigureRulesAsync(Guid id, ConfigureTournamentRules command, CancellationToken ct)
@@ -76,5 +91,7 @@ public sealed class TournamentDraftsHandler(ICurrentAccount current, IPlayerProf
             tournament.ParticipationVersion, tournament.StartedAt, tournament.StartedRules is { } frozen
                 ? new(frozen.WinPoints, frozen.DrawPoints, frozen.LossPoints, frozen.ByesEnabled, frozen.ByePoints,
                     frozen.MaximumByesPerParticipant, frozen.TieBreakers.ToArray()) : null,
-            tournament.MatchesVersion, tournament.ResultsVersion, tournament.LifecycleVersion, tournament.FinishedAt, tournament.PublishedAt, tournament.PublicationVersion, tournament.CurrentPlayoff is not null);
+            tournament.MatchesVersion, tournament.ResultsVersion, tournament.LifecycleVersion, tournament.FinishedAt, tournament.PublishedAt, tournament.PublicationVersion, tournament.CurrentPlayoff is not null,
+            tournament.EstimatedPlayers is int estimate && tournament.SwissRounds is int rounds && tournament.TopEight is bool top
+                ? new(estimate, rounds, top) : null);
 }

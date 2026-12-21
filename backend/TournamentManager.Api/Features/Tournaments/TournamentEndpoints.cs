@@ -23,6 +23,16 @@ public static class TournamentEndpoints
             var result = await handler.GetAsync(id, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
         });
+        tournaments.MapGet("/format-suggestion", (int players) =>
+        {
+            var suggestion = Tournament.SuggestFormat(players);
+            return Results.Ok(new TournamentFormat(players, suggestion.Rounds, suggestion.TopEight));
+        });
+        tournaments.MapPut("/{id:guid}/format", async (Guid id, UpdateFormat command, TournamentDraftsHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.ConfigureFormatAsync(id, command, ct);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        });
         tournaments.MapPut("/{id:guid}/rules", async (Guid id, ConfigureTournamentRules command, TournamentDraftsHandler handler, CancellationToken ct) =>
         {
             var result = await handler.ConfigureRulesAsync(id, command, ct);

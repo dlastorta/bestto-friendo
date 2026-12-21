@@ -12,7 +12,7 @@ public sealed record PlayoffMatchDto(Guid Id, int Stage, int Slot, Guid PlayerOn
 public sealed record PlayoffDto(Guid Id, int Revision, int AlgorithmVersion, int SourceMatchesVersion, int SourceResultsVersion,
     Guid ActorPlayerId, DateTimeOffset CreatedAt, string Reason, DateTimeOffset? StartedAt, Guid? StartedByPlayerId,
     IReadOnlyList<Guid> SeedOrder, IReadOnlyList<int> SourcePositions, Guid? ChampionId, IReadOnlyList<PlayoffMatchDto> Matches);
-public sealed record PlayoffView(TournamentDto Tournament, IReadOnlyList<ParticipantStatus> Participants, IReadOnlyList<PlayoffDto> Brackets);
+public sealed record PlayoffView(TournamentDto Tournament, IReadOnlyList<ParticipantStatus> Participants, IReadOnlyList<PlayoffDto> Brackets, string? GenerationBlocker = null);
 public sealed record PublicPlayoffMatch(int Stage, int Slot, Guid PlayerOneId, Guid PlayerTwoId, Guid? WinnerId, string? Kind);
 public sealed record PublicPlayoff(IReadOnlyList<Guid> Seeds, Guid? ChampionId, IReadOnlyList<PublicPlayoffMatch> Matches);
 
@@ -64,13 +64,28 @@ public sealed class PlayoffsHandler(ICurrentAccount current, IPlayerProfiles pro
         return await ViewAsync(t, ct);
     }
 
-    private async Task<PlayoffView> ViewAsync(Tournament t, CancellationToken ct) => new(TournamentDraftsHandler.ToDto(t),
-        await registrations.ListParticipantsAsync(t.Id, ct), t.Playoffs.OrderByDescending(b => b.Revision).Select(b => new PlayoffDto(
+    private async Task<PlayoffView> ViewAsync(Tournament t, CancellationToken ct)
+    {
+        var participants = await registrations.ListParticipantsAsync(t.Id, ct);
+        string? blocker = null;
+        if (t.Status == TournamentStatus.InProgress && t.CurrentPlayoff?.StartedAt is null)
+        {
+            try
+            {
+                var games = await matches.ListAsync(t.Id, ct);
+                t.EnsurePlayoffEligible(participants.Count, games);
+                RoundProgress.EnsureComplete(participants.Select(p => p.PlayerId).ToArray(), games, await byes.ListAsync(t.Id, ct));
+            }
+            catch (TournamentConflictException ex) { blocker = ex.Message; }
+            catch (TournamentRuleViolationException ex) { blocker = ex.Message; }
+        }
+        return new(TournamentDraftsHandler.ToDto(t), participants, t.Playoffs.OrderByDescending(b => b.Revision).Select(b => new PlayoffDto(
             b.Id, b.Revision, b.AlgorithmVersion, b.SourceMatchesVersion, b.SourceResultsVersion, b.ActorPlayerId, b.CreatedAt,
             b.Reason, b.StartedAt, b.StartedByPlayerId, b.SeedOrder, b.SourcePositions, b.ChampionId,
             b.Matches.OrderBy(m => m.Stage).ThenBy(m => m.Slot).Select(m => new PlayoffMatchDto(m.Id, m.Stage, m.Slot,
                 m.PlayerOneId, m.PlayerTwoId, m.Version, m.WinnerId, m.Results.OrderBy(r => r.Number).Select(r =>
-                    new PlayoffResultDto(r.Number, r.Outcome, r.Kind, r.Reason, r.ActorPlayerId, r.RecordedAt)).ToArray())).ToArray())).ToArray());
+                    new PlayoffResultDto(r.Number, r.Outcome, r.Kind, r.Reason, r.ActorPlayerId, r.RecordedAt)).ToArray())).ToArray())).ToArray(), blocker);
+    }
 
     internal static PublicPlayoff? ToPublic(PlayoffBracket? b) => b is null ? null : new(b.SeedOrder.Take(8).ToArray(), b.ChampionId,
         b.Matches.OrderBy(m => m.Stage).ThenBy(m => m.Slot).Select(m => new PublicPlayoffMatch(m.Stage, m.Slot,

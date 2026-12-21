@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useState, type FormEvent } from 'react'
 
 export type Receipt = { id: string; revision: number; fileName: string; size: number; reason: string; actorPlayerId: string; at: string }
@@ -27,7 +28,7 @@ export function ExpenseReceipts({ description, receipts, writable, busy, onUploa
         onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
       <p>PDF, JPG o PNG, hasta 5 MB. Reemplazar conserva las versiones anteriores.</p>
       <label>Motivo del comprobante<input required={receipts.length > 0} maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></label>
-      {error && <p role="alert">{error}</p>}
+      {error && <ActionError message={error} />}
       <button disabled={busy || !file}>{receipts.length ? 'Reemplazar comprobante' : 'Adjuntar comprobante'}</button>
     </form>}
   </section>

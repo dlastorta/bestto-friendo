@@ -17,7 +17,7 @@ namespace TournamentManager.Tests;
 public sealed class PostgresByeTests
 {
     internal static async Task<(Guid Id, Guid[] Players)> Seed(WebApplicationFactory<Program> factory, HttpClient owner, HttpClient player,
-        bool historicalManual = true)
+        bool historicalManual = true, int? rounds = null)
     {
         var seed = await PostgresTournamentStartTests.Seed(factory, owner, player);
         using var third = factory.CreateClient();
@@ -33,6 +33,7 @@ public sealed class PostgresByeTests
         var reg = TournamentRegistration.Create(t, thirdId, DateTimeOffset.UtcNow);
         reg.Present(t, deck, 1, DateTimeOffset.UtcNow);
         await s.GetRequiredService<ITournamentRegistrations>().AddAsync(reg, default);
+        if (rounds is int count) t.ConfigureFormat(3, count, false, t.RulesVersion);
         t.Start(3, 3, t.RulesVersion, t.ParticipationVersion, DateTimeOffset.UtcNow);
         if (historicalManual)
             s.GetRequiredService<TournamentDbContext>().Entry(t.StartedRules!).Property(r => r.PairingAlgorithmVersion).CurrentValue = 0;

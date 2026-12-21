@@ -39,7 +39,7 @@ public sealed class TournamentMatch
         if (existing.Any(m => m.TournamentId == tournament.Id && m.Round == round &&
             (m.PlayerOneId == one || m.PlayerTwoId == one || m.PlayerOneId == two || m.PlayerTwoId == two)))
             throw new TournamentConflictException("Un jugador ya tiene una partida en esa ronda.");
-        tournament.RecordMatchCreation();
+        tournament.RecordMatchCreation(round);
         return new() { Id = Guid.NewGuid(), TournamentId = tournament.Id, Round = round,
             PlayerOneId = one, PlayerTwoId = two, CreatedByPlayerId = actor, CreatedAt = now };
     }

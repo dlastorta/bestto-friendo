@@ -140,7 +140,8 @@ que aún no tengan invitación. Ambas listas se separan por comas. Se ignoran
 mayúsculas y espacios exteriores, se conservan puntos y alias.
 
 1. Validar con `node scripts/beta-welcome.mjs` sin enviar.
-2. Ejecutar `./scripts/send-beta-welcome.ps1` desde PowerShell 7 en Windows.
+2. Ejecutar `./scripts/send-beta-welcome.ps1 -Dialog` desde PowerShell 7 en Windows.
+   Omitir `-Dialog` para usar la consola en vez del formulario.
    Ingresar una clave temporal de Resend de solo envío para besttofriendo.com
    en el prompt oculto. No reutilizar la clave de la API. Revocar la temporal
    al terminar. La alternativa en otros sistemas es inyectar `RESEND_API_KEY`

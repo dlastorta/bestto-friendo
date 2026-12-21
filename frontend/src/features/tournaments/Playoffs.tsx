@@ -1,3 +1,5 @@
+import { ActionError } from '../ActionError'
+import { QuickResult } from './QuickResult'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError, type Tournament } from './api'
@@ -5,7 +7,7 @@ import { tournamentRequest, TournamentPermissionError, type Tournament } from '.
 type Result = { number: number; outcome: string; kind: string; reason: string; actorPlayerId: string; recordedAt: string }
 type Match = { id: string; stage: number; slot: number; playerOneId: string; playerTwoId: string; version: number; winnerId: string | null; results: Result[] }
 type Bracket = { id: string; revision: number; reason: string; createdAt: string; actorPlayerId: string; startedAt: string | null; seedOrder: string[]; sourcePositions: number[]; championId: string | null; matches: Match[] }
-type View = { tournament: Tournament; participants: { playerId: string; displayName: string }[]; brackets: Bracket[] }
+type View = { generationBlocker?: string | null; tournament: Tournament; participants: { playerId: string; displayName: string }[]; brackets: Bracket[] }
 export type PublicPlayoffData = { seeds: string[]; championId: string | null; matches: { stage: number; slot: number; playerOneId: string; playerTwoId: string; winnerId: string | null; kind: string | null }[] }
 const stageName = (stage: number) => stage === 1 ? 'Cuartos de final' : stage === 2 ? 'Semifinal' : 'Final'
 
@@ -20,8 +22,8 @@ export function PublicPlayoff({ data, name }: { data: PublicPlayoffData; name: (
   </section>
 }
 
-export function Playoffs({ tournamentId, onAccessLost, onSaved }: {
-  tournamentId: string; onAccessLost: () => void; onSaved: (t: Tournament) => void
+export function Playoffs({ autoLoad, historyOnly, tournamentId, onAccessLost, onSaved }: {
+  autoLoad?: boolean; historyOnly?: boolean; tournamentId: string; onAccessLost: () => void; onSaved: (t: Tournament) => void
 }) {
   const [data, setData] = useState<View | null>(null)
   const [error, setError] = useState('')
@@ -43,6 +45,7 @@ export function Playoffs({ tournamentId, onAccessLost, onSaved }: {
     } finally { if (mounted.current) setBusy(false) }
   }
   const load = () => run(() => tournamentRequest<View>(`/${tournamentId}/playoffs`))
+  useEffect(() => { if (autoLoad) void load() }, [autoLoad])
   const bracket = data?.brackets[0]
   const final = bracket?.matches.find(m => m.stage === 3)
   const runnerUp = final?.winnerId ? (final.winnerId === final.playerOneId ? final.playerTwoId : final.playerOneId) : null
@@ -54,21 +57,23 @@ export function Playoffs({ tournamentId, onAccessLost, onSaved }: {
       expectedResultsVersion: data.tournament.resultsVersion, ...fields,
     }), true)
   }
-  const canStructure = data?.tournament.status === 'InProgress'
-  const canRecord = canStructure || data?.tournament.status === 'Correction'
+  const canStructure = !historyOnly && data?.tournament.status === 'InProgress' && data.tournament.format?.topEight !== false
+  const canRecord = canStructure || (!historyOnly && data?.tournament.status === 'Correction')
   return <section aria-label="Administrar Top 8"><h4>Playoffs / Top 8</h4>
     <p>Opcional: ocho clasificados por puntos y resistencia; sorteo auditado si persiste igualdad. Las eliminatorias no modifican los puntos del suizo.</p>
     <button disabled={busy} onClick={() => void load()}>Consultar / recargar Top 8</button>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     {data && <fieldset disabled={busy}>
       {canStructure && !bracket?.startedAt && <>
         <p>Generar el Top detiene nuevas rondas suizas. Antes de iniciarlo podés corregir resultados y regenerar el cuadro.</p>
         {bracket && <label>Motivo de regeneración<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>}
-        <button disabled={!!bracket && !reason.trim()} onClick={() => setConfirmation('generate')}>{bracket ? 'Regenerar Top 8' : 'Generar Top 8'}</button>
+        {data.generationBlocker && <p>{data.generationBlocker}</p>}
+        <button disabled={!!data.generationBlocker || !!bracket && !reason.trim()} onClick={() => setConfirmation('generate')}>{bracket ? 'Regenerar Top 8' : 'Generar Top 8'}</button>
         {bracket && <button onClick={() => setConfirmation('start')}>Iniciar Top 8</button>}
       </>}
       {canStructure && bracket?.startedAt && !bracket.matches.some(m => m.stage === 3) &&
-        <button onClick={() => setConfirmation('advance')}>Generar siguiente fase</button>}
+        <>{bracket.matches.some(m => !m.winnerId) && <p>Completá los resultados pendientes antes de avanzar.</p>}
+        <button disabled={bracket.matches.some(m => !m.winnerId)} onClick={() => setConfirmation('advance')}>Generar siguiente fase</button></>}
       {confirmation && <div role="group" aria-label="Confirmación del Top">
         <p>{confirmation === 'generate' ? 'Se sortearán las igualdades y se conservará el cuadro anterior en el historial.' : confirmation === 'start' ? 'El cuadro quedará fijo. Las correcciones del suizo ya no cambiarán sus jugadores.' : 'Los ganadores pasarán a la siguiente fase. Después no podrás cambiar quién ganó en esta fase.'}</p>
         <button onClick={() => mutate(confirmation, { reason })}>Confirmar operación del Top</button>
@@ -82,18 +87,20 @@ export function Playoffs({ tournamentId, onAccessLost, onSaved }: {
         {bracket.matches.map(m => <article key={`${m.id}-${m.version}`}>
           <h5>{stageName(m.stage)} · {m.slot}: {name(m.playerOneId)} vs {name(m.playerTwoId)}</h5>
           <p>{m.winnerId ? `Ganó ${name(m.winnerId)}` : 'Resultado pendiente'}</p>
-          {canRecord && bracket.startedAt && <ResultForm match={m} name={name}
+          {canRecord && bracket.startedAt && !m.winnerId && <QuickResult one={name(m.playerOneId)} two={name(m.playerTwoId)}
+            stage={stageName(m.stage).toLowerCase()} submit={(outcome, kind) => mutate(`matches/${m.id}/result`, { outcome, kind, reason: '', expectedVersion: m.version })} />}
+          {canRecord && bracket.startedAt && m.winnerId && <ResultForm match={m} name={name}
             lockedWinner={bracket.matches.some(next => next.stage > m.stage)}
             submit={fields => mutate(`matches/${m.id}/result`, fields)} />}
-          <details><summary>Historial de resultados</summary>{m.results.map(r => <p key={r.number}>
-            {r.number}: {r.outcome === 'PlayerOneWin' ? name(m.playerOneId) : name(m.playerTwoId)} · {r.kind} · {r.reason} · {r.actorPlayerId} · {new Date(r.recordedAt).toLocaleString()}
-          </p>)}</details>
+
         </article>)}
       </>}
-      {data.brackets.map(b => <details key={b.id}><summary>Auditoría del cuadro {b.revision}{b.id !== bracket?.id && ' (reemplazado)'}</summary>
+      {historyOnly && data.brackets.map(b => <details key={b.id}><summary>Auditoría del cuadro {b.revision}{b.id !== bracket?.id && ' (reemplazado)'}</summary>
         <p>{b.reason} · {b.actorPlayerId} · {new Date(b.createdAt).toLocaleString()}</p>
         <ol>{b.seedOrder.map((id, i) => <li key={id}>{name(id)} · puesto suizo {b.sourcePositions[i]}</li>)}</ol>
-        {b.matches.map(m => <p key={m.id}>{stageName(m.stage)}: {name(m.playerOneId)} vs {name(m.playerTwoId)}</p>)}
+        {b.matches.map(m => <article key={m.id}><h5>{stageName(m.stage)}: {name(m.playerOneId)} vs {name(m.playerTwoId)}</h5>
+          {m.results.map(r => <p key={r.number}>Versión {r.number} · Ganó {name(r.outcome === 'PlayerOneWin' ? m.playerOneId : m.playerTwoId)} · {r.kind} · {r.reason} · {r.actorPlayerId} · {new Date(r.recordedAt).toLocaleString()}</p>)}
+        </article>)}
       </details>)}
     </fieldset>}
   </section>
@@ -102,10 +109,12 @@ export function Playoffs({ tournamentId, onAccessLost, onSaved }: {
 function ResultForm({ match, name, lockedWinner, submit }: {
   match: Match; name: (id: string) => string; lockedWinner: boolean; submit: (fields: object) => void
 }) {
+  const [editing, setEditing] = useState(false)
   const current = match.results.at(-1)
   const [outcome, setOutcome] = useState(current?.outcome ?? '')
   const [kind, setKind] = useState(current?.kind ?? 'Played')
   const [reason, setReason] = useState('')
+  if (!editing) return <button onClick={() => setEditing(true)}>Corregir resultado · {name(match.playerOneId)} vs {name(match.playerTwoId)}</button>
   return <form aria-label={`Resultado ${match.stage}-${match.slot}`} onSubmit={e => { e.preventDefault(); submit({ outcome, kind, reason, expectedVersion: match.version }) }}>
     <label>Ganador<select required disabled={lockedWinner} value={outcome} onChange={e => setOutcome(e.target.value)}>
       <option value="">Elegí ganador</option><option value="PlayerOneWin">{name(match.playerOneId)}</option><option value="PlayerTwoWin">{name(match.playerTwoId)}</option>
@@ -113,6 +122,7 @@ function ResultForm({ match, name, lockedWinner, submit }: {
     <label>Tipo<select value={kind} onChange={e => setKind(e.target.value)}><option value="Played">Jugada</option><option value="Forfeit">Forfeit</option></select></label>
     <label>Motivo de corrección<input required={match.version > 0} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
     {lockedWinner && <p>Ganador fijo: la siguiente fase ya fue generada.</p>}
-    <button>Guardar resultado del Top</button>
+    <button disabled={!reason.trim()}>Guardar resultado del Top</button>
+    <button type="button" onClick={() => { setEditing(false); setReason(''); setOutcome(current?.outcome ?? ''); setKind(current?.kind ?? 'Played') }}>Cancelar corrección</button>
   </form>
 }

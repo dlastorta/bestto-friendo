@@ -10,7 +10,13 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slice actual: 22 — Tercer tiempo: evento e invitados
+## Slice actual: 23 — Formato, inicio y resultados
+
+Ver `docs/slices/23-PERMISOS-Y-VALIDACIONES.md`. Plan editable hasta iniciar.
+Mantener el avance manual sin plan, el historial y la confirmación del Top y del cierre.
+Las correcciones no generan rondas. Retiros pendientes para otro bloque.
+
+## Alcance conservado: 22 — Tercer tiempo: evento e invitados
 
 Confirmado el 2026-12-12: evento e invitados primero, módulo independiente y carga
 manual del organizador propietario. Habilitación exclusiva de plataforma por

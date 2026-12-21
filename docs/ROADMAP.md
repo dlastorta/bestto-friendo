@@ -1,5 +1,11 @@
 # Roadmap — Tournament Manager
 
+## [Slice 23 — Formato, inicio y carga de resultados](slices/23-PERMISOS-Y-VALIDACIONES.md)
+
+Sugerir rondas y Top 8, permitir cambios en borrador, explicar impedimentos de inicio
+y avanzar al completar una ronda planificada. Separar correcciones e historial.
+Los retiros quedan para otro bloque. Continuar la revisión de avisos por campo en los demás módulos.
+
 ## Edición de facciones y mazos de invitados
 
 Editar facciones y límites por juego con rol de catálogo. Permitir al organizador propietario corregir el mazo manual en borrador con motivo e historial. Verificar versiones, aislamiento y bloqueo al iniciar.

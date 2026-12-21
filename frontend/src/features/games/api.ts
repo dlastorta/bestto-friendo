@@ -1,3 +1,4 @@
+import { safeFetch, failureMessage } from '../request'
 import { csrfHeaders } from '../identity/api'
 
 export type GameFaction = {
@@ -42,7 +43,7 @@ function getErrorMessage(payload: unknown): string | undefined {
 async function fromApi<T>(response: Response): Promise<T> {
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new GameApiError(getErrorMessage(payload) ?? `Error HTTP ${response.status}`, response.status)
+    throw new GameApiError(failureMessage(response, getErrorMessage(payload)), response.status)
   }
   return payload as T
 }
@@ -54,7 +55,7 @@ function sortFactions(game: Game): Game {
 }
 
 export async function listGames(): Promise<Game[]> {
-  const games = await fromApi<Game[]>(await fetch('/api/games', {
+  const games = await fromApi<Game[]>(await safeFetch('/api/games', {
     headers: { Accept: 'application/json' },
   }))
   return games.map(sortFactions)
@@ -62,7 +63,7 @@ export async function listGames(): Promise<Game[]> {
 
 export async function editGame(game: Game, factions: { id: string | null; name: string; disabled: boolean }[],
   minimumFactions: number, maximumFactions: number): Promise<Game> {
-  return sortFactions(await fromApi<Game>(await fetch('/api/games/' + game.id, {
+  return sortFactions(await fromApi<Game>(await safeFetch('/api/games/' + game.id, {
     method: 'PUT',
     headers: { ...await csrfHeaders(), Accept: 'application/json' },
     body: JSON.stringify({ expectedVersion: game.version, minimumFactions, maximumFactions, factions }),
@@ -70,7 +71,7 @@ export async function editGame(game: Game, factions: { id: string | null; name: 
 }
 
 export async function createGame(payload: CreateGamePayload): Promise<Game> {
-  return sortFactions(await fromApi<Game>(await fetch('/api/games', {
+  return sortFactions(await fromApi<Game>(await safeFetch('/api/games', {
     method: 'POST',
     headers: { ...await csrfHeaders(), Accept: 'application/json' },
     body: JSON.stringify(payload),

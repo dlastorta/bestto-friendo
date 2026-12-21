@@ -1,7 +1,8 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useState, type FormEvent } from 'react'
-import { createGame, editGame, listGames, type Game } from './api'
+import { GameApiError, createGame, editGame, listGames, type Game } from './api'
 
-function GameEditor({ game, onSaved }: { game: Game; onSaved: (updated: Game) => void }) {
+function GameEditor({ game, onSaved, onAccessLost }: { onAccessLost?: () => void; game: Game; onSaved: (updated: Game) => void }) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -21,6 +22,7 @@ function GameEditor({ game, onSaved }: { game: Game; onSaved: (updated: Game) =>
       setEditing(false)
       setSaved(true)
     } catch (cause) {
+      if (cause instanceof GameApiError && [401, 403].includes(cause.status)) onAccessLost?.()
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar el juego.')
     } finally { setBusy(false) }
   }
@@ -40,7 +42,7 @@ function GameEditor({ game, onSaved }: { game: Game; onSaved: (updated: Game) =>
       <label>Mínimo<input name="min" type="number" min={1} max={50} required defaultValue={game.minimumFactions} /></label>
       <label>Máximo<input name="max" type="number" min={1} max={50} required defaultValue={game.maximumFactions} /></label>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <div>
       <button disabled={busy}>Guardar cambios</button>
       <button type="button" disabled={busy} onClick={() => setEditing(false)}>Cancelar</button>
@@ -48,7 +50,7 @@ function GameEditor({ game, onSaved }: { game: Game; onSaved: (updated: Game) =>
   </form>
 }
 
-export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
+export function GamesCatalog({ canCreate = false, onAccessLost }: { canCreate?: boolean; onAccessLost?: () => void }) {
   const [query, setQuery] = useState('')
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
@@ -98,6 +100,7 @@ export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
       setMaximumFactions(1)
       setMessage(`El juego «${game.name}» se creó correctamente.`)
     } catch (error) {
+      if (error instanceof GameApiError && [401, 403].includes(error.status)) onAccessLost?.()
       setSaveError(error instanceof Error ? error.message : 'No se pudo crear el juego.')
     } finally {
       setSaving(false)
@@ -175,7 +178,7 @@ export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
             </div>
           </div>
           <p className="input-help">Ej.: L5R puede usar 1; Magic puede permitir hasta 5 colores.</p>
-          {saveError && <div role="alert" className="form-alert form-alert--error">{saveError}</div>}
+          {saveError && <ActionError message={saveError} />}
           {message && <div role="status" className="form-alert form-alert--success">{message}</div>}
           <button type="submit" className="primary-button" disabled={saving}>
             {saving ? 'Guardando…' : 'Crear juego'}
@@ -216,7 +219,7 @@ export function GamesCatalog({ canCreate = false }: { canCreate?: boolean }) {
                   ? `${game.minimumFactions} ${game.minimumFactions === 1 ? 'facción' : 'facciones'}`
                   : `${game.minimumFactions} a ${game.maximumFactions} facciones`}
               </strong></p>
-              {canCreate && <GameEditor game={game} onSaved={updated =>
+              {canCreate && <GameEditor game={game} onAccessLost={onAccessLost} onSaved={updated =>
                 setGames(previous => previous.map(item => item.id === updated.id ? updated : item))} />}
             </article>
           ))}

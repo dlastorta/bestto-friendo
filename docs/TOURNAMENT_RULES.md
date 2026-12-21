@@ -243,3 +243,17 @@ Top 8 opcional tras suizo completo, mínimo ocho jugadores, eliminación directa
 ## Identidad — Slice 17 (2026-12-04)
 
 Email verificado obligatorio, incluidas cuentas existentes. Recuperación por enlace de correo. Google no fusiona cuentas por email: vinculación explícita desde la cuenta autenticada. No concede roles. Ver [política](slices/17-SEGURIDAD-CUENTAS.md).
+
+## Slice 23 — Plan del suizo
+
+El organizador estima al menos dos jugadores. Se sugieren tres rondas hasta ocho,
+cuatro hasta dieciséis, cinco hasta treinta y dos y una más por cada duplicación.
+Se recomienda Top 8 desde diecisiete. El organizador puede ajustar el plan hasta
+iniciar. Para iniciar con Top se necesitan al menos ocho inscriptos reales.
+
+El plan limita rondas manuales y generadas. Tras el primer registro del último
+resultado de una ronda completa se intenta generar la siguiente hasta el límite.
+El bye cuenta como asignación. Si no hay cruces válidos se conserva el resultado.
+Una corrección nunca genera rondas. El cuadro requiere haber completado el plan
+y confirmación expresa. El cierre sigue siendo explícito. Sin plan se mantienen
+las reglas históricas y el avance por solicitud del organizador.

@@ -263,3 +263,17 @@ La lista de participantes solo agrega isGuest. El invitado no tiene sesión ni
 puede autorizar publicación. El downgrade requiere que no haya perfiles sin cuenta.
 
 GET y PUT sobre `/api/tournaments/{id}/guests/{playerId}/deck` se limitan al organizador propietario y a invitados manuales en borrador. El PUT exige CSRF, motivo y versiones de participación y presentación. La revisión del mazo, el nuevo snapshot y el incremento de participación se guardan juntos. GET devuelve solo la versión vigente sin caché. La lista de inscriptos no incluye datos del mazo.
+
+## Slice 23 — Plan y avance
+
+La migración PlanSwissRounds agrega tres columnas opcionales. La ausencia de plan
+preserva el comportamiento anterior. El dominio calcula la sugerencia y valida
+el inicio. La API de torneos expone GET `/format-suggestion?players=N`,
+PUT `/{id}/format` con versión de reglas y GET `/{id}/start/readiness` para
+el propietario. El inicio vuelve a validar versiones y requisitos.
+
+Application guarda primero el resultado y luego solicita la generación con
+el número de ronda esperado. Son dos operaciones independientes. La respuesta
+incluye generatedRound, nextAction o advanceError según corresponda.
+Ante una interrupción entre ambas, consultar partidas y rondas antes de reintentar
+solo la generación. Los errores internos incluyen una referencia X-Request-Id.

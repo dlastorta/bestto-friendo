@@ -5,7 +5,7 @@ import { Playoffs, PublicPlayoff } from './Playoffs'
 afterEach(() => vi.unstubAllGlobals())
 const response = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body })
 const tournament = { id: 'cup', status: 'InProgress', lifecycleVersion: 2, matchesVersion: 3, resultsVersion: 4 }
-const participants = [{ playerId: 'a', displayName: 'Ana' }, { playerId: 'b', displayName: 'Bruno' }]
+const participants = [{ playerId: 'a', displayName: 'Ana' }, { playerId: 'b', displayName: 'Bruno' }, ...Array.from({length: 6}, (_, i) => ({ playerId: String(i), displayName: 'Jugador ' + i }))]
 const match = { id: 'm', stage: 1, slot: 1, playerOneId: 'a', playerTwoId: 'b', version: 1, winnerId: 'a', results: [{ number: 1, outcome: 'PlayerOneWin', kind: 'Played', reason: 'Carga inicial', actorPlayerId: 'a', recordedAt: '2026-12-03T12:00:00Z' }] }
 const bracket = { id: 'top', revision: 1, reason: 'Generación inicial', createdAt: '2026-12-03T12:00:00Z', actorPlayerId: 'a', startedAt: null, seedOrder: ['a', 'b'], sourcePositions: [1, 1], championId: null, matches: [match] }
 
@@ -51,6 +51,7 @@ it('bloquea cambiar ganador después del avance y permite corregir con motivo', 
   vi.stubGlobal('fetch', request)
   render(<Playoffs tournamentId="cup" onAccessLost={vi.fn()} onSaved={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Consultar / recargar Top 8' }))
+  fireEvent.click((await screen.findAllByRole('button', { name: /Corregir resultado/ }))[0])
   const form = within(await screen.findByRole('form', { name: 'Resultado 1-1' }))
   expect(form.getByLabelText('Ganador')).toBeDisabled()
   expect(form.getByLabelText('Motivo de corrección')).toBeRequired()

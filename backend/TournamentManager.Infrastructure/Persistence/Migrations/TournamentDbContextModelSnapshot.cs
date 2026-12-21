@@ -1084,6 +1084,9 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("EstimatedPlayers")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("FinishedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1137,6 +1140,12 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("SwissRounds")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("TopEight")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

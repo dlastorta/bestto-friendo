@@ -30,7 +30,7 @@ public sealed class PlayoffBracket
             throw new TournamentConflictException("El Top requiere un torneo en curso que todavía no haya finalizado.");
         if (tournament.CurrentPlayoff?.StartedAt is not null)
             throw new TournamentConflictException("El Top ya comenzó; no se puede regenerar.");
-        if (participants.Count < 8 || participants.Distinct().Count() != participants.Count)
+        if (participants.Distinct().Count() != participants.Count)
             throw new TournamentRuleViolationException("El Top 8 requiere al menos ocho inscriptos distintos.");
         if (matches.Any(m => m.TournamentId != tournament.Id) || byes.Any(b => b.TournamentId != tournament.Id))
             throw new TournamentRuleViolationException("Las asignaciones deben pertenecer al torneo.");

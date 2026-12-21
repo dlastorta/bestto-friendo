@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
@@ -35,7 +36,7 @@ export function TournamentByes({ tournamentId, status = 'InProgress', onAccessLo
     <h4>Byes</h4>
     <p>Un bye por ronda, solo con cantidad impar de inscriptos; máximo uno por jugador en el torneo. Otorga los puntos históricos sin contar como enfrentamiento.</p>
     <p>Los torneos iniciados con la política anterior conservan sus reglas sin asignación de byes. Consultá antes de asignar; la asignación es definitiva.</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <fieldset disabled={busy}>
       <button onClick={() => void run(refresh)}>Consultar byes</button>
       {status === 'InProgress' && <form onSubmit={event => { event.preventDefault(); void run(async () => {

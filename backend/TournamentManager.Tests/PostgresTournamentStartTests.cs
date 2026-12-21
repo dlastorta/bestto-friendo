@@ -57,6 +57,14 @@ public sealed class PostgresTournamentStartTests
         var path = $"/api/tournaments/{seed.TournamentId}";
         var mine = $"/api/registrations/{seed.TournamentId}";
         var before = (await owner.GetFromJsonAsync<TournamentDto>(path))!;
+        var readiness = path + "/start/readiness";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(readiness)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync(readiness)).StatusCode);
+        var ready = (await owner.GetFromJsonAsync<StartReadiness>(readiness))!;
+        Assert.Null(ready.Blocker);
+        Assert.Empty(ready.Missing);
+        Assert.Equal(2, ready.Total);
+        Assert.Equal(before.ParticipationVersion, ready.ParticipationVersion);
         var start = new StartTournament(before.RulesVersion, before.ParticipationVersion);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(path + "/start", start)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await player.PostAsJsonAsync(path + "/start", start)).StatusCode);

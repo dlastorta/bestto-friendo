@@ -1,3 +1,5 @@
+import { ActionError } from '../ActionError'
+import { safeFetch, failureMessage } from '../request'
 import { useEffect, useState, type FormEvent } from 'react'
 import { csrfHeaders } from '../identity/api'
 import { TournamentBudget, type Budget } from './TournamentBudget'
@@ -27,7 +29,7 @@ export function TournamentFinance({ tournamentId, onAccessLost, initiallyOpen = 
   const [reason, setReason] = useState('')
   const [refresh, setRefresh] = useState(0)
   async function request(path = '', body?: unknown, method = 'GET'): Promise<View> {
-    const response = await fetch(`/api/tournaments/${tournamentId}/finance${path}`, {
+    const response = await safeFetch(`/api/tournaments/${tournamentId}/finance${path}`, {
       method, credentials: 'same-origin', cache: 'no-store',
       headers: body ? await csrfHeaders() : { Accept: 'application/json' },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -35,7 +37,7 @@ export function TournamentFinance({ tournamentId, onAccessLost, initiallyOpen = 
     const payload = await response.json().catch(() => ({}))
     if (response.status === 403 && payload.code === 'module_read_only') throw new ReadOnly(payload.message)
     if ([401, 403, 404].includes(response.status)) throw new AccessLost('Ya no tenés acceso a las finanzas de este torneo.')
-    if (!response.ok) throw new Error(payload.message ?? payload.title ?? 'No se pudo completar la operación.')
+    if (!response.ok) throw new Error(failureMessage(response, payload?.message ?? payload?.title))
     return payload as View
   }
   useEffect(() => {
@@ -69,14 +71,14 @@ export function TournamentFinance({ tournamentId, onAccessLost, initiallyOpen = 
       const headers = file ? { ...await csrfHeaders(), 'Content-Type': file.type || 'application/octet-stream',
         'X-Receipt-Name': encodeURIComponent(file.name), 'X-Receipt-Reason': encodeURIComponent(reason),
         'X-Finance-Version': String(view?.version ?? 0) } : undefined
-      const response = await fetch(`/api/tournaments/${tournamentId}/finance/entries/${entryId}/receipts${receipt ? `/${receipt.id}` : ''}`, {
+      const response = await safeFetch(`/api/tournaments/${tournamentId}/finance/entries/${entryId}/receipts${receipt ? `/${receipt.id}` : ''}`, {
         method: file ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers, ...(file ? { body: file } : {}),
       })
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}))
         if (response.status === 403 && payload.code === 'module_read_only') throw new ReadOnly(payload.message)
         if ([401, 403, 404].includes(response.status)) throw new AccessLost('Ya no tenés acceso al comprobante.')
-        throw new Error(payload.message ?? payload.title ?? 'No se pudo completar la operación.')
+        throw new Error(failureMessage(response, payload?.message ?? payload?.title))
       }
       if (receipt) {
         const url = URL.createObjectURL(await response.blob())
@@ -99,7 +101,7 @@ export function TournamentFinance({ tournamentId, onAccessLost, initiallyOpen = 
   return <section aria-label="Finanzas del torneo">
     <h3>Finanzas del torneo</h3>
     <button onClick={() => { setOpen(true); setRefresh(v => v + 1) }} disabled={busy}>Consultar finanzas</button>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     {open && view && <>
       <p>{view.enabled ? 'Registro manual de pagos, exenciones y gastos.' : 'Módulo en solo lectura. La empresa proveedora debe habilitarlo para registrar cambios.'}</p>
       {view.currency && <p>Ingresos: {money(view.income)} · Gastos: {money(view.expenses)} · Saldo de caja: {money(view.cashBalance)}</p>}

@@ -11,9 +11,19 @@ public sealed class Tournament
         int expectedLifecycle, int expectedMatches, int expectedResults, Guid actor, DateTimeOffset now)
     {
         EnsureVersions(expectedLifecycle, expectedMatches, expectedResults);
+        EnsurePlayoffEligible(participants.Count, matches);
         var bracket = PlayoffBracket.Create(this, participants, matches, byes, draw, reason, actor, now);
         _playoffs.Add(bracket);
         MatchesVersion++;
+    }
+
+    public void EnsurePlayoffEligible(int playerCount, IReadOnlyCollection<TournamentMatch> matches)
+    {
+        if (TopEight == false) throw new TournamentConflictException("El torneo se configuró sin Top 8.");
+        if (playerCount < 8) throw new TournamentRuleViolationException("El Top 8 requiere al menos ocho inscriptos distintos.");
+        var played = matches.Where(m => !m.IsSuperseded).Select(m => m.Round).Distinct().Count();
+        if (played == 0 || (SwissRounds is int planned && played != planned))
+            throw new TournamentConflictException("Completá las rondas suizas previstas antes de generar el Top 8.");
     }
 
     public void StartPlayoff(int lifecycle, int matches, int results, Guid actor, DateTimeOffset now)
@@ -53,6 +63,30 @@ public sealed class Tournament
     public Guid GameId { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public TournamentStatus Status { get; private set; }
+    // Null preserves the manual end of Swiss for tournaments without a plan.
+    public int? EstimatedPlayers { get; private set; }
+    public int? SwissRounds { get; private set; }
+    public bool? TopEight { get; private set; }
+
+    public static (int Rounds, bool TopEight) SuggestFormat(int players)
+    {
+        if (players < 2) throw new TournamentRuleViolationException("Estimá al menos dos jugadores.");
+        return (Math.Max(3, (int)Math.Ceiling(Math.Log2(players))), players >= 17);
+    }
+
+    public void ConfigureFormat(int players, int rounds, bool topEight, int expectedVersion)
+    {
+        EnsureDraft();
+        if (RulesVersion != expectedVersion)
+            throw new TournamentConflictException("El formato o las reglas cambiaron. Recargá antes de guardar.");
+        if (players < 2) throw new TournamentRuleViolationException("Estimá al menos dos jugadores.");
+        if (rounds < 1) throw new TournamentRuleViolationException("Elegí al menos una ronda suiza.");
+        EstimatedPlayers = players;
+        SwissRounds = rounds;
+        TopEight = topEight;
+        RulesVersion++;
+    }
+
     public int RulesVersion { get; private set; }
     public TournamentRules? Rules { get; private set; }
     public Guid? RegistrationToken { get; private set; }
@@ -120,8 +154,9 @@ public sealed class Tournament
 
     internal void RecordResultChange() => ResultsVersion++;
 
-    public void RecordMatchCreation()
+    public void RecordMatchCreation(int round)
     {
+        if (round > SwissRounds) throw new TournamentConflictException("Ya se alcanzó la cantidad de rondas prevista.");
         if (CurrentPlayoff is not null)
             throw new TournamentConflictException("El suizo no admite nuevas asignaciones después de generar el Top.");
         if (Status != TournamentStatus.InProgress)
@@ -134,13 +169,22 @@ public sealed class Tournament
         EnsureDraft();
         if (RulesVersion != expectedRulesVersion || ParticipationVersion != expectedParticipationVersion)
             throw new TournamentConflictException("El torneo cambió. Recargá antes de iniciar.");
-        if (Rules is null) throw new TournamentRuleViolationException("Configurá las reglas antes de iniciar.");
-        if (participantCount < 2) throw new TournamentRuleViolationException("Se necesitan al menos dos jugadores para iniciar.");
-        if (presentedCount != participantCount) throw new TournamentRuleViolationException("Todos los jugadores deben presentar un mazo antes de iniciar.");
-        StartedRules = FrozenTournamentRules.Capture(Id, Rules, RulesVersion);
+        if (StartBlocker(participantCount, presentedCount) is { } blocker)
+            throw new TournamentRuleViolationException(blocker);
+        StartedRules = FrozenTournamentRules.Capture(Id, Rules!, RulesVersion);
         StartedAt = now;
         Status = TournamentStatus.InProgress;
         ParticipationVersion++;
+    }
+
+    public string? StartBlocker(int participantCount, int presentedCount)
+    {
+        EnsureDraft();
+        if (Rules is null) return "Configurá y guardá las reglas del torneo antes de iniciar.";
+        if (participantCount < 2) return "Inscribí al menos dos jugadores para iniciar.";
+        if (TopEight == true && participantCount < 8) return "El Top 8 requiere ocho inscriptos. Inscribí más jugadores o desactivá el Top 8.";
+        if (presentedCount != participantCount) return "Todos los jugadores deben presentar un mazo antes de iniciar.";
+        return null;
     }
 
     public Guid EnableRegistrationLink()

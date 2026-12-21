@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError, type Tournament } from './api'
@@ -27,7 +28,7 @@ export function TournamentLifecycle({ tournament, onSaved, onAccessLost }: {
     <h4>{tournament.status === 'Finished' ? 'Torneo finalizado' : tournament.status === 'Correction' ? 'Reabierto para correcciones' : 'Cierre del torneo'}</h4>
     {tournament.finishedAt && <p>Último cierre: {new Date(tournament.finishedAt).toLocaleString()}</p>}
     <p>Finalizar conserva la clasificación y el historial; no publica el torneo.</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <fieldset disabled={busy}>
       {tournament.status === 'Finished' ? <form onSubmit={e => { e.preventDefault(); void run(async () => {
         const result = await tournamentRequest<Tournament>(`/${tournament.id}/reopen`, { expectedLifecycleVersion: tournament.lifecycleVersion, reason })

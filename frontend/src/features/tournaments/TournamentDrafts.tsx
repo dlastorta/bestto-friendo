@@ -1,3 +1,5 @@
+import { ActionError } from '../ActionError'
+import { FormatFields, FormatEditor, readFormat } from './TournamentFormat'
 import { Playoffs } from './Playoffs'
 import { TournamentFinance } from './TournamentFinance'
 import { ThirdTime } from './ThirdTime'
@@ -17,7 +19,7 @@ import { TournamentLifecycle } from './TournamentLifecycle'
 
 export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublication = manualOnly }: { hidePublication?: boolean; manualOnly?: boolean; onAccessLost: () => void }) {
   const [path, setPath] = useState(() => location.hash)
-  const [, detailId, section] = path.startsWith('#torneos/') ? path.split('/') : []
+  const [, detailId, section, guestId] = path.startsWith('#torneos/') ? path.split('/') : []
   useEffect(() => {
     const change = () => setPath(location.hash)
     window.addEventListener('hashchange', change)
@@ -54,10 +56,13 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
     return () => { active = false }
   }, [filter, reload, fail])
 
-  async function create(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('')
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const format = readFormat(event.currentTarget)
+    if (!format) { setError('Esperá la sugerencia y completá las rondas.'); return }
+    setBusy(true); setError('')
     try {
-      const result = await tournamentRequest<Tournament>('', { name, gameId })
+      const result = await tournamentRequest<Tournament>('', { name, gameId, format })
       if (mounted.current) {
         location.hash = 'torneos/' + result.id; setName(''); setGameId(''); setFilter(''); setReload(value => value + 1)
       }
@@ -65,9 +70,14 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
     finally { if (mounted.current) setBusy(false) }
   }
 
+  const [roundUpdate, setRoundUpdate] = useState(0)
+  const [matchUpdate, setMatchUpdate] = useState(0)
+  const [showCurrent, setShowCurrent] = useState(0)
+  const [pending, setPending] = useState(0)
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     setSelected(null)
+    setPending(0)
     setError('')
     if (!detailId) return
     if (!/^[a-zA-Z0-9-]+$/.test(detailId)) { setError('Enlace de torneo inválido.'); return }
@@ -81,7 +91,7 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
   useEffect(() => { document.documentElement.scrollTop = 0 }, [path])
   const tabs = [
     ['general', 'General'], ['inscripciones', 'Inscripciones'],
-    ...(selected?.status === 'Draft' ? [] : [['rondas', 'Rondas'], ['tabla', 'Clasificación'], ['playoffs', 'Playoffs']]),
+    ...(selected?.status === 'Draft' ? [] : [['rondas', 'Rondas'], ['tabla', 'Clasificación'], ...(selected?.format?.topEight === false ? [] : [['playoffs', 'Playoffs']]), ['historial', 'Historial']]),
     ['finanzas', 'Finanzas'], ['tercer-tiempo', 'Tercer tiempo'],
   ]
   const tab = tabs.find(([key]) => key === section)?.[0] ?? 'general'
@@ -90,7 +100,7 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
       <a href="#torneos">← Volver a mis torneos</a>
       <button onClick={() => setRetry(value => value + 1)}>Recargar detalle del torneo</button>
     </div>
-    {error ? <p role="alert">{error}</p> : !selected && <p role="status">Cargando torneo…</p>}
+    {error ? <ActionError message={error} /> : !selected && <p role="status">Cargando torneo…</p>}
         {selected && <article className="tournament-detail" aria-labelledby="tournament-detail-heading">
           <h3 id="tournament-detail-heading">Detalle del torneo</h3>
           <dl><dt>Nombre</dt><dd>{selected.name}</dd><dt>Juego</dt><dd>{games.find(game => game.id === selected.gameId)?.name}</dd>
@@ -100,18 +110,28 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
               aria-current={tab === key ? 'page' : undefined}>{label}</a>)}
           </nav>
           {tab === 'general' && <>
-          <TournamentStart key={`start-${selected.id}-${selected.status}`} tournament={selected} onAccessLost={onAccessLost} onSaved={value => { setSelected(value); setReload(n => n + 1) }} />
+          <TournamentStart key={`start-${selected.id}-${selected.status}-${selected.rulesVersion}-${selected.participationVersion}`} tournament={selected} onAccessLost={onAccessLost} onSaved={value => { setSelected(value); setReload(n => n + 1) }} />
+          <FormatEditor key={`format-${selected.id}-${selected.rulesVersion}`} tournament={selected} onSaved={setSelected} onAccessLost={onAccessLost} />
           <TournamentRulesEditor key={`${selected.id}-${selected.rulesVersion}-${selected.status}`} tournament={{ ...selected, rules: selected.startedRules ?? selected.rules }} onSaved={setSelected} onAccessLost={onAccessLost} />
           <TournamentLifecycle key={`lifecycle-${selected.id}-${selected.status}`} tournament={selected} onAccessLost={onAccessLost} onSaved={value => { setSelected(value); setReload(n => n + 1) }} />
           {!hidePublication && <TournamentPublication key={`publication-${selected.id}-${selected.status}-${selected.publicationVersion}`} tournament={selected} onSaved={value => { setSelected(value); setReload(n => n + 1) }} onAccessLost={onAccessLost} />}
           </>}
-          {tab === 'inscripciones' && <TournamentParticipants manualOnly={manualOnly} game={games.find(g => g.id === selected.gameId)} version={selected.participationVersion} onSaved={setSelected} key={`participants-${selected.id}-${selected.status}`} tournamentId={selected.id} status={selected.status} onAccessLost={onAccessLost} />}
+          {tab === 'inscripciones' && <TournamentParticipants guestId={guestId} manualOnly={manualOnly} game={games.find(g => g.id === selected.gameId)} version={selected.participationVersion} onSaved={setSelected} key={`participants-${selected.id}-${selected.status}-${guestId}`} tournamentId={selected.id} status={selected.status} onAccessLost={onAccessLost} />}
           {tab === 'finanzas' && <TournamentFinance initiallyOpen key={`finance-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {tab === 'tercer-tiempo' && <ThirdTime initiallyOpen key={`third-time-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
-          {tab === 'rondas' && <TournamentMatches key={`matches-${selected.id}-${selected.status}`} status={selected.status} tournamentId={selected.id} onAccessLost={onAccessLost} />}
-          {tab === 'rondas' && <TournamentByes status={selected.status} key={`byes-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
-          {tab === 'rondas' && <SwissRounds status={selected.status} key={`rounds-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
-          {tab === 'playoffs' && <Playoffs key={`playoffs-${selected.id}-${selected.status}`} tournamentId={selected.id} onAccessLost={onAccessLost} onSaved={setSelected} />}
+          {(tab === 'rondas' || tab === 'historial') && <>
+            <SwissRounds onReport={() => setShowCurrent(n => n + 1)} autoLoad historyOnly={tab === 'historial'} limit={selected.format?.swissRounds} locked={selected.hasPlayoff}
+              pending={pending} onGenerated={() => setMatchUpdate(n => n + 1)}
+              status={selected.status} key={`rounds-${selected.id}-${tab}-${roundUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
+            <TournamentMatches showCurrent={showCurrent} autoLoad historyOnly={tab === 'historial'} onPending={setPending} locked={selected.hasPlayoff}
+              onChange={() => setRoundUpdate(n => n + 1)} key={`matches-${selected.id}-${tab}-${matchUpdate}`}
+              status={selected.status} tournamentId={selected.id} onAccessLost={onAccessLost} />
+            {tab === 'rondas' && !selected.hasPlayoff && <details><summary>Byes manuales</summary>
+              <TournamentByes status={selected.status} key={`byes-${selected.id}-${roundUpdate}-${matchUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
+            </details>}
+          </>}
+          {(tab === 'playoffs' || (tab === 'historial' && selected.hasPlayoff)) && <Playoffs autoLoad historyOnly={tab === 'historial'}
+            key={`playoffs-${selected.id}-${tab}`} tournamentId={selected.id} onAccessLost={onAccessLost} onSaved={setSelected} />}
           {tab === 'tabla' && <Standings key={`standings-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
         </article>}
   </section>
@@ -120,17 +140,18 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
     <div className="section-heading"><div>
       <h2 id="tournaments-heading">Mis torneos</h2><p>Borradores privados: solo vos podés consultarlos.</p>
     </div><button type="button" disabled={busy || loading} onClick={() => setReload(value => value + 1)}>Recargar torneos</button></div>
-    {error && <p role="alert" className="form-alert form-alert--error">{error}</p>}
+    {error && <ActionError message={error} />}
     <div className="tournaments-layout">
       <div>
         <h3>Crear torneo</h3>
         <form className="game-form" onSubmit={event => void create(event)}>
           <label htmlFor="tournament-name">Nombre del torneo</label>
-          <input id="tournament-name" value={name} disabled={busy} required onChange={event => setName(event.target.value)} />
+          <input minLength={2} maxLength={120} id="tournament-name" value={name} disabled={busy} required onChange={event => setName(event.target.value)} />
           <label htmlFor="tournament-game">Juego del torneo</label>
           <select id="tournament-game" value={gameId} disabled={busy} required onChange={event => setGameId(event.target.value)}>
             <option value="">Elegí un juego</option>{games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}
           </select>
+          <FormatFields onAccessLost={onAccessLost} />
           <p>El torneo se creará en estado borrador.</p>
           <button type="submit" disabled={busy || loading}>{busy ? 'Procesando…' : 'Crear torneo'}</button>
         </form>

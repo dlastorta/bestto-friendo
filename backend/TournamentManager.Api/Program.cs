@@ -128,6 +128,20 @@ AccountSecurityEndpoints.Configure(builder);
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseExceptionHandler(handler => handler.Run(context =>
+    Results.Problem(statusCode: 500, title: "No se pudo completar la operación.",
+        extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier })
+        .ExecuteAsync(context)));
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        if (context.Response.StatusCode >= 500)
+            context.Response.Headers["X-Request-Id"] = context.TraceIdentifier;
+        return Task.CompletedTask;
+    });
+    await next();
+});
 app.UseRouting();
 if (privatePages)
     app.Use(app.Services.GetRequiredService<PrivatePages>().InvokeAsync);

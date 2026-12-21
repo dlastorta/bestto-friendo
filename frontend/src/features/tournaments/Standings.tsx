@@ -1,3 +1,4 @@
+import { ActionError } from '../ActionError'
 import { useEffect, useRef, useState } from 'react'
 import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
@@ -25,7 +26,7 @@ export function Standings({ tournamentId, onAccessLost }: { tournamentId: string
     <h4>Tabla de posiciones</h4>
     <p>Primero puntos, luego los desempates congelados en su orden. Si persiste la igualdad, se comparte puesto.</p>
     <button disabled={busy} onClick={() => void refresh()}>{busy ? 'Consultando tabla…' : 'Consultar tabla'}</button>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     {rows && <table><caption>Puntos según resultados vigentes. Recargá después de corregir resultados.</caption>
       <thead><tr><th scope="col">Puesto</th><th scope="col">Jugador</th><th scope="col">Puntos</th>{rows[0]?.tieBreakers?.map(t => <th key={t.code} scope="col">{t.code === 'OMWPercentage' ? 'OMW%' : t.code === 'BuchholzCut' ? 'Buchholz con descarte' : t.code}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.playerId}><td>{row.position}</td><th scope="row">{row.displayName}</th><td>{row.points}</td>{row.tieBreakers?.map(t => <td key={t.code} title={`Valor exacto: ${t.numerator}/${t.denominator}`}>{t.code === 'OMWPercentage' ? `${(t.value * 100).toFixed(2)}%` : t.value}</td>)}</tr>)}</tbody>

@@ -8,6 +8,8 @@ namespace TournamentManager.Application.Features.Tournaments;
 
 public sealed record RegistrationInvitation(Guid TournamentId, string Name, Guid GameId, string Status);
 public sealed record ParticipantStatus(Guid PlayerId, string DisplayName, bool HasPresentedDeck, bool IsGuest = false);
+public sealed record StartReadiness(int RulesVersion, int ParticipationVersion, string? Blocker,
+    int Total, IReadOnlyList<ParticipantStatus> Missing);
 public sealed record MyRegistration(Guid TournamentId, string Name, Guid GameId, bool HasPresentedDeck, string Status = "Draft");
 public sealed record PresentedDeck(Guid SourceDeckId, int SourceRevision, Guid GameId, string Name,
     string ListText, IReadOnlyList<Guid> FactionIds, DateTimeOffset PresentedAt, int Number, Guid ActorPlayerId, string Reason,
@@ -47,6 +49,16 @@ public sealed class TournamentRegistrationsHandler(ICurrentAccount current, IPla
         var token = tournament.EnableRegistrationLink();
         await drafts.SaveAsync(tournament, ct);
         return token;
+    }
+
+    public async Task<StartReadiness?> ReadinessAsync(Guid id, CancellationToken ct)
+    {
+        var tournament = await OwnedAsync(id, ct);
+        if (tournament is null) return null;
+        var participants = await registrations.ListParticipantsAsync(id, ct);
+        var missing = participants.Where(p => !p.HasPresentedDeck).ToArray();
+        return new(tournament.RulesVersion, tournament.ParticipationVersion,
+            tournament.StartBlocker(participants.Count, participants.Count - missing.Length), participants.Count, missing);
     }
 
     public async Task<bool> StartAsync(Guid id, StartTournament command, CancellationToken ct)

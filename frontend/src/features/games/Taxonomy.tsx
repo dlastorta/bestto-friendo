@@ -1,3 +1,5 @@
+import { ActionError } from '../ActionError'
+import { safeFetch, failureMessage } from '../request'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { csrfHeaders, AuthenticationError } from '../identity/api'
 import { listGames, type Game } from './api'
@@ -5,14 +7,14 @@ import { listGames, type Game } from './api'
 export type Taxonomy = { formats: { id: string; name: string }[]; archetypes: { id: string; name: string; formatId: string | null }[] }
 export const emptyTaxonomy: Taxonomy = { formats: [], archetypes: [] }
 export async function taxonomyRequest<T>(gameId: string, path = '', body?: unknown): Promise<T> {
-  const response = await fetch(`/api/games/${gameId}/taxonomy${path}`, {
+  const response = await safeFetch(`/api/games/${gameId}/taxonomy${path}`, {
     method: body ? 'POST' : 'GET', credentials: body ? 'same-origin' : 'omit', cache: 'no-store',
     ...(body ? { headers: await csrfHeaders(), body: JSON.stringify(body) } : {}),
   })
   if (response.status === 401 || response.status === 403) throw new AuthenticationError()
   if (!response.ok) {
     const error = await response.json().catch(() => ({})) as { message?: string }
-    throw new Error(error.message ?? 'No se pudo consultar o guardar la clasificación.')
+    throw new Error(failureMessage(response, error?.message))
   }
   return response.json() as Promise<T>
 }
@@ -30,7 +32,7 @@ export function ClassificationFields({ gameId, formatId, archetypeId, onChange }
     return () => { active = false }
   }, [gameId])
   return <fieldset><legend>Clasificación opcional</legend>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <label>Formato del mazo<select value={formatId} disabled={!gameId || !!error} onChange={e => onChange(e.target.value, '')}>
       <option value="">Sin formato</option>{data.formats.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
     </select></label>
@@ -68,7 +70,7 @@ export function TaxonomyAdmin({ onAccessLost }: { onAccessLost: () => void }) {
   }
   return <section aria-label="Administrar clasificación"><h2>Formatos y arquetipos</h2>
     <p>Catálogo por juego. Las clasificaciones presentadas se conservan históricamente.</p>
-    {error && <p role="alert">{error}</p>}
+    {error && <ActionError message={error} />}
     <form onSubmit={e => void save(e)}><fieldset disabled={busy}>
       <label>Juego de la clasificación<select required value={gameId} onChange={e => { setGameId(e.target.value); setFormatId('') }}><option value="">Elegí un juego</option>{games.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
       <label>Tipo de clasificación<select value={kind} onChange={e => setKind(e.target.value)}><option value="formats">Formato</option><option value="archetypes">Arquetipo</option></select></label>

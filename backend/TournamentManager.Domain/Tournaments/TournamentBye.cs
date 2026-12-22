@@ -27,8 +27,11 @@ public sealed class TournamentBye
         if (round < 1 || !participants.Contains(player))
             throw new TournamentRuleViolationException("Indicá una ronda positiva y un jugador inscripto.");
         if (rules.PairingAlgorithmVersion == 1)
-            RoundProgress.EnsureCanAssign(round, participants, matches, byes);
-        if (participants.Distinct().Count() % 2 == 0)
+            RoundProgress.EnsureCanAssign(round, participants, matches, byes, tournament);
+        var active = participants.Distinct().Count(id => tournament.ActiveInRound(id, round));
+        if (!tournament.ActiveInRound(player, round) || active < 2)
+            throw new TournamentConflictException("El bye requiere un jugador activo y al menos dos jugadores en la ronda.");
+        if (active % 2 == 0)
             throw new TournamentRuleViolationException("El bye requiere una cantidad impar de inscriptos.");
         var existing = byes.Where(b => b.TournamentId == tournament.Id).ToArray();
         if (existing.Any(b => b.Round == round) || existing.Count(b => b.PlayerId == player) >= rules.MaximumByesPerParticipant)

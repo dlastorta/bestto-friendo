@@ -6,7 +6,7 @@ import { tournamentRequest, TournamentPermissionError } from './api'
 type Bye = { id: string; round: number; playerId: string; points: number; actorPlayerId: string; assignedAt: string }
 type Player = { playerId: string; displayName: string }
 
-export function TournamentByes({ tournamentId, status = 'InProgress', onAccessLost }: { tournamentId: string; status?: string; onAccessLost: () => void }) {
+export function TournamentByes({ withdrawals = {}, tournamentId, status = 'InProgress', onAccessLost }: { withdrawals?: Record<string, number>; tournamentId: string; status?: string; onAccessLost: () => void }) {
   const [byes, setByes] = useState<Bye[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   const [round, setRound] = useState('1')
@@ -46,7 +46,7 @@ export function TournamentByes({ tournamentId, status = 'InProgress', onAccessLo
       }) }}>
         <label>Ronda del bye<input type="number" min="1" step="1" required value={round} onChange={e => setRound(e.target.value)} /></label>
         <label>Jugador del bye<select required value={player} onChange={e => setPlayer(e.target.value)}>
-          <option value="">Elegí jugador</option>{players.map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}
+          <option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}
         </select></label>
         <button disabled={!player}>Asignar bye</button>
       </form>}

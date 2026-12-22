@@ -257,3 +257,19 @@ El bye cuenta como asignación. Si no hay cruces válidos se conserva el resulta
 Una corrección nunca genera rondas. El cuadro requiere haber completado el plan
 y confirmación expresa. El cierre sigue siendo explícito. Sin plan se mantienen
 las reglas históricas y el avance por solicitud del organizador.
+
+## Slice 24 — Retiro en el suizo
+
+Solo el organizador propietario puede registrar un retiro durante la ronda suiza
+vigente. El jugador cuenta para esa ronda, incluso si se regenera. Su partida
+requiere resultado o forfeit y conserva el bye que le haya correspondido.
+Se puede marcar el retiro al confirmar el primer resultado de su partida.
+
+Desde la ronda siguiente se excluye al retirado de los cruces y del cálculo de
+paridad para el bye. Se conservan posición, puntos, rivales y desempates.
+Solo los activos pueden clasificar al Top 8. Con menos de ocho activos no se
+genera el cuadro. Con menos de dos se detiene el avance y el organizador puede
+cerrar al completar la ronda. El retiro no cambia los movimientos ni saldos.
+
+Se puede deshacer con motivo antes de crear la ronda siguiente, generar el Top
+o finalizar. Reabrir para corregir resultados no permite modificar retiros.

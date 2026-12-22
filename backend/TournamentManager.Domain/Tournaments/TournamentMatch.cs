@@ -26,7 +26,7 @@ public sealed class TournamentMatch
         EnsureInProgress(tournament);
         if (tournament.StartedRules!.PairingAlgorithmVersion == 1)
         {
-            RoundProgress.EnsureCanAssign(round, participants, existing, byes);
+            RoundProgress.EnsureCanAssign(round, participants, existing, byes, tournament);
             if (existing.Any(m => m.TournamentId == tournament.Id &&
                 ((m.PlayerOneId == one && m.PlayerTwoId == two) || (m.PlayerOneId == two && m.PlayerTwoId == one))))
                 throw new TournamentConflictException("Estos jugadores ya se enfrentaron en el torneo.");
@@ -34,6 +34,8 @@ public sealed class TournamentMatch
         if (byes.Any(b => b.TournamentId == tournament.Id && b.Round == round && (b.PlayerId == one || b.PlayerId == two)))
             throw new TournamentConflictException("Un jugador ya tiene un bye en esa ronda.");
         if (round < 1) throw new TournamentRuleViolationException("Indicá una ronda mayor que cero.");
+        if (!tournament.ActiveInRound(one, round) || !tournament.ActiveInRound(two, round))
+            throw new TournamentConflictException("No podés asignar una partida a un jugador retirado.");
         if (one == two || !participants.Contains(one) || !participants.Contains(two))
             throw new TournamentRuleViolationException("Elegí dos jugadores distintos inscriptos en este torneo.");
         if (existing.Any(m => m.TournamentId == tournament.Id && m.Round == round &&

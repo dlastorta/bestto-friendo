@@ -20,6 +20,8 @@ public static class SwissRoundEndpoints
             var result = await handler.GenerateAsync(id, command, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
         }).RequireRateLimiting("expensive");
+        group.MapPost("/withdrawals", async (Guid id, ChangeWithdrawal command, SwissRoundsHandler handler, CancellationToken ct) =>
+            await handler.ChangeWithdrawalAsync(id, command, ct) ? Results.NoContent() : Results.NotFound());
         return endpoints;
     }
 }

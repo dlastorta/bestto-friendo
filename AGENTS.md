@@ -10,11 +10,18 @@ Este archivo contiene las instrucciones de trabajo para asistentes y colaborador
 4. Ante discrepancias, detener cambios de reglas y explicitar la contradicción antes de implementar.
 
 
-## Slice actual: 23 — Formato, inicio y resultados
+## Slice actual: 24 — Retiros por ronda
+
+Ver `docs/slices/24-RETIROS.md`. El retiro mantiene la asignación actual y
+rige desde la ronda siguiente. Solo el organizador propietario puede registrarlo
+y revertirlo con auditoría en la ronda vigente, antes del Top y del cierre.
+Preservar clasificación, historia y Finanzas.
+
+## Alcance conservado: 23 — Formato, inicio y resultados
 
 Ver `docs/slices/23-PERMISOS-Y-VALIDACIONES.md`. Plan editable hasta iniciar.
 Mantener el avance manual sin plan, el historial y la confirmación del Top y del cierre.
-Las correcciones no generan rondas. Retiros pendientes para otro bloque.
+Las correcciones no generan rondas.
 
 ## Alcance conservado: 22 — Tercer tiempo: evento e invitados
 

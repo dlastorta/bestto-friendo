@@ -74,7 +74,7 @@ public sealed class PlayoffsHandler(ICurrentAccount current, IPlayerProfiles pro
             {
                 var games = await matches.ListAsync(t.Id, ct);
                 t.EnsurePlayoffEligible(participants.Count, games);
-                RoundProgress.EnsureComplete(participants.Select(p => p.PlayerId).ToArray(), games, await byes.ListAsync(t.Id, ct));
+                RoundProgress.EnsureComplete(participants.Select(p => p.PlayerId).ToArray(), games, await byes.ListAsync(t.Id, ct), t);
             }
             catch (TournamentConflictException ex) { blocker = ex.Message; }
             catch (TournamentRuleViolationException ex) { blocker = ex.Message; }

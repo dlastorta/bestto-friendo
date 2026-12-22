@@ -63,7 +63,7 @@ public sealed class SwissRound
             throw new TournamentRuleViolationException("Se necesitan al menos dos participantes distintos.");
         if (participants.Count > 512)
             throw new TournamentConflictException("El generador actual admite hasta 512 participantes. No se guardó ninguna asignación.");
-        RoundProgress.EnsureCanAssign(number, participants, matches, byes);
+        RoundProgress.EnsureCanAssign(number, participants, matches, byes, tournament);
         Guid[] order;
         if (number == 1)
         {
@@ -72,12 +72,15 @@ public sealed class SwissRound
             order = firstRoundDraw.ToArray();
         }
         else
-            order = TournamentStandings.Calculate(participants, matches, rules, byes).Reverse().Select(r => r.PlayerId).ToArray();
+            order = TournamentStandings.Calculate(participants, matches, rules, byes).Where(r => tournament.ActiveInRound(r.PlayerId, number))
+                .Reverse().Select(r => r.PlayerId).ToArray();
 
+        if (order.Length < 2)
+            throw new TournamentConflictException("Quedan menos de dos jugadores activos. Podés finalizar el torneo.");
         var forbidden = matches.SelectMany(m => new[] { (m.PlayerOneId, m.PlayerTwoId), (m.PlayerTwoId, m.PlayerOneId) }).ToHashSet();
         var usedByes = byes.Select(b => b.PlayerId).ToHashSet();
-        Guid?[] candidates = participants.Count % 2 == 0 ? [null] : order.Where(p => !usedByes.Contains(p)).Select(p => (Guid?)p).ToArray();
-        if (participants.Count % 2 != 0 && (!rules.ByesEnabled || rules.ByePolicyVersion != 1))
+        Guid?[] candidates = order.Length % 2 == 0 ? [null] : order.Where(p => !usedByes.Contains(p)).Select(p => (Guid?)p).ToArray();
+        if (order.Length % 2 != 0 && (!rules.ByesEnabled || rules.ByePolicyVersion != 1))
             throw new TournamentConflictException("Hay cantidad impar de jugadores y las reglas históricas no permiten asignar un bye.");
         if (candidates.Length == 0) throw new TournamentConflictException("No quedan jugadores elegibles para recibir un bye.");
         var nodes = 0;

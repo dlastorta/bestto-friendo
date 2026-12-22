@@ -1,10 +1,17 @@
 # Roadmap — Tournament Manager
 
+## [Slice 24 — Retiros por ronda](slices/24-RETIROS.md)
+
+Registrar en qué ronda se retiró un jugador y mostrarlo en la clasificación.
+Preservar las partidas, los resultados, los puntos y los byes ya registrados.
+El retiro es independiente del forfeit. Validar las asignaciones según los
+participantes de cada ronda y conservar la auditoría del organizador.
+
 ## [Slice 23 — Formato, inicio y carga de resultados](slices/23-PERMISOS-Y-VALIDACIONES.md)
 
 Sugerir rondas y Top 8, permitir cambios en borrador, explicar impedimentos de inicio
 y avanzar al completar una ronda planificada. Separar correcciones e historial.
-Los retiros quedan para otro bloque. Continuar la revisión de avisos por campo en los demás módulos.
+Continuar la revisión de avisos por campo en los demás módulos.
 
 ## Edición de facciones y mazos de invitados
 

@@ -191,6 +191,13 @@ public sealed class TournamentDbContext(DbContextOptions<TournamentDbContext> op
         tournament.Property(item => item.LifecycleVersion).IsConcurrencyToken();
         tournament.HasMany(t => t.Lifecycle).WithOne().HasForeignKey(e => e.TournamentId).OnDelete(DeleteBehavior.Restrict);
         tournament.Navigation(t => t.Lifecycle).HasField("_lifecycle").UsePropertyAccessMode(PropertyAccessMode.Field);
+        tournament.HasMany(t => t.Withdrawals).WithOne().HasForeignKey(w => w.TournamentId).OnDelete(DeleteBehavior.Restrict);
+        tournament.Navigation(t => t.Withdrawals).HasField("_withdrawals").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        var withdrawal = modelBuilder.Entity<TournamentWithdrawal>();
+        withdrawal.ToTable("tournament_withdrawals");
+        withdrawal.HasKey(w => new { w.TournamentId, w.Number });
+        withdrawal.Property(w => w.Number).ValueGeneratedNever();
+        withdrawal.Property(w => w.Reason).HasMaxLength(500).IsRequired();
         var lifecycle = modelBuilder.Entity<TournamentLifecycleEvent>();
         lifecycle.ToTable("tournament_lifecycle_events");
         lifecycle.HasKey(e => new { e.TournamentId, e.Number });

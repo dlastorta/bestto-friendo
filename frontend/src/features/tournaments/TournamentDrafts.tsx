@@ -73,11 +73,12 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
   const [roundUpdate, setRoundUpdate] = useState(0)
   const [matchUpdate, setMatchUpdate] = useState(0)
   const [showCurrent, setShowCurrent] = useState(0)
+  const [withdrawals, setWithdrawals] = useState<Record<string, number>>({})
   const [pending, setPending] = useState(0)
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     setSelected(null)
-    setPending(0)
+    setPending(0); setWithdrawals({})
     setError('')
     if (!detailId) return
     if (!/^[a-zA-Z0-9-]+$/.test(detailId)) { setError('Enlace de torneo inválido.'); return }
@@ -120,14 +121,14 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
           {tab === 'finanzas' && <TournamentFinance initiallyOpen key={`finance-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {tab === 'tercer-tiempo' && <ThirdTime initiallyOpen key={`third-time-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {(tab === 'rondas' || tab === 'historial') && <>
-            <SwissRounds onReport={() => setShowCurrent(n => n + 1)} autoLoad historyOnly={tab === 'historial'} limit={selected.format?.swissRounds} locked={selected.hasPlayoff}
+            <SwissRounds onWithdrawals={setWithdrawals} onReport={() => setShowCurrent(n => n + 1)} autoLoad historyOnly={tab === 'historial'} limit={selected.format?.swissRounds} locked={selected.hasPlayoff}
               pending={pending} onGenerated={() => setMatchUpdate(n => n + 1)}
               status={selected.status} key={`rounds-${selected.id}-${tab}-${roundUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
-            <TournamentMatches showCurrent={showCurrent} autoLoad historyOnly={tab === 'historial'} onPending={setPending} locked={selected.hasPlayoff}
+            <TournamentMatches withdrawals={withdrawals} showCurrent={showCurrent} autoLoad historyOnly={tab === 'historial'} onPending={setPending} locked={selected.hasPlayoff}
               onChange={() => setRoundUpdate(n => n + 1)} key={`matches-${selected.id}-${tab}-${matchUpdate}`}
               status={selected.status} tournamentId={selected.id} onAccessLost={onAccessLost} />
             {tab === 'rondas' && !selected.hasPlayoff && <details><summary>Byes manuales</summary>
-              <TournamentByes status={selected.status} key={`byes-${selected.id}-${roundUpdate}-${matchUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
+              <TournamentByes withdrawals={withdrawals} status={selected.status} key={`byes-${selected.id}-${roundUpdate}-${matchUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
             </details>}
           </>}
           {(tab === 'playoffs' || (tab === 'historial' && selected.hasPlayoff)) && <Playoffs autoLoad historyOnly={tab === 'historial'}

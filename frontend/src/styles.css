@@ -204,3 +204,10 @@ button span { margin-right: 6px; font-size: 17px; }
   .quick-result { display: grid; grid-template-columns: 1fr 1fr; }
   .quick-result label { min-width: 0; overflow-wrap: anywhere; }
 }
+
+.withdrawn { display: block; color: #bbc7d5; font-weight: 400; }
+.withdrawals { margin-block: .75rem; }
+.withdrawals summary { cursor: pointer; padding-block: .75rem; }
+.withdrawals select { max-width: 100%; min-width: 0; }
+.quick-result .withdraw-options { display: grid; gap: .5rem; min-width: 0; margin-block: 1rem; }
+.withdraw-options label { min-height: 44px; overflow-wrap: anywhere; }

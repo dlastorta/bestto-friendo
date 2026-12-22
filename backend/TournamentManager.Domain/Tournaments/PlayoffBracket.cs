@@ -36,7 +36,7 @@ public sealed class PlayoffBracket
             throw new TournamentRuleViolationException("Las asignaciones deben pertenecer al torneo.");
         var active = matches.Where(m => !m.IsSuperseded).ToArray();
         if (active.Length == 0) throw new TournamentConflictException("Completá al menos una ronda suiza.");
-        RoundProgress.EnsureComplete(participants, active, byes.Where(b => !b.IsSuperseded).ToArray());
+        RoundProgress.EnsureComplete(participants, active, byes.Where(b => !b.IsSuperseded).ToArray(), tournament);
         if (draw.Count != participants.Count || !draw.ToHashSet().SetEquals(participants))
             throw new TournamentRuleViolationException("El sorteo debe contener a todos los inscriptos una sola vez.");
         var note = (reason ?? "").Trim();
@@ -44,6 +44,7 @@ public sealed class PlayoffBracket
             throw new TournamentRuleViolationException("Regenerar requiere un motivo de entre 1 y 500 caracteres.");
         var lottery = draw.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
         var ordered = TournamentStandings.Calculate(participants, active, tournament.StartedRules, byes)
+            .Where(s => tournament.WithdrawalRound(s.PlayerId) is null)
             .OrderBy(s => s.Position).ThenBy(s => lottery[s.PlayerId]).ToArray();
         var bracket = new PlayoffBracket { Id = Guid.NewGuid(), TournamentId = tournament.Id,
             Revision = tournament.Playoffs.Count + 1, ActorPlayerId = actor, CreatedAt = now,

@@ -245,3 +245,13 @@ generar la siguiente. Consultá los cambios en Historial. Aplicá la migración
 Generate the first round and confirm each result. Completing a round triggers an
 attempt to pair the next one. Review changes under History. Apply the
 `PlanSwissRounds` migration before updating the API.
+
+## [Slice 24 — Retiros por ronda](docs/slices/24-RETIROS.md)
+
+**ES** · En Rondas, abrí Retiros o marcá a quienes se retiran al confirmar el
+resultado. El retiro se aplica desde la ronda siguiente. Podés deshacerlo con
+motivo antes de generar nuevos cruces, el Top 8 o cerrar el torneo.
+
+**EN** · In Rounds, open Withdrawals or select players when confirming the result.
+Withdrawals take effect next round. Record a reason to undo a withdrawal before
+creating the next round, generating the Top 8 bracket or closing the tournament.

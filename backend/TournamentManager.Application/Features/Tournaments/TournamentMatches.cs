@@ -4,12 +4,14 @@ using TournamentManager.Domain.Tournaments;
 namespace TournamentManager.Application.Features.Tournaments;
 
 public sealed record CreateMatch(int Round, Guid PlayerOneId, Guid PlayerTwoId);
-public sealed record RecordMatchResult(string? Outcome, string? Kind, string? Reason, int? ExpectedVersion);
+public sealed record RecordMatchResult(string? Outcome, string? Kind, string? Reason, int? ExpectedVersion,
+    Guid[]? WithdrawPlayerIds = null, int? ExpectedMatchesVersion = null);
 public sealed record MatchResultDto(int Number, string Outcome, string Kind, string Reason, Guid ActorPlayerId,
     DateTimeOffset RecordedAt, decimal PlayerOnePoints, decimal PlayerTwoPoints);
 public sealed record MatchDto(Guid Id, int Round, Guid PlayerOneId, Guid PlayerTwoId, int Version,
     MatchResultDto? Result, IReadOnlyList<MatchResultDto>? History = null, int RoundRevision = 1, bool IsSuperseded = false,
-    int? GeneratedRound = null, string? AdvanceError = null, string? NextAction = null);
+    int? GeneratedRound = null, string? AdvanceError = null, string? NextAction = null,
+    int MatchesVersion = 0, int? OneWithdrawalRound = null, int? TwoWithdrawalRound = null);
 
 public interface ITournamentMatches
 {
@@ -66,6 +68,20 @@ public sealed class TournamentMatchesHandler(ICurrentAccount current, IPlayerPro
         if (command.ExpectedVersion is null) throw new TournamentRuleViolationException("Indicá la versión esperada del resultado.");
         match.RecordResult(tournament, command.Outcome, command.Kind, command.Reason, command.ExpectedVersion.Value,
             tournament.OrganizerPlayerId, DateTimeOffset.UtcNow);
+        if (command.WithdrawPlayerIds is { Length: > 0 } withdrawals)
+        {
+            if (command.ExpectedVersion != 0 || command.ExpectedMatchesVersion is not int version ||
+                withdrawals.Length > 2 || withdrawals.Distinct().Count() != withdrawals.Length ||
+                withdrawals.Any(p => p != match.PlayerOneId && p != match.PlayerTwoId))
+                throw new TournamentRuleViolationException("Solo podés retirar participantes al cargar el primer resultado de su partida.");
+            var games = await matches.ListAsync(id, ct);
+            var currentByes = await byes.ListAsync(id, ct);
+            if (version != tournament.MatchesVersion)
+                throw new TournamentConflictException("Los cruces o retiros cambiaron. Actualizá las partidas.");
+            foreach (var player in withdrawals)
+                tournament.ChangeWithdrawal(player, match.Round, false, null, tournament.MatchesVersion,
+                    [match.PlayerOneId, match.PlayerTwoId], games, currentByes, tournament.OrganizerPlayerId, DateTimeOffset.UtcNow);
+        }
         await matches.SaveAsync(ct);
         var saved = ToDto(match, tournament, true);
         if (command.ExpectedVersion != 0 || tournament.SwissRounds is not int planned ||
@@ -77,7 +93,10 @@ public sealed class TournamentMatchesHandler(ICurrentAccount current, IPlayerPro
             if (active.Any(m => m.Round > match.Round || m.CurrentResult is null)) return saved;
             var participants = await registrations.ListParticipantsAsync(id, ct);
             var assigned = await byes.ListAsync(id, ct);
-            RoundProgress.EnsureComplete(participants.Select(p => p.PlayerId).ToArray(), active, assigned);
+            RoundProgress.EnsureComplete(participants.Select(p => p.PlayerId).ToArray(), active, assigned, tournament);
+            var remaining = tournament.ActiveCount(participants.Count);
+            if (remaining < 2 || (match.Round == planned && remaining < 8))
+                return saved with { NextAction = "Finish" };
             if (match.Round == planned)
                 return saved with { NextAction = tournament.TopEight == true ? "TopEight" : "Finish" };
             var generated = await swiss.GenerateAsync(id, new(match.Round + 1), ct);
@@ -96,6 +115,8 @@ public sealed class TournamentMatchesHandler(ICurrentAccount current, IPlayerPro
         }
         return new(match.Id, match.Round, match.PlayerOneId, match.PlayerTwoId, match.Version,
             match.CurrentResult is { } result ? Result(result) : null,
-            history ? match.Results.OrderByDescending(r => r.Number).Select(Result).ToArray() : null, match.RoundRevision, match.IsSuperseded);
+            history ? match.Results.OrderByDescending(r => r.Number).Select(Result).ToArray() : null, match.RoundRevision, match.IsSuperseded, MatchesVersion: tournament.MatchesVersion,
+            OneWithdrawalRound: tournament.WithdrawalRound(match.PlayerOneId),
+            TwoWithdrawalRound: tournament.WithdrawalRound(match.PlayerTwoId));
     }
 }

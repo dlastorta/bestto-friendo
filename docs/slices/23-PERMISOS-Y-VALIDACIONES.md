@@ -105,20 +105,7 @@ Los torneos sin plan conservan el avance manual.
 
 ## Retiro de un jugador por ronda (drop)
 
-Fuera de este bloque por decisión del organizador. Permitir marcar que un jugador se retiró del torneo
-en una ronda concreta y consultar desde cuándo dejó de participar. Distinguir
-el retiro del torneo del forfeit de una partida.
-
-**Propuesta pendiente de confirmación.** El organizador registra el retiro en
-la ronda actual. Si queda una partida pendiente, registra su resultado o forfeit
-por separado. Permitir confirmar el retiro junto con el último resultado para
-que el avance automático no empareje al retirado en la ronda siguiente.
-Conservar lo ya jugado y mostrar «Retirado en ronda N» en la tabla. Considerar
-solo jugadores activos al generar nuevos cruces, calcular la paridad para el bye
-y seleccionar clasificados al Top 8.
-
-Definir antes de implementar la reversión de errores, el retiro con un cuadro
-ya generado, el cierre si quedan menos de dos activos y el efecto en Finanzas.
+El alcance confirmado se documenta en el [Slice 24](24-RETIROS.md).
 
 ## Verificación
 

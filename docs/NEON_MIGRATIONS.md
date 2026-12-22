@@ -17,3 +17,10 @@ Ante un bloqueo, comprobar conectividad, permisos e historial. Generar el SQL de
 Solo tras aprobación manual, ejecutar el SQL revisado con el propietario, incluido el registro EF. Nunca marcar una migración como aplicada sin ejecutarla. Reintentar el job fallido del mismo commit si sigue vigente y comprobar el despliegue de Render y la disponibilidad de la API. No reintentar una versión anterior si main avanzó.
 
 Prueba local sin credenciales con `python3 -m unittest discover -s scripts -p test_neon_migrations.py`.
+
+## Slice 24 — Retiros
+
+La creación de `tournament_withdrawals` requiere revisión manual. Antes de
+desplegar la API, revisar y ejecutar [el script del Slice 24](../scripts/neon-slice24.sql)
+sobre la base con `PlanSwissRounds` aplicada. Verificar la migración
+`20261222190238_PlayerWithdrawals` y los permisos SELECT e INSERT del rol de la API.

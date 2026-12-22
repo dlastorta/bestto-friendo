@@ -108,3 +108,25 @@ it('mantiene la ronda histórica al corregir y escribe solo la partida elegida',
     [expect.stringMatching(/matches\/match\/result$/), expect.objectContaining({ method: 'POST' })],
   ])
 })
+
+it('confirma el retiro junto al resultado en una sola escritura y descarta la selección al cancelar', async () => {
+  const request = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/csrf')) return response({ token: 'csrf' })
+    if (url.endsWith('/participants')) return response(players)
+    if (init?.method === 'POST') return response({ ...match, version: 1, nextAction: 'Finish' })
+    return response([{ ...match, matchesVersion: 7 }])
+  })
+  vi.stubGlobal('fetch', request)
+  render(<TournamentMatches autoLoad tournamentId="cup" onAccessLost={vi.fn()} />)
+  fireEvent.click(await screen.findByLabelText('Gana Ana'))
+  fireEvent.click(screen.getByLabelText('Retirar a Ana'))
+  fireEvent.click(screen.getByText('Cancelar'))
+  fireEvent.click(screen.getByLabelText('Gana Ana'))
+  expect(screen.getByLabelText('Retirar a Ana')).not.toBeChecked()
+  fireEvent.click(screen.getByLabelText('Retirar a Bruno'))
+  fireEvent.click(screen.getByText('Confirmar'))
+  await screen.findByText('Finalizar torneo')
+  const writes = request.mock.calls.filter(([, init]) => init?.method === 'POST')
+  expect(writes).toHaveLength(1)
+  expect(JSON.parse(String(writes[0][1]?.body))).toMatchObject({ outcome: 'PlayerOneWin', withdrawPlayerIds: ['two'], expectedMatchesVersion: 7 })
+})

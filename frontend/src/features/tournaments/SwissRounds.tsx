@@ -4,13 +4,17 @@ import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
 
 type Round = { number: number; revision: number; reason: string; actorPlayerId: string; generatedAt: string; participantOrder: string[]; matches: { matchId: string; playerOneId: string; playerTwoId: string }[]; byePlayerId: string | null }
-type State = { nextRound: number; enabled: boolean; rounds: Round[]; matchesVersion: number; resultsVersion: number; lifecycleVersion: number }
+type Withdrawal = { playerId: string; round: number; undo: boolean; actorPlayerId: string; reason: string; recordedAt: string }
+type State = { withdrawalRounds?: Record<string, number>; withdrawals?: Withdrawal[]; activeCount?: number; nextRound: number; enabled: boolean; rounds: Round[]; matchesVersion: number; resultsVersion: number; lifecycleVersion: number }
 type History = { replacementReason: string; replacedByPlayerId: string; replacedAt: string; round: number; revision: number; matches: { id: string; playerOneId: string; playerTwoId: string; history: { number: number; reason: string; outcome: string; kind: string; recordedAt: string }[] }[]; byes: { id: string; playerId: string }[] }
-type Player = { playerId: string; displayName: string }
+type Player = { withdrawalRound?: number; playerId: string; displayName: string }
 
-export function SwissRounds({ onReport, autoLoad, historyOnly, locked, limit, pending, onGenerated, tournamentId, status = 'InProgress', onAccessLost }: { onReport?: () => void; autoLoad?: boolean; historyOnly?: boolean; locked?: boolean; limit?: number; pending?: number; onGenerated?: () => void; tournamentId: string; status?: string; onAccessLost: () => void }) {
+export function SwissRounds({ onWithdrawals, onReport, autoLoad, historyOnly, locked, limit, pending, onGenerated, tournamentId, status = 'InProgress', onAccessLost }: { onWithdrawals?: (rounds: Record<string, number>) => void; onReport?: () => void; autoLoad?: boolean; historyOnly?: boolean; locked?: boolean; limit?: number; pending?: number; onGenerated?: () => void; tournamentId: string; status?: string; onAccessLost: () => void }) {
   const [state, setState] = useState<State | null>(null)
   const [players, setPlayers] = useState<Player[]>([])
+  const [playerId, setPlayerId] = useState('')
+  const [note, setNote] = useState('')
+  const [notice, setNotice] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [replace, setReplace] = useState(false)
   const [reason, setReason] = useState('')
@@ -34,9 +38,18 @@ export function SwissRounds({ onReport, autoLoad, historyOnly, locked, limit, pe
     const [list, participants] = await Promise.all([
       tournamentRequest<State>(path), tournamentRequest<Player[]>(`/${tournamentId}/participants`),
     ])
-    if (mounted.current) { setState(list); setPlayers(participants); setConfirm(false) }
+    if (mounted.current) {
+      setState(list)
+      setPlayers(participants.map(p => ({ ...p, withdrawalRound: list.withdrawalRounds?.[p.playerId] })))
+      onWithdrawals?.(list.withdrawalRounds ?? {})
+      setConfirm(false); setPlayerId(''); setNote('')
+    }
   }
   useEffect(() => { if (autoLoad) void run(refresh) }, [autoLoad])
+  const current = (state?.nextRound ?? 1) - 1
+  const selected = players.find(p => p.playerId === playerId)
+  const undo = !!selected?.withdrawalRound
+  const stopped = state?.activeCount != null && state.activeCount < 2
   const atLimit = !!limit && !!state && state.nextRound > limit
   return <section aria-label="Rondas suizas">
     <h4>Rondas suizas</h4>
@@ -45,6 +58,46 @@ export function SwissRounds({ onReport, autoLoad, historyOnly, locked, limit, pe
     {error && <ActionError message={error} />}
     <fieldset disabled={busy}>
       <button onClick={() => void run(refresh)}>Consultar rondas</button>
+      {historyOnly && !!state?.withdrawals?.length && <section>
+        <h5>Historial de retiros</h5>
+        <ol>{state.withdrawals.map((w, index) => <li key={index}>
+          Ronda {w.round} · {name(w.playerId)} · {w.undo ? 'Retiro deshecho' : 'Retiro'} · {name(w.actorPlayerId)} · {new Date(w.recordedAt).toLocaleString()}
+          {w.reason && <p>{w.reason}</p>}
+        </li>)}</ol>
+      </section>}
+      {!historyOnly && !locked && status === 'InProgress' && state && current > 0 && <>
+        <details className="withdrawals">
+          <summary>Retiros · Ronda {current} · {state.activeCount} activos</summary>
+          <p>El retiro rige desde la próxima ronda. Cargá el resultado o forfeit de la partida actual por separado. No cambia los pagos.</p>
+          {players.filter(p => p.withdrawalRound).map(p =>
+            <p key={p.playerId} className="withdrawn">{p.displayName} · Retirado en ronda {p.withdrawalRound}</p>)}
+          <form className="game-form" onSubmit={event => { event.preventDefault()
+            if (!selected || (undo && !note.trim())) return
+            setNotice('')
+            void run(async () => {
+              await tournamentRequest<void>(path + '/withdrawals', { playerId, round: current, undo, reason: note.trim(), expectedMatchesVersion: state.matchesVersion })
+              if (!mounted.current) return
+              setNotice(selected.displayName + (undo ? ' vuelve a participar.' : ' se retiró en la ronda ' + current + '.'))
+              onGenerated?.()
+              await refresh()
+            })
+          }}>
+            <label>Jugador para gestionar retiro<select required value={playerId} onChange={e => { setPlayerId(e.target.value); setNote(''); setNotice('') }}>
+              <option value="">Elegí jugador</option>
+              {players.filter(p => !p.withdrawalRound || p.withdrawalRound === current).map(p =>
+                <option key={p.playerId} value={p.playerId}>{p.displayName}{p.withdrawalRound ? ' · Retirado' : ''}</option>)}
+            </select></label>
+            {selected && <>
+              <label>{undo ? 'Motivo para deshacer el retiro' : 'Motivo del retiro (opcional)'}<input maxLength={500} required={undo}
+                value={note} onChange={e => setNote(e.target.value)} /></label>
+              <p>Solo podés deshacer el retiro antes de generar la próxima ronda o el Top 8 y antes de cerrar.</p>
+              <button disabled={undo && !note.trim()}>{undo ? 'Deshacer retiro de ' : 'Confirmar retiro de '}{selected.displayName}</button>
+            </>}
+          </form>
+        </details>
+        {notice && <p role="status">{notice}</p>}
+        {stopped && <p>Quedan menos de dos jugadores activos. Completá la ronda y <a href={'#torneos/' + tournamentId + '/general'}>finalizá el torneo</a>.</p>}
+      </>}
       {!historyOnly && !locked && state && (state.enabled && status === 'InProgress' ? <form className="swiss-round-form" onSubmit={event => { event.preventDefault(); void run(async () => {
         if (replace) await tournamentRequest<Round>(`${path}/regenerate`, { round: state.nextRound - 1, reason,
           expectedMatchesVersion: state.matchesVersion, expectedResultsVersion: state.resultsVersion, expectedLifecycleVersion: state.lifecycleVersion })
@@ -56,7 +109,7 @@ export function SwissRounds({ onReport, autoLoad, historyOnly, locked, limit, pe
         {state.nextRound > 1 && <label><input type="checkbox" checked={replace} onChange={e => { setReplace(e.target.checked); setConfirm(false) }} />Reemplazar únicamente la última ronda</label>}
         {replace && <><p>Se reemplazarán los cruces y el bye de la última ronda. Sus resultados quedarán anulados y conservados en el historial; los nuevos estarán pendientes.</p>
           <label>Motivo de regeneración<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label></>}
-        {atLimit && !replace ? <p>Se alcanzó el límite de rondas suizas.</p> : pending && !replace ?
+        {stopped && !replace ? null : atLimit && !replace ? <p>Se alcanzó el límite de rondas suizas.</p> : pending && !replace ?
           <p>Completá los resultados pendientes para avanzar.</p> : <>
         <label><input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} />Confirmo generar la ronda {replace ? state.nextRound - 1 : state.nextRound} completa</label>
         <button disabled={!confirm || (replace && !reason.trim())}>Generar ronda {replace ? `${state.nextRound - 1} nuevamente` : state.nextRound}</button></>}

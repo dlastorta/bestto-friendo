@@ -24,7 +24,7 @@ public sealed class PrivatePages(IConfiguration config, TournamentManager.Applic
         {
             ("PUT", "/api/me") => true,
             ("POST", "/api/auth/confirmation" or "/api/auth/recovery" or
-                "/api/auth/confirm-email" or "/api/auth/reset-password") => true,
+                "/api/auth/activate" or "/api/auth/confirm-email" or "/api/auth/reset-password") => true,
             _ => false
         };
     }

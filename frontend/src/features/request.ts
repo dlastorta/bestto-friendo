@@ -1,8 +1,10 @@
 export async function safeFetch(url: string, options?: RequestInit) {
+  const access = url === '/api/me' || url.startsWith('/api/auth/')
   try {
-    return await fetch(url, { ...options, signal: options?.signal ?? AbortSignal.timeout(15000) })
+    return await fetch(url, { ...options, signal: options?.signal ?? AbortSignal.timeout(access ? 60000 : 15000) })
   } catch (error) {
     if (options?.signal?.aborted) throw error
+    if (access) throw new Error('No recibimos respuesta. Revisá tu conexión y tu correo antes de volver a intentar.')
     throw new Error('No recibimos respuesta. Revisá la conexión y actualizá los datos antes de reintentar.')
   }
 }

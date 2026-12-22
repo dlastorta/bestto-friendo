@@ -1,5 +1,5 @@
 import { ActionError } from '../ActionError'
-import { AccountSecurity } from './AccountSecurity'
+import { AccountSecurity, AccessWait } from './AccountSecurity'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AuthenticationError, currentProfile, identityRequest, type PlayerProfile } from './api'
 
@@ -69,6 +69,7 @@ export function AccountPanel({ onChange, onLogin, privateBeta = false }: {
     <h2 id="account-heading">{profile ? 'Mi perfil' : privateBeta ? 'Cuenta del organizador' : 'Tu cuenta de jugador'}</h2>
     <p>{profile ? (profile.canManageCatalog ? 'Administrador del catálogo' : 'Jugador') : 'Ingresá para acceder a tu perfil personal.'}</p>
     {profile?.canOrganizeTournaments && <p>Organizador de torneos</p>}
+    {busy && <AccessWait />}
     <form className="game-form" onSubmit={event => void submit(event)}>
       {(registering || profile) && <>
         <label htmlFor="player-name">Nombre del jugador</label>

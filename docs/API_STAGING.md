@@ -82,8 +82,8 @@ Pages se publica con el formulario privado, pero la API decide el acceso.
   ni email confirmado, con roles TournamentOrganizer y CatalogAdmin. Mantener
   a la API sin permisos de escritura en roles ni habilitaciones. El bloqueo
   FOR SHARE de módulos necesita UPDATE de una columna como Version.
-- En Mi cuenta, solicitar verificación, confirmar desde el enlace y usar
-  Recuperar contraseña para establecer la primera clave. Los enlaces se
+- En Mi cuenta, solicitar verificación, abrir el enlace y elegir
+  la primera clave al verificar el email. Los enlaces se
   consumen en la interfaz desde el fragmento. Solo se admite el email invitado.
 - Comprobar catálogo, reglas, inscripción manual, presentación, inicio, rondas,
   resultados y cierre. Finanzas y Tercer tiempo respetan los permisos por cliente.
@@ -117,8 +117,10 @@ puede administrar el catálogo compartido y organizar sus propios torneos.
 
 Verificar antes el dominio en Resend y activar el certificado de Pages. El
 remitente es noreply@besttofriendo.com. La API conserva el registro general
-cerrado. Desde Mi cuenta, solicitar verificación, confirmar el email y usar
-Recuperar contraseña para elegir la primera clave. El perfil inicial se llama
+cerrado. Desde Mi cuenta, solicitar verificación, abrir el enlace y elegir
+la primera clave. La API debe admitir POST `/api/auth/activate` antes de publicar
+el frontend. La verificación y el cambio de contraseña se confirman en una sola
+transacción. Si el email ya fue verificado, usar Recuperar contraseña. El perfil inicial se llama
 Jugador y puede editarse. La contraseña inicial aleatoria no se envía ni se
 acepta una clave propuesta antes de verificar la casilla.
 

@@ -13,6 +13,7 @@ public interface IAccountEmail
 public interface IAccountRecovery
 {
     Task RequestAsync(string? email, bool reset, CancellationToken ct);
+    Task<bool> ActivateAsync(ResetAccountPassword command, CancellationToken ct);
     Task<bool> ConfirmAsync(string? email, string? token, CancellationToken ct);
     Task<bool> ResetAsync(string? email, string? token, string? password, CancellationToken ct);
 }

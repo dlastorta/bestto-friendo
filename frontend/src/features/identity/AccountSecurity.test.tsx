@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AccountSecurity } from './AccountSecurity'
 
@@ -59,4 +59,60 @@ it('mantiene la respuesta de reenvío genérica y muestra errores de token sin c
   fireEvent.change(screen.getByLabelText('Email para recuperar o verificar'), { target: { value: 'unknown@example.test' } })
   fireEvent.click(screen.getByRole('button', { name: 'Reenviar verificación' }))
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Si la cuenta necesita verificación'))
+})
+
+it('activa una invitación con un solo enlace y sin solicitar recuperación', async () => {
+  window.history.replaceState(null, '', '/#account-confirm?email=ana%40example.test&token=test')
+  const request = vi.fn(async (url: string) => url.endsWith('/csrf') ? response({ token: 'csrf' }) : response(null, 204))
+  vi.stubGlobal('fetch', request)
+  render(<AccountSecurity privateBeta signedIn={false} onSessionEnded={vi.fn()} />)
+  expect(window.location.hash).toBe('')
+  expect(request).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Nueva contraseña'), { target: { value: 'password for test' } })
+  fireEvent.click(screen.getByText('Verificar email y crear contraseña'))
+  await screen.findByText(/Email verificado/)
+  expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/auth/csrf', '/api/auth/activate'])
+})
+
+it('conserva el email tras un fallo de conexión y permite reintentar sin duplicar el envío', async () => {
+  const request = vi.fn(async (url: string) => url.endsWith('/csrf') ? response({ token: 'csrf' }) : response(null, 204))
+  request.mockRejectedValueOnce(new Error('offline'))
+  vi.stubGlobal('fetch', request)
+  render(<AccountSecurity privateBeta signedIn={false} onSessionEnded={vi.fn()} />)
+  const field = screen.getByLabelText('Email para recuperar o verificar')
+  fireEvent.change(field, { target: { value: 'ana@example.test' } })
+  fireEvent.click(screen.getByText('Solicitar verificación'))
+  await screen.findByRole('alert')
+  expect(field).toHaveValue('ana@example.test')
+  fireEvent.click(screen.getByText('Solicitar verificación'))
+  await screen.findByText(/Si tu email está invitado/)
+  expect(request.mock.calls.filter(([url]) => url.endsWith('/confirmation'))).toHaveLength(1)
+})
+
+it('espera una respuesta lenta de acceso sin repetir la solicitud', async () => {
+  vi.useFakeTimers()
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  try {
+    const request = vi.fn(async (url: string) => {
+      if (url.endsWith('/csrf')) {
+        await new Promise(resolve => setTimeout(resolve, 17000))
+        return response({ token: 'csrf' })
+      }
+      return response(null, 204)
+    })
+    vi.stubGlobal('fetch', request)
+    render(<AccountSecurity privateBeta signedIn={false} onSessionEnded={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Email para recuperar o verificar'), { target: { value: 'ana@example.test' } })
+    fireEvent.click(screen.getByText('Solicitar verificación'))
+    await act(() => vi.advanceTimersByTimeAsync(16000))
+    expect(timeout).toHaveBeenCalledWith(60000)
+    expect(screen.getByRole('status')).toHaveTextContent('Estamos iniciando el servidor')
+    expect(screen.getByText('Solicitar verificación')).toBeDisabled()
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(screen.getByRole('status')).toHaveTextContent('Si tu email está invitado')
+    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/auth/csrf', '/api/auth/confirmation'])
+  } finally {
+    timeout.mockRestore()
+    vi.useRealTimers()
+  }
 })

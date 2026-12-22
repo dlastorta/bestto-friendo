@@ -97,6 +97,10 @@ public static class AccountSecurityEndpoints
         {
             await recovery.RequestAsync(command.Email, true, ct); return Results.NoContent();
         }).RequireRateLimiting("email");
+        group.MapPost("/activate", async (ResetAccountPassword command, IAccountRecovery recovery,
+            HttpContext context, CancellationToken ct) =>
+            context.RequestServices.GetService<PrivatePages>()?.Invited(command.Email) == true &&
+            await recovery.ActivateAsync(command, ct) ? Results.NoContent() : InvalidLink()).RequireRateLimiting("accounts");
         group.MapPost("/confirm-email", async (EmailToken command, IAccountRecovery recovery, CancellationToken ct) =>
             await recovery.ConfirmAsync(command.Email, command.Token, ct) ? Results.NoContent() : InvalidLink()).RequireRateLimiting("accounts");
         group.MapPost("/reset-password", async (ResetAccountPassword command, IAccountRecovery recovery, CancellationToken ct) =>

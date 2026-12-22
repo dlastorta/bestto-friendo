@@ -11,6 +11,15 @@ function readLink() {
   return { action, email: values.get('email') ?? '', token: values.get('token') ?? '' }
 }
 
+export function AccessWait() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 2500)
+    return () => clearTimeout(timer)
+  }, [])
+  return slow ? <p role="status">Estamos iniciando el servidor. Puede demorar hasta un minuto.</p> : null
+}
+
 export function AccountSecurity({ signedIn, onSessionEnded, privateBeta = false }: { privateBeta?: boolean; signedIn: boolean; onSessionEnded: () => void }) {
   const [link, setLink] = useState(readLink)
   useEffect(() => { if (link) window.history.replaceState(null, '', window.location.pathname + window.location.search) }, [link])
@@ -53,33 +62,41 @@ export function AccountSecurity({ signedIn, onSessionEnded, privateBeta = false 
     token.type = 'hidden'; token.name = '__RequestVerificationToken'; token.value = headers['X-CSRF-TOKEN']
     form.append(token); document.body.append(form); form.submit(); form.remove()
   }
+  const activating = privateBeta && link?.action === 'confirm'
   return <section className="account-security" aria-label="Seguridad de la cuenta">
     <h3>Acceso y recuperación</h3>
-    {privateBeta && !signedIn && !link && <p>Primer ingreso: ingresá el email invitado y pedí la verificación. Una vez confirmado, usá Recuperar contraseña para elegir tu clave.</p>}
+    {privateBeta && !signedIn && !link && !used && <p>Para entrar por primera vez, pedí la verificación con el email invitado. Abrí el enlace del correo y elegí tu contraseña.</p>}
     {error && <ActionError message={error} />}{message && <p role="status">{message}</p>}
+    {busy && <AccessWait />}
     <fieldset disabled={busy}>
-      {!used && link?.action === 'confirm' && <button onClick={() => void run(async () => {
+      {!used && !privateBeta && link?.action === 'confirm' && <button onClick={() => void run(async () => {
         await identityRequest('/api/auth/confirm-email', 'POST', { email: link.email, token: link.token })
-        setUsed(true); setMessage(privateBeta ? 'Email verificado. Usá Recuperar contraseña para elegir tu primera contraseña.' : 'Email verificado. Ya podés iniciar sesión.')
+        setUsed(true); setMessage('Email verificado. Ya podés iniciar sesión.')
       })}>Confirmar mi email</button>}
-      {!used && link?.action === 'reset' && <form className="game-form" onSubmit={e => { e.preventDefault(); void run(async () => {
-        await identityRequest('/api/auth/reset-password', 'POST', { email: link.email, token: link.token, password })
-        setPassword(''); setUsed(true); onSessionEnded(); setMessage('Contraseña actualizada. Iniciá sesión nuevamente.')
+      {!used && link && (activating || link.action === 'reset') && <form className="game-form" onSubmit={e => { e.preventDefault(); void run(async () => {
+        await identityRequest(activating ? '/api/auth/activate' : '/api/auth/reset-password', 'POST', { email: link.email, token: link.token, password })
+        setPassword(''); setUsed(true); onSessionEnded(); setLink(null); setMessage(activating ? 'Email verificado. Ya podés iniciar sesión con tu contraseña.' : 'Contraseña actualizada. Iniciá sesión nuevamente.')
       }) }}>
+        {activating && <p>Activá tu cuenta de {link.email}. Elegí una contraseña de 12 a 128 caracteres.</p>}
         <label>Nueva contraseña<input type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} /></label>
-        <button>Guardar nueva contraseña</button>
+        <button>{activating ? 'Verificar email y crear contraseña' : 'Guardar nueva contraseña'}</button>
       </form>}
-      <form className="game-form" onSubmit={e => { e.preventDefault(); void run(async () => {
-        await identityRequest('/api/auth/recovery', 'POST', { email })
-        setMessage('Si existe una cuenta verificada, recibirá un enlace para establecer una contraseña.')
+      {(!privateBeta || !link || used || error) && <form className="game-form" onSubmit={e => { e.preventDefault()
+        const submitter = (e.nativeEvent as SubmitEvent).submitter
+        const verify = submitter?.getAttribute('value') === 'verify' || (!submitter && privateBeta)
+        void run(async () => {
+          if (verify) {
+            await identityRequest('/api/auth/confirmation', 'POST', { email: email.trim() })
+            setMessage(privateBeta ? 'Si tu email está invitado y pendiente de verificación, recibirás un enlace para crear tu contraseña. Si ya lo verificaste, usá Recuperar contraseña.' : 'Si la cuenta necesita verificación, recibirá un enlace por email.')
+            return
+          }
+          await identityRequest('/api/auth/recovery', 'POST', { email: email.trim() })
+          setMessage('Si existe una cuenta verificada, recibirá un enlace para establecer una contraseña.')
       }) }}>
         <label>Email para recuperar o verificar<input type="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <button>Recuperar contraseña</button>
-        <button type="button" disabled={!email} onClick={() => void run(async () => {
-          await identityRequest('/api/auth/confirmation', 'POST', { email })
-          setMessage(privateBeta ? 'Si el correo está invitado y pendiente de verificación, vas a recibir un enlace. Si ya lo verificaste, usá Recuperar contraseña.' : 'Si la cuenta necesita verificación, recibirá un enlace por email.')
-        })}>{privateBeta ? 'Solicitar verificación' : 'Reenviar verificación'}</button>
-      </form>
+        <button value="verify" disabled={!email.trim()}>{privateBeta ? 'Solicitar verificación' : 'Reenviar verificación'}</button>
+        <button value="recover">Recuperar contraseña</button>
+      </form>}
       {google && !methods?.hasGoogle && <button onClick={() => void run(googleStart)}>{signedIn ? 'Vincular Google a mi cuenta' : 'Continuar con Google'}</button>}
       {signedIn && methods?.hasGoogle && <>
         <p>Google vinculado.{!methods.hasPassword && ' Para desvincularlo, primero establecé una contraseña usando recuperación por email.'}</p>

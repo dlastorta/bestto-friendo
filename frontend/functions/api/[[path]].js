@@ -12,7 +12,7 @@ export async function onRequest({ request, env }) {
   if (origin !== site || (search && !deckFilter && !(pathname === '/api/tournaments' && request.method === 'GET' &&
     /^\?gameId=[a-f0-9-]{36}$/i.test(search)))) return reject(404)
   const health = pathname === '/api/health/live' || pathname === '/api/health/ready'
-  const account = /^\/api\/auth\/(login|logout|confirmation|recovery|confirm-email|reset-password)$/.test(pathname)
+  const account = /^\/api\/auth\/(login|logout|confirmation|recovery|activate|confirm-email|reset-password)$/.test(pathname)
   const workspace = origin === custom
     ? /^\/api\/(games|tournaments|decks|registrations)(\/[a-zA-Z0-9-]+)*$/.test(pathname) && !/\/publication(\/|$)/i.test(pathname)
     : /^\/api\/(games|tournaments)(\/[a-zA-Z0-9-]+)*$/.test(pathname) && !/\/(registration-link|publication)(\/|$)/i.test(pathname)

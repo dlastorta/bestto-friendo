@@ -39,6 +39,8 @@ test('un solo destinatario, origen fijo y reserva antes de enviar en paralelo', 
   assert.deepEqual(body.to, ['a@test.invalid'])
   assert.equal(body.from, 'Bestto Friendo <noreply@besttofriendo.com>')
   assert.match(body.text, /Solicitar verificación/)
+  assert.match(body.text, /Verificar email y crear contraseña/)
+  assert.doesNotMatch(body.text, /segundo correo/)
   assert.match(body.text, /Recuperar contraseña/)
   assert.equal(requests[0].redirect, 'error')
   assert.ok(requests[0].headers['Idempotency-Key'])

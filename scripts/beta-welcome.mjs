@@ -14,11 +14,10 @@ Para entrar por primera vez usá la dirección en la que recibiste esta invitaci
 
 1. Abrí https://besttofriendo.com/#perfil y buscá «Acceso y recuperación» en Mi cuenta.
 2. Escribí tu email en «Email para recuperar o verificar» y elegí «Solicitar verificación».
-3. Abrí el correo que te llegue y confirmá tu dirección siguiendo el enlace.
-4. Volvé a Mi cuenta, ingresá el mismo email y elegí «Recuperar contraseña». El segundo correo te permite crear tu primera contraseña.
-5. Iniciá sesión con tu email y tu nueva contraseña.
+3. Abrí el enlace del correo dentro de una hora. Elegí una contraseña de 12 a 128 caracteres y pulsá «Verificar email y crear contraseña».
+4. Iniciá sesión con tu email y tu nueva contraseña.
 
-Si ya tenés contraseña, podés iniciar sesión directamente. Si algún correo tarda, revisá la carpeta de spam.
+Si ya tenés contraseña, podés iniciar sesión directamente. Si ya verificaste tu email y te falta la clave, elegí «Recuperar contraseña». Si algún correo tarda, revisá la carpeta de spam.
 
 ¡Gracias por probar la beta!
 Diego`

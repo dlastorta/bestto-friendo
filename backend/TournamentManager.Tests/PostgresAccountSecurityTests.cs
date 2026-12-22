@@ -21,7 +21,12 @@ public sealed class PostgresAccountSecurityTests
     }
 
     [PostgresFact]
-    public async Task InvitedBetaUsesMailboxProofBeforeOrganizerAccess()
+    public Task InvitedBetaUsesMailboxProofBeforeOrganizerAccess() => ExerciseInvitation(false);
+
+    [PostgresFact]
+    public Task InvitedBetaActivatesOnceWithOneEmail() => ExerciseInvitation(true);
+
+    private static async Task ExerciseInvitation(bool activate)
     {
         var directory = Directory.CreateTempSubdirectory();
         try
@@ -54,10 +59,25 @@ public sealed class PostgresAccountSecurityTests
             var login = new LoginAccount(email, "new test password");
             (await client.PostAsJsonAsync("/api/auth/confirmation", login)).EnsureSuccessStatusCode();
             Assert.Contains(origin + "/#account-confirm", Assert.Single(mailbox.Messages).Body);
-            (await client.PostAsJsonAsync("/api/auth/confirm-email", Token(mailbox, email))).EnsureSuccessStatusCode();
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login", login)).StatusCode);
-            (await client.PostAsJsonAsync("/api/auth/recovery", new EmailRequest(email))).EnsureSuccessStatusCode();
-            (await client.PostAsJsonAsync("/api/auth/reset-password", new ResetAccountPassword(email, Token(mailbox, email).Token, login.Password))).EnsureSuccessStatusCode();
+            if (activate)
+            {
+                var input = new ResetAccountPassword(email, Token(mailbox, email).Token, login.Password);
+                async Task<HttpStatusCode> Attempt(ResetAccountPassword body) =>
+                    (await client.PostAsJsonAsync("/api/auth/activate", body)).StatusCode;
+                Assert.Equal(HttpStatusCode.BadRequest, await Attempt(input with { Password = "short" }));
+                Assert.Equal(HttpStatusCode.BadRequest, await Attempt(input with { Token = "invalid" }));
+                Assert.Equal(HttpStatusCode.BadRequest, await Attempt(input with { Email = "outside@example.test" }));
+                Assert.Equal(HttpStatusCode.NoContent, await Attempt(input));
+                Assert.Equal(HttpStatusCode.BadRequest, await Attempt(input with { Password = "different password" }));
+                Assert.Single(mailbox.Messages);
+            }
+            else
+            {
+                (await client.PostAsJsonAsync("/api/auth/confirm-email", Token(mailbox, email))).EnsureSuccessStatusCode();
+                Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login", login)).StatusCode);
+                (await client.PostAsJsonAsync("/api/auth/recovery", new EmailRequest(email))).EnsureSuccessStatusCode();
+                (await client.PostAsJsonAsync("/api/auth/reset-password", new ResetAccountPassword(email, Token(mailbox, email).Token, login.Password))).EnsureSuccessStatusCode();
+            }
             (await client.PostAsJsonAsync("/api/auth/login", login)).EnsureSuccessStatusCode();
             var profile = await client.GetFromJsonAsync<PlayerProfile>("/api/me");
             Assert.True(profile!.CanManageCatalog && profile.CanOrganizeTournaments);

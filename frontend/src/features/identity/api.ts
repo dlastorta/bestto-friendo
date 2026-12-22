@@ -23,6 +23,8 @@ export async function identityRequest<T>(url: string, method = 'GET', body?: unk
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
   if (response.status === 401) throw new AuthenticationError()
+  if (response.status === 404 && url.startsWith('/api/auth/'))
+    throw new Error('El servicio de acceso no está disponible. Abrí https://besttofriendo.com e intentá nuevamente.')
   if (!response.ok) {
     const error = await response.json().catch(() => ({})) as { message?: string; title?: string; errors?: Record<string, string[]> }
     throw new Error(failureMessage(response, error?.message ?? Object.values(error?.errors ?? {}).flat()[0] ?? error?.title))

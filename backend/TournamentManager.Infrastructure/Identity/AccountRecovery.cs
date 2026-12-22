@@ -7,7 +7,8 @@ using TournamentManager.Application.Features.Identity;
 
 namespace TournamentManager.Infrastructure.Identity;
 
-internal sealed class AccountRecovery(UserManager<IdentityUser<Guid>> users, IAccountEmail mail,
+internal sealed class AccountRecovery(TournamentManager.Infrastructure.Persistence.TournamentDbContext db,
+    UserManager<IdentityUser<Guid>> users, IAccountEmail mail,
     IConfiguration configuration, ILogger<AccountRecovery> logger,
     TournamentManager.Application.Features.Clients.CurrentClient client) : IAccountRecovery
 {
@@ -36,6 +37,20 @@ internal sealed class AccountRecovery(UserManager<IdentityUser<Guid>> users, IAc
         try { return Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token)); }
         catch (FormatException) { return null; }
     }
+    public async Task<bool> ActivateAsync(ResetAccountPassword command, CancellationToken ct)
+    {
+        if (command.Password is not { Length: >= 12 and <= 128 }) return false;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!await ConfirmAsync(command.Email, command.Token, ct)) return false;
+        var account = await users.FindByEmailAsync(command.Email!.Trim());
+        if (account is null) return false;
+        // The reset token never leaves this transaction. A rejected password rolls back confirmation.
+        var reset = await users.GeneratePasswordResetTokenAsync(account);
+        if (!(await users.ResetPasswordAsync(account, reset, command.Password)).Succeeded) return false;
+        await transaction.CommitAsync(ct);
+        return true;
+    }
+
     public async Task<bool> ConfirmAsync(string? email, string? token, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

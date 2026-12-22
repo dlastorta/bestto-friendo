@@ -93,8 +93,8 @@ Pages se publica con el formulario privado, pero la API decide el acceso.
 
 ## Antes de habilitar cuentas y funcionalidades de negocio
 
-- Definir `Accounts__PublicBaseUrl=https://bestto-friendo.pages.dev` y
-  `AllowedHosts=bestto-friendo.pages.dev` si se conserva ese Host en la API.
+- Definir `Accounts__PublicBaseUrl=https://besttofriendo.com` y
+  `AllowedHosts=besttofriendo.com` si se conserva ese Host en la API.
 - Enrutar únicamente `/api/*` desde el mismo origen HTTPS. El proxy debe conservar
   el host, limpiar cabeceras reenviadas y evitar el acceso directo al servidor.
   Revisar [protección del proxy](ABUSE_PROTECTION.md) antes de habilitarlo.
@@ -105,6 +105,12 @@ Pages se publica con el formulario privado, pero la API decide el acceso.
   después de reiniciar. No habilitar Swagger en Staging.
 
 ## Beta por invitación en besttofriendo.com
+
+Al abrir https://bestto-friendo.pages.dev/#perfil, el navegador reemplaza la
+dirección por https://besttofriendo.com/#perfil antes de iniciar React. Conserva
+ruta, parámetros y fragmento. Los enlaces de activación y recuperación mantienen
+el token en el fragmento. La redirección requiere JavaScript. No se transfieren
+cookies ni se redirigen llamadas a la API, vistas previas o desarrollo local.
 
 Esta variante reemplaza la prueba de buzón único al configurar en Render
 Accounts__PublicBaseUrl=https://besttofriendo.com (sin barra final). Conservar

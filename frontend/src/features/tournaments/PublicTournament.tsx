@@ -6,7 +6,7 @@ type Published = {
   playoff?: PublicPlayoffData | null
   name: string; gameName: string; startedAt: string; finishedAt: string; publishedAt: string
   participants: { playerId: string; displayName: string; deck: { name: string; listText: string } | null }[]
-  standings: { playerId: string; displayName: string; position: number; points: number; tieBreakers: Tie[] }[]
+  standings: { withdrawalRound?: number; playerId: string; displayName: string; position: number; points: number; tieBreakers: Tie[] }[]
   matches: { round: number; playerOneId: string; playerTwoId: string; outcome: string; kind: string; playerOnePoints: number; playerTwoPoints: number }[]
   byes: { round: number; playerId: string; points: number }[]
 }
@@ -44,7 +44,7 @@ export function PublicTournament({ id }: { id: string }) {
       {data.playoff && <PublicPlayoff data={data.playoff} name={name} />}
       <table><caption>{data.playoff ? 'Clasificación suiza' : 'Clasificación final'}</caption>
         <thead><tr><th scope="col">Puesto</th><th scope="col">Jugador</th><th scope="col">Puntos</th>{data.standings[0]?.tieBreakers.map(t => <th scope="col" key={t.code}>{tieName(t.code)}</th>)}</tr></thead>
-        <tbody>{data.standings.map(r => <tr key={r.playerId}><td>{r.position}</td><th scope="row">{r.displayName}</th><td>{r.points}</td>{r.tieBreakers.map(t => <td key={t.code} title={`${t.numerator}/${t.denominator}`}>{t.code === 'OMWPercentage' ? `${(t.value * 100).toFixed(2)}%` : t.value}</td>)}</tr>)}</tbody>
+        <tbody>{data.standings.map(r => <tr key={r.playerId}><td>{r.position}</td><th scope="row">{r.displayName}{r.withdrawalRound && <small className="withdrawn">Retirado en ronda {r.withdrawalRound}</small>}</th><td>{r.points}</td>{r.tieBreakers.map(t => <td key={t.code} title={`${t.numerator}/${t.denominator}`}>{t.code === 'OMWPercentage' ? `${(t.value * 100).toFixed(2)}%` : t.value}</td>)}</tr>)}</tbody>
       </table>
       <p>Los puestos usan puntos y desempates históricos exactos; los valores mostrados están redondeados.</p>
       <section aria-label="Resultados por ronda"><h2>Partidas y byes</h2>

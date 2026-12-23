@@ -4,13 +4,16 @@ using TournamentManager.Domain.Tournaments;
 
 namespace TournamentManager.Application.Features.Tournaments;
 
+public sealed record ChangeWithdrawal(Guid PlayerId, int Round, bool Undo, string? Reason, int ExpectedMatchesVersion);
+public sealed record WithdrawalDto(Guid PlayerId, int Round, bool Undo, string Reason, Guid ActorPlayerId, DateTimeOffset RecordedAt);
 public sealed record GenerateSwissRound(int ExpectedRound);
 public sealed record RegenerateSwissRound(int Round, int ExpectedMatchesVersion, int ExpectedResultsVersion, int ExpectedLifecycleVersion, string? Reason);
 public sealed record RoundPair(Guid MatchId, Guid PlayerOneId, Guid PlayerTwoId);
 public sealed record SwissRoundDto(int Number, int AlgorithmVersion, Guid ActorPlayerId, DateTimeOffset GeneratedAt,
     IReadOnlyList<Guid> ParticipantOrder, IReadOnlyList<RoundPair> Matches, Guid? ByePlayerId, int Revision = 1, string Reason = "Generación inicial");
 public sealed record SwissRoundsDto(int NextRound, bool Enabled, IReadOnlyList<SwissRoundDto> Rounds,
-    int MatchesVersion = 0, int ResultsVersion = 0, int LifecycleVersion = 0);
+    int MatchesVersion = 0, int ResultsVersion = 0, int LifecycleVersion = 0,
+    IReadOnlyList<WithdrawalDto>? Withdrawals = null, int? ActiveCount = null, IReadOnlyDictionary<Guid, int>? WithdrawalRounds = null);
 public sealed record RoundHistoryDto(int Round, int Revision, IReadOnlyList<MatchDto> Matches, IReadOnlyList<ByeDto> Byes,
     string ReplacementReason, Guid ReplacedByPlayerId, DateTimeOffset ReplacedAt);
 public interface ISwissRounds
@@ -38,10 +41,28 @@ public sealed class SwissRoundsHandler(ICurrentAccount current, IPlayerProfiles 
         if (tournament is null) return null;
         var games = await matches.ListAsync(id, ct);
         var assigned = await byes.ListAsync(id, ct);
+        var participants = await registrations.ListParticipantsAsync(id, ct);
         return new(RoundProgress.NextRound(games, assigned),
             tournament.Status == TournamentStatus.InProgress && tournament.StartedRules?.PairingAlgorithmVersion == 1,
             (await rounds.ListAsync(id, ct)).Select(r => ToDto(r, games, assigned)).ToArray(),
-            tournament.MatchesVersion, tournament.ResultsVersion, tournament.LifecycleVersion);
+            tournament.MatchesVersion, tournament.ResultsVersion, tournament.LifecycleVersion,
+            tournament.Withdrawals.OrderBy(w => w.Number).Select(w => new WithdrawalDto(w.PlayerId, w.Round,
+                w.Undo, w.Reason, w.ActorPlayerId, w.RecordedAt)).ToArray(),
+            tournament.ActiveCount(participants.Count),
+            participants.Select(p => (p.PlayerId, Round: tournament.WithdrawalRound(p.PlayerId)))
+                .Where(p => p.Round.HasValue).ToDictionary(p => p.PlayerId, p => p.Round!.Value));
+    }
+
+    public async Task<bool> ChangeWithdrawalAsync(Guid id, ChangeWithdrawal command, CancellationToken ct)
+    {
+        var t = await OwnedAsync(id, ct);
+        if (t is null) return false;
+        var participants = await registrations.ListParticipantsAsync(id, ct);
+        t.ChangeWithdrawal(command.PlayerId, command.Round, command.Undo, command.Reason, command.ExpectedMatchesVersion,
+            participants.Select(p => p.PlayerId).ToArray(), await matches.ListAsync(id, ct), await byes.ListAsync(id, ct),
+            t.OrganizerPlayerId, DateTimeOffset.UtcNow);
+        await tournaments.SaveAsync(t, ct);
+        return true;
     }
     public async Task<SwissRoundDto?> RegenerateAsync(Guid id, RegenerateSwissRound command, CancellationToken ct)
     {

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function QuickResult({ one, two, stage, draw = false, submit }: {
+export function QuickResult({ one, two, stage, draw = false, eligible = [], submit }: {
   one: string; two: string; stage: string; draw?: boolean
-  submit: (outcome: string, kind: string) => void
+  eligible?: { id: string; name: string }[]
+  submit: (outcome: string, kind: string, withdrawals: string[]) => void
 }) {
+  const [withdrawals, setWithdrawals] = useState<string[]>([])
   const [choice, setChoice] = useState('')
   const [forfeit, setForfeit] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -19,7 +21,7 @@ export function QuickResult({ one, two, stage, draw = false, submit }: {
   }
   function clear() {
     dialog.current?.close?.()
-    setChoice('')
+    setChoice(''); setWithdrawals([])
     trigger.current?.focus()
   }
   const first = choice === 'PlayerOneWin'
@@ -33,7 +35,14 @@ export function QuickResult({ one, two, stage, draw = false, submit }: {
     <label><input type="checkbox" checked={forfeit} onChange={e => setForfeit(e.target.checked)} />Forfeit</label>
     {choice && <dialog ref={dialog} aria-label={question} onCancel={e => { e.preventDefault(); clear() }}>
       <p>{question}</p>
-      <button type="button" onClick={() => { clear(); submit(choice, forfeit ? 'Forfeit' : 'Played') }}>Confirmar</button>
+      {eligible.length > 0 && <fieldset className="withdraw-options">
+        <legend>¿Alguien se retira después de esta ronda?</legend>
+        {eligible.map(p => <label key={p.id}><input type="checkbox" checked={withdrawals.includes(p.id)}
+          onChange={e => setWithdrawals(e.target.checked ? [...withdrawals, p.id] : withdrawals.filter(id => id !== p.id))} />
+          Retirar a {p.name}</label>)}
+        {withdrawals.length > 0 && <small>Conserva el resultado y queda fuera de los próximos cruces y del Top 8.</small>}
+      </fieldset>}
+      <button type="button" onClick={() => { clear(); submit(choice, forfeit ? 'Forfeit' : 'Played', withdrawals) }}>Confirmar</button>
       <button type="button" onClick={clear}>Cancelar</button>
     </dialog>}
   </div>

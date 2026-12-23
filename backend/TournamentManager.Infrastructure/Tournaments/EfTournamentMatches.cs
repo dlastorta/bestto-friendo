@@ -20,7 +20,7 @@ internal sealed class EfTournamentMatches(TournamentDbContext db) : ITournamentM
         catch (DbUpdateConcurrencyException)
         { throw new TournamentConflictException("Las partidas cambiaron. Recargá antes de continuar."); }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_match_result_revisions" })
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_tournament_withdrawals" or "PK_match_result_revisions" })
         { throw new TournamentConflictException("El resultado cambió. Recargá antes de continuar."); }
     }
 }

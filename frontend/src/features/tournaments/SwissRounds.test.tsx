@@ -79,3 +79,32 @@ it('regenera únicamente la última ronda con motivo, confirmación y versiones 
     headers: expect.objectContaining({ 'X-CSRF-TOKEN': 'csrf' }),
   })))
 })
+
+it('permite retirar al jugador con bye y exige motivo para deshacerlo', async () => {
+  let dropped = false
+  const request = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/csrf')) return response({ token: 'csrf' })
+    if (url.endsWith('/participants')) return response(players)
+    if (url.endsWith('/withdrawals')) {
+      dropped = !JSON.parse(String(init?.body)).undo
+      return response(null, 204)
+    }
+    return response({ nextRound: 2, enabled: true, rounds: [round], withdrawalRounds: dropped ? { c: 1 } : {}, activeCount: dropped ? 2 : 3, matchesVersion: dropped ? 4 : 3 })
+  })
+  vi.stubGlobal('fetch', request)
+  render(<SwissRounds autoLoad tournamentId="cup" onAccessLost={vi.fn()} />)
+  fireEvent.click(await screen.findByText(/Retiros · Ronda 1/))
+  const choose = () => fireEvent.change(screen.getByLabelText('Jugador para gestionar retiro'), { target: { value: 'c' } })
+  choose()
+  fireEvent.click(screen.getByText('Confirmar retiro de Ceci'))
+  await screen.findByText('Ceci · Retirado en ronda 1')
+  expect(screen.getByText('Bye: Ceci')).toBeInTheDocument()
+  choose()
+  expect(screen.getByText('Deshacer retiro de Ceci')).toBeDisabled()
+  fireEvent.change(screen.getByLabelText('Motivo para deshacer el retiro'), { target: { value: 'Error de carga' } })
+  fireEvent.click(screen.getByText('Deshacer retiro de Ceci'))
+  await screen.findByText('Ceci vuelve a participar.')
+  expect(request).toHaveBeenCalledWith('/api/tournaments/cup/rounds/withdrawals', expect.objectContaining({
+    body: JSON.stringify({ playerId: 'c', round: 1, undo: true, reason: 'Error de carga', expectedMatchesVersion: 4 }),
+  }))
+})

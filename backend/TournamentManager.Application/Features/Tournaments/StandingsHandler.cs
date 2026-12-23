@@ -5,7 +5,7 @@ namespace TournamentManager.Application.Features.Tournaments;
 
 public sealed record StandingTieBreaker(string Code, decimal Value, string Numerator, string Denominator);
 public sealed record StandingDto(Guid PlayerId, string DisplayName, int Position, decimal Points,
-    int FormulaVersion, IReadOnlyList<StandingTieBreaker> TieBreakers);
+    int FormulaVersion, IReadOnlyList<StandingTieBreaker> TieBreakers, int? WithdrawalRound = null);
 
 public sealed class StandingsHandler(ICurrentAccount current, IPlayerProfiles profiles, ITournamentDrafts tournaments,
     ITournamentRegistrations registrations, ITournamentMatches matches, ITournamentByes byes)
@@ -27,6 +27,6 @@ public sealed class StandingsHandler(ICurrentAccount current, IPlayerProfiles pr
                 tournament.StartedRules.TieBreakerFormulaVersion,
                 r.TieBreakers.Select((v, i) => new StandingTieBreaker(tournament.StartedRules.TieBreakers[i], v.Rounded(6),
                     v.Numerator.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    v.Denominator.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray())).ToArray();
+                    v.Denominator.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray(), tournament.WithdrawalRound(r.PlayerId))).ToArray();
     }
 }

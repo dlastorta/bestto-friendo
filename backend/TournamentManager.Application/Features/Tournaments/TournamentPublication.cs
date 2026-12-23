@@ -52,7 +52,7 @@ public sealed class PublicTournamentHandler(IPublishedTournaments published)
             .Select(r => new StandingDto(r.PlayerId, names[r.PlayerId], r.Position, r.Points, t.StartedRules.TieBreakerFormulaVersion,
                 r.TieBreakers.Select((v, i) => new StandingTieBreaker(t.StartedRules.TieBreakers[i], v.Rounded(6),
                     v.Numerator.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    v.Denominator.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray())).ToArray();
+                    v.Denominator.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray(), t.WithdrawalRound(r.PlayerId))).ToArray();
         return new(t.Id, t.Name, data.GameName, t.StartedAt!.Value, t.FinishedAt!.Value, t.PublishedAt.Value, table, data.Participants,
             data.Matches.Where(m => !m.IsSuperseded).Select(m =>
             {

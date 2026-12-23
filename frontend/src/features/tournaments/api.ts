@@ -17,5 +17,6 @@ export async function tournamentRequest<T>(path = '', body?: unknown, method = b
     const error = await response.json().catch(() => ({})) as { message?: string; title?: string; errors?: Record<string, string[]> }
     throw new Error(failureMessage(response, error?.message ?? Object.values(error?.errors ?? {}).flat()[0] ?? error?.title))
   }
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }

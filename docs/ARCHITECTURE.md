@@ -277,3 +277,14 @@ el número de ronda esperado. Son dos operaciones independientes. La respuesta
 incluye generatedRound, nextAction o advanceError según corresponda.
 Ante una interrupción entre ambas, consultar partidas y rondas antes de reintentar
 solo la generación. Los errores internos incluyen una referencia X-Request-Id.
+
+## Slice 24 — Retiros
+
+Tournament conserva los eventos de retiro y reversión en orden de MatchesVersion.
+Cada escritura incrementa esa versión y usa la concurrencia del torneo frente
+a cruces, resultados, cierres y playoffs. Infrastructure carga la colección
+con el agregado y guarda los eventos nuevos en tournament_withdrawals.
+El primer resultado y los retiros asociados comparten SaveChanges. Solo después
+del commit se intenta avanzar. RoundProgress comprueba cada ronda con el padrón
+vigente para esa ronda. Se calcula la tabla completa antes de filtrar los activos
+para cruces y Top. Solo se publica el número de ronda del retiro vigente.

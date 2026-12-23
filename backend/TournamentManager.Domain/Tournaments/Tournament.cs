@@ -2,6 +2,40 @@ namespace TournamentManager.Domain.Tournaments;
 
 public sealed class Tournament
 {
+    private readonly List<TournamentWithdrawal> _withdrawals = [];
+    public IReadOnlyCollection<TournamentWithdrawal> Withdrawals => _withdrawals.AsReadOnly();
+    public int? WithdrawalRound(Guid playerId)
+    {
+        var latest = _withdrawals.Where(w => w.PlayerId == playerId).MaxBy(w => w.Number);
+        return latest is { Undo: false } ? latest.Round : null;
+    }
+
+    public int ActiveCount(int participantCount) => participantCount - _withdrawals.Sum(w => w.Undo ? -1 : 1);
+
+    public bool ActiveInRound(Guid playerId, int round) =>
+        WithdrawalRound(playerId) is not int last || last >= round;
+
+    public void ChangeWithdrawal(Guid playerId, int round, bool undo, string? reason, int expectedMatches,
+        IReadOnlyCollection<Guid> participants, IReadOnlyCollection<TournamentMatch> matches,
+        IReadOnlyCollection<TournamentBye> byes, Guid actor, DateTimeOffset now)
+    {
+        if (matches.Any(m => m.TournamentId != Id) || byes.Any(b => b.TournamentId != Id))
+            throw new TournamentRuleViolationException("Las asignaciones deben pertenecer al torneo.");
+        if (actor != OrganizerPlayerId || !participants.Contains(playerId))
+            throw new TournamentRuleViolationException("Seleccioná un jugador inscripto en este torneo.");
+        if (Status != TournamentStatus.InProgress || CurrentPlayoff is not null ||
+            MatchesVersion != expectedMatches || round < 1 || round != RoundProgress.NextRound(matches, byes) - 1)
+            throw new TournamentConflictException("Solo se puede cambiar un retiro en la ronda suiza actual. Actualizá las rondas.");
+        var last = WithdrawalRound(playerId);
+        if (undo ? last != round : last.HasValue)
+            throw new TournamentConflictException("El estado del jugador cambió o corresponde a otra ronda.");
+        var note = (reason ?? "").Trim();
+        if ((undo && note.Length == 0) || note.Length > 500)
+            throw new TournamentRuleViolationException("Para deshacer un retiro indicá el motivo. Máximo 500 caracteres.");
+        MatchesVersion++;
+        _withdrawals.Add(new(Id, MatchesVersion, playerId, round, undo, note, actor, now));
+    }
+
     private readonly List<PlayoffBracket> _playoffs = [];
     public IReadOnlyCollection<PlayoffBracket> Playoffs => _playoffs.AsReadOnly();
     public PlayoffBracket? CurrentPlayoff => _playoffs.MaxBy(p => p.Revision);
@@ -20,7 +54,7 @@ public sealed class Tournament
     public void EnsurePlayoffEligible(int playerCount, IReadOnlyCollection<TournamentMatch> matches)
     {
         if (TopEight == false) throw new TournamentConflictException("El torneo se configuró sin Top 8.");
-        if (playerCount < 8) throw new TournamentRuleViolationException("El Top 8 requiere al menos ocho inscriptos distintos.");
+        if (ActiveCount(playerCount) < 8) throw new TournamentRuleViolationException("El Top 8 requiere al menos ocho inscriptos distintos que sigan activos.");
         var played = matches.Where(m => !m.IsSuperseded).Select(m => m.Round).Distinct().Count();
         if (played == 0 || (SwissRounds is int planned && played != planned))
             throw new TournamentConflictException("Completá las rondas suizas previstas antes de generar el Top 8.");
@@ -125,7 +159,7 @@ public sealed class Tournament
         var active = matches.Where(m => !m.IsSuperseded).ToArray();
         var activeByes = byes.Where(b => !b.IsSuperseded).ToArray();
         if (active.Length == 0) throw new TournamentConflictException("Se requiere al menos una ronda completa para finalizar.");
-        RoundProgress.EnsureComplete(participants, active, activeByes);
+        RoundProgress.EnsureComplete(participants, active, activeByes, this);
         if (CurrentPlayoff is { ChampionId: null })
             throw new TournamentConflictException("Completá la final del Top 8 antes de finalizar el torneo.");
         Status = TournamentStatus.Finished;

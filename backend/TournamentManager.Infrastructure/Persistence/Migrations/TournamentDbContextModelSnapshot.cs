@@ -1441,6 +1441,39 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("tournament_rules", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.TournamentWithdrawal", b =>
+                {
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Round")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Undo")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("TournamentId", "Number");
+
+                    b.ToTable("tournament_withdrawals", (string)null);
+                });
+
             modelBuilder.Entity("TournamentManager.Infrastructure.Finance.ReceiptContent", b =>
                 {
                     b.Property<Guid>("ReceiptId")
@@ -1881,6 +1914,15 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.Tournaments.TournamentWithdrawal", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
+                        .WithMany("Withdrawals")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Infrastructure.Finance.ReceiptContent", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Finance.ExpenseReceipt", null)
@@ -1941,6 +1983,8 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.Navigation("Rules");
 
                     b.Navigation("StartedRules");
+
+                    b.Navigation("Withdrawals");
                 });
 
             modelBuilder.Entity("TournamentManager.Domain.Tournaments.TournamentMatch", b =>

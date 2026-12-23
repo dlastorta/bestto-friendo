@@ -4,10 +4,10 @@ import { AuthenticationError } from '../identity/api'
 import { tournamentRequest, TournamentPermissionError } from './api'
 
 type Result = { number: number; outcome: string; kind: string; reason: string; actorPlayerId: string; recordedAt: string; playerOnePoints: number; playerTwoPoints: number }
-type Match = { id: string; round: number; playerOneId: string; playerTwoId: string; version: number; result: Result | null; history?: Result[]; generatedRound?: number; advanceError?: string; nextAction?: string }
+type Match = { matchesVersion?: number; oneWithdrawalRound?: number; twoWithdrawalRound?: number; id: string; round: number; playerOneId: string; playerTwoId: string; version: number; result: Result | null; history?: Result[]; generatedRound?: number; advanceError?: string; nextAction?: string }
 type Player = { playerId: string; displayName: string }
 
-export function TournamentMatches({ showCurrent, onPending, locked, autoLoad, historyOnly, onChange, tournamentId, status = 'InProgress', onAccessLost }: { showCurrent?: number; onPending?: (n: number) => void; locked?: boolean; autoLoad?: boolean; historyOnly?: boolean; onChange?: () => void; tournamentId: string; status?: string; onAccessLost: () => void }) {
+export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, locked, autoLoad, historyOnly, onChange, tournamentId, status = 'InProgress', onAccessLost }: { withdrawals?: Record<string, number>; showCurrent?: number; onPending?: (n: number) => void; locked?: boolean; autoLoad?: boolean; historyOnly?: boolean; onChange?: () => void; tournamentId: string; status?: string; onAccessLost: () => void }) {
   const [view, setView] = useState<number | null>(null)
   useEffect(() => {
     if (!showCurrent) return
@@ -59,9 +59,10 @@ export function TournamentMatches({ showCurrent, onPending, locked, autoLoad, hi
   const visible = matches.filter(m => m.round === current).sort((a, b) => Number(!!a.result) - Number(!!b.result))
   const pending = visible.filter(m => !m.result).length
   useEffect(() => { if (current && !historyOnly && !busy && !error && !selected) heading.current?.focus() }, [current, historyOnly, busy, error, selected])
-  async function save(m: Match, outcome: string, kind: string, reason = '') {
+  async function save(m: Match, outcome: string, kind: string, reason = '', withdrawals: string[] = []) {
     setNotice(''); setNext('')
-    const updated = await tournamentRequest<Match>(`${path}/${m.id}/result`, { outcome, kind, reason, expectedVersion: m.version })
+    const updated = await tournamentRequest<Match>(`${path}/${m.id}/result`, { outcome, kind, reason, expectedVersion: m.version,
+      ...(withdrawals.length ? { withdrawPlayerIds: withdrawals, expectedMatchesVersion: m.matchesVersion } : {}) })
     if (!mounted.current) return
     setSelected(null)
     setMatches(list => list.map(item => item.id === updated.id ? updated : item))
@@ -88,8 +89,8 @@ export function TournamentMatches({ showCurrent, onPending, locked, autoLoad, hi
         await refresh()
       }) }}>
         <label>Ronda<input type="number" min="1" step="1" required value={round} onChange={e => setRound(e.target.value)} /></label>
-        <label>Jugador 1<select required value={one} onChange={e => setOne(e.target.value)}><option value="">Elegí jugador</option>{players.map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
-        <label>Jugador 2<select required value={two} onChange={e => setTwo(e.target.value)}><option value="">Elegí jugador</option>{players.map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
+        <label>Jugador 1<select required value={one} onChange={e => setOne(e.target.value)}><option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
+        <label>Jugador 2<select required value={two} onChange={e => setTwo(e.target.value)}><option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
         <button disabled={!one || !two}>Crear partida</button>
       </form></details>}
       {current && <>
@@ -103,9 +104,15 @@ export function TournamentMatches({ showCurrent, onPending, locked, autoLoad, hi
       </>}
       <ul className="match-list">{visible.map(m => <li key={m.id}>
         <strong>{name(m.playerOneId)} vs {name(m.playerTwoId)}</strong>
+        {m.oneWithdrawalRound === m.round && <p className="withdrawn">{name(m.playerOneId)} · Retirado en ronda {m.round}</p>}
+        {m.twoWithdrawalRound === m.round && <p className="withdrawn">{name(m.playerTwoId)} · Retirado en ronda {m.round}</p>}
         <p>{m.result ? resultText(m, m.result) : 'Resultado pendiente'}</p>
         {!historyOnly && !m.result && status === 'InProgress' && <QuickResult one={name(m.playerOneId)} two={name(m.playerTwoId)}
-          draw stage={'la ronda ' + m.round} submit={(value, type) => void run(() => save(m, value, type))} />}
+          eligible={!locked && current === rounds[0] && m.matchesVersion != null ? [
+            ...(!m.oneWithdrawalRound ? [{ id: m.playerOneId, name: name(m.playerOneId) }] : []),
+            ...(!m.twoWithdrawalRound ? [{ id: m.playerTwoId, name: name(m.playerTwoId) }] : []),
+          ] : []}
+          draw stage={'la ronda ' + m.round} submit={(value, type, ids) => void run(() => save(m, value, type, '', ids))} />}
         {(historyOnly || (m.result && status !== 'Finished')) && <button onClick={() => void run(async () => {
           const detail = await tournamentRequest<Match>(`${path}/${m.id}`)
           if (mounted.current) select(detail)

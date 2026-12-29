@@ -50,8 +50,11 @@ public sealed class AbuseProtectionTests
     {
         using var factory = Factory(o => o.AnonymousRequestsPerMinute = 1);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Pages-Client-IP", "203.0.113.1");
         client.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.1");
         (await client.GetAsync("/api/auth/csrf")).EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Remove("X-Pages-Client-IP");
+        client.DefaultRequestHeaders.Add("X-Pages-Client-IP", "203.0.113.2");
         client.DefaultRequestHeaders.Remove("X-Forwarded-For");
         client.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.2");
         client.DefaultRequestHeaders.Add("CF-Connecting-IP", "203.0.113.3");

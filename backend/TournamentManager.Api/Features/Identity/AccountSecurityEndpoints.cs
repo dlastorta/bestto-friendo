@@ -58,6 +58,24 @@ public static class AccountSecurityEndpoints
         });
     }
 
+    // Finish the generic response before looking up the address or waiting for the mail provider.
+    // OnCompleted runs before the request scope (including the selected client) is disposed.
+    private static IResult RequestEmail(HttpContext context, IAccountRecovery recovery, string? email, bool reset)
+    {
+        context.Response.OnCompleted(async () =>
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            try { await recovery.RequestAsync(email, reset, timeout.Token); }
+            catch (Exception ex)
+            {
+                context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("AccountEmail")
+                    .LogError("No se pudo procesar el correo de cuenta. Tipo {Type}, referencia {TraceId}",
+                        ex.GetType().Name, context.TraceIdentifier);
+            }
+        });
+        return Results.NoContent();
+    }
+
     public static IEndpointRouteBuilder MapAccountSecurityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/auth").WithTags("Account security").AddEndpointFilter<CsrfFilter>()
@@ -91,12 +109,10 @@ public static class AccountSecurityEndpoints
                 if (result.Succeeded) return Results.NoContent();
                 if (!result.Conflict) return Results.Problem(statusCode: 503, title: "No se pudo preparar la cuenta.");
             }
-            await recovery.RequestAsync(command.Email, false, ct); return Results.NoContent();
+            return RequestEmail(context, recovery, command.Email, false);
         }).RequireRateLimiting("email");
-        group.MapPost("/recovery", async (EmailRequest command, IAccountRecovery recovery, CancellationToken ct) =>
-        {
-            await recovery.RequestAsync(command.Email, true, ct); return Results.NoContent();
-        }).RequireRateLimiting("email");
+        group.MapPost("/recovery", (EmailRequest command, IAccountRecovery recovery, HttpContext context) =>
+            RequestEmail(context, recovery, command.Email, true)).RequireRateLimiting("email");
         group.MapPost("/activate", async (ResetAccountPassword command, IAccountRecovery recovery,
             HttpContext context, CancellationToken ct) =>
             context.RequestServices.GetService<PrivatePages>()?.Invited(command.Email) == true &&

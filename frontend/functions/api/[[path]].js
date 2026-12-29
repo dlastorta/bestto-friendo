@@ -1,7 +1,7 @@
 const legacy = 'https://bestto-friendo.pages.dev'
 const custom = 'https://besttofriendo.com'
 const api = 'https://bestto-friendo-api-staging.onrender.com'
-const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
+const headers = { 'Strict-Transport-Security': 'max-age=86400', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
 const reject = status => new Response(null, { status, headers })
 
 export async function onRequest({ request, env }) {
@@ -25,6 +25,8 @@ export async function onRequest({ request, env }) {
   if (!health) {
     if (!env.PAGES_KEY || env.PAGES_KEY.length < 32) return reject(503)
     upstream.set('X-Pages-Key', env.PAGES_KEY)
+    const address = request.headers.get('CF-Connecting-IP')
+    if (address) upstream.set('X-Pages-Client-IP', address)
     const cookies = (request.headers.get('Cookie') || '').split(';').map(c => c.trim())
       .filter(c => /^__Host-BF(Session|Csrf)=/.test(c))
     if (cookies.length) upstream.set('Cookie', cookies.join('; '))

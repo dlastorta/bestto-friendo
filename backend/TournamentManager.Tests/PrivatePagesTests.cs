@@ -13,6 +13,34 @@ namespace TournamentManager.Tests;
 
 public class PrivatePagesTests
 {
+    [Fact]
+    public async Task AuthenticatedPagesSeparatesAnonymousBudgets()
+    {
+        var key = Guid.NewGuid().ToString("N");
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Staging");
+            builder.UseSetting("Accounts:PublicBaseUrl", "https://site.example.test");
+            builder.UseSetting("ConnectionStrings:TournamentDb", "Host=localhost;Database=unused");
+            builder.UseSetting("Deployment:PrivatePages", "true");
+            builder.UseSetting("Deployment:PagesKey", key);
+            builder.UseSetting("Deployment:InvitedEmail", "ana@example.test");
+            builder.UseSetting("AbuseProtection:AnonymousRequestsPerMinute", "1");
+        });
+        using var client = factory.CreateClient(new() { BaseAddress = new("https://render.example.test") });
+        async Task<HttpStatusCode> Get(string ip, string secret)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/csrf");
+            request.Headers.Add("X-Pages-Key", secret);
+            request.Headers.Add("X-Pages-Client-IP", ip);
+            return (await client.SendAsync(request)).StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.NotFound, await Get("192.0.2.1", "invalid"));
+        Assert.Equal(HttpStatusCode.OK, await Get("192.0.2.1", key));
+        Assert.Equal(HttpStatusCode.OK, await Get("192.0.2.2", key));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Get("::ffff:192.0.2.1", key));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

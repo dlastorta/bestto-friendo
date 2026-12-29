@@ -12,6 +12,12 @@ internal sealed class AccountAccess(
     SignInManager<IdentityUser<Guid>> signIn,
     TournamentDbContext context, IAccountRecovery recovery) : IAccountAccess
 {
+    // Same Identity hash format and work factor as a real password, generated once per process.
+    static AccountAccess() { }
+    private static readonly IdentityUser<Guid> Dummy = new();
+    private static readonly string DummyHash = new PasswordHasher<IdentityUser<Guid>>()
+        .HashPassword(Dummy, Guid.NewGuid().ToString("N"));
+
     public async Task<AccountResult> RegisterAsync(string email, string password, Player player, CancellationToken ct)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
@@ -36,11 +42,15 @@ internal sealed class AccountAccess(
         }
     }
 
-    public async Task<AuthenticatedAccount?> AuthenticateAsync(string email, string password, CancellationToken ct)
+    public async Task<AuthenticatedAccount?> AuthenticateAsync(string? email, string password, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var account = await users.FindByEmailAsync(email.Trim());
-        if (account is null) return null;
+        var account = email is null ? null : await users.FindByEmailAsync(email.Trim());
+        if (account is null || !account.EmailConfirmed || account.PasswordHash is null || await users.IsLockedOutAsync(account))
+        {
+            _ = users.PasswordHasher.VerifyHashedPassword(Dummy, DummyHash, password);
+            return null;
+        }
         var result = await signIn.CheckPasswordSignInAsync(account, password, lockoutOnFailure: true);
         return result.Succeeded ? new(account.Id, await users.IsInRoleAsync(account, "CatalogAdmin"),
             await users.IsInRoleAsync(account, "TournamentOrganizer"), account.SecurityStamp ?? "") : null;
@@ -50,7 +60,8 @@ internal sealed class AccountAccess(
     {
         ct.ThrowIfCancellationRequested();
         var account = await users.FindByIdAsync(accountId.ToString());
-        if (account is null || !account.EmailConfirmed || await users.IsLockedOutAsync(account)) return null;
+        // Lockout limits new sign-ins. Existing cookies still require confirmation and a valid security stamp.
+        if (account is null || !account.EmailConfirmed) return null;
         return new(account.Id, await users.IsInRoleAsync(account, "CatalogAdmin"),
             await users.IsInRoleAsync(account, "TournamentOrganizer"), account.SecurityStamp ?? "");
     }

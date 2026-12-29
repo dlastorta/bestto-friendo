@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.TestHost;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
@@ -10,11 +11,37 @@ namespace TournamentManager.Tests;
 
 public sealed class PostgresIdentityIntegrationTests
 {
+    private sealed class CountingHasher : PasswordHasher<IdentityUser<Guid>>
+    {
+        public int Checks { get; private set; }
+        public override PasswordVerificationResult VerifyHashedPassword(IdentityUser<Guid> user, string hash, string supplied)
+        {
+            Checks++;
+            return base.VerifyHashedPassword(user, hash, supplied);
+        }
+    }
+
+    [PostgresFact]
+    public async Task MissingAccountStillChecksOnePasswordHash()
+    {
+        var hasher = new CountingHasher();
+        using var original = AccountTestFactory.Create();
+        using var factory = original.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.AddSingleton<IPasswordHasher<IdentityUser<Guid>>>(hasher)));
+        using var scope = factory.Services.CreateInitialClientScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<IAccountAccess>();
+        Assert.Null(await accounts.AuthenticateAsync($"missing-{Guid.NewGuid():N}@example.test", "wrong password", default));
+        Assert.Equal(1, hasher.Checks);
+        Assert.Null(await accounts.AuthenticateAsync(null, "wrong password", default));
+        Assert.Equal(2, hasher.Checks);
+    }
+
     [PostgresFact]
     public async Task AccountsPersist_EnforceUniqueEmail_LockoutAndCatalogRole()
     {
 
         using var factory = AccountTestFactory.Create();
+        var subject = Guid.NewGuid().ToString();
         using var client = factory.CreateClient();
         var email = $"player-{Guid.NewGuid():N}@example.test";
         await IdentityEndpointsTests.RegisterAndLogin(client, email, "Jugador", factory);
@@ -26,6 +53,7 @@ public sealed class PostgresIdentityIntegrationTests
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             var user = await users.FindByEmailAsync(email);
             Assert.NotNull(user);
+            Assert.True((await users.AddLoginAsync(user, new("Google", subject, "test"))).Succeeded);
             Assert.NotNull(user.PasswordHash);
             Assert.NotEqual("a long password", user.PasswordHash);
             Assert.True((await users.AddToRoleAsync(user, "CatalogAdmin")).Succeeded);
@@ -45,6 +73,18 @@ public sealed class PostgresIdentityIntegrationTests
                 new LoginAccount(email, "wrong password"))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await other.PostAsJsonAsync("/api/auth/login",
             new LoginAccount(email, "a long password"))).StatusCode);
+        Assert.True((await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.CanManageCatalog);
+        using var locked = factory.Services.CreateInitialClientScope();
+        var manager = locked.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+        var account = (await manager.FindByEmailAsync(email))!;
+        Assert.True(await manager.IsLockedOutAsync(account));
+        var external = locked.ServiceProvider.GetRequiredService<IExternalAccounts>();
+        Assert.Null(await external.GoogleAsync(subject, email, true, null, null, default));
+        Assert.True((await manager.RemoveFromRoleAsync(account, "CatalogAdmin")).Succeeded);
+        Assert.False((await client.GetFromJsonAsync<PlayerProfile>("/api/me"))!.CanManageCatalog);
+        account.EmailConfirmed = false;
+        Assert.True((await manager.UpdateAsync(account)).Succeeded);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me")).StatusCode);
+        Assert.Null(await locked.ServiceProvider.GetRequiredService<IAccountAccess>().FindAccountAsync(Guid.NewGuid(), default));
     }
 }

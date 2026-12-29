@@ -76,6 +76,7 @@ public sealed class PostgresAccountSecurityTests
                 (await client.PostAsJsonAsync("/api/auth/confirm-email", Token(mailbox, email))).EnsureSuccessStatusCode();
                 Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/login", login)).StatusCode);
                 (await client.PostAsJsonAsync("/api/auth/recovery", new EmailRequest(email))).EnsureSuccessStatusCode();
+                await mailbox.WaitForCountAsync(2);
                 (await client.PostAsJsonAsync("/api/auth/reset-password", new ResetAccountPassword(email, Token(mailbox, email).Token, login.Password))).EnsureSuccessStatusCode();
             }
             (await client.PostAsJsonAsync("/api/auth/login", login)).EnsureSuccessStatusCode();
@@ -110,6 +111,7 @@ public sealed class PostgresAccountSecurityTests
         }
         var before = await client.GetFromJsonAsync<PlayerProfile>("/api/me");
         (await client.PostAsJsonAsync("/api/auth/recovery", new EmailRequest(email))).EnsureSuccessStatusCode();
+        await mailbox.WaitForCountAsync(2);
         var reset = Token(mailbox, email);
         (await client.PostAsJsonAsync("/api/auth/reset-password", new ResetAccountPassword(email, reset.Token, "a new long password"))).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me")).StatusCode);

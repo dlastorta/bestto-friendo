@@ -64,6 +64,12 @@ public sealed class PrivatePages(IConfiguration config, TournamentManager.Applic
             return;
         }
 
+        // Only Pages establishes this header, after the shared key has been verified.
+        var address = request.Headers["X-Pages-Client-IP"];
+        request.Headers.Remove("X-Pages-Client-IP");
+        if (address.Count == 1 && global::System.Net.IPAddress.TryParse(address[0], out var ip))
+            context.Connection.RemoteIpAddress = ip;
+
         // Render terminates TLS. Only an authenticated Pages request can select this fixed origin.
         request.Scheme = uri.Scheme;
         request.Host = HostString.FromUriComponent(uri);

@@ -23,6 +23,14 @@ public static class ThirdTimeEndpoints
             await handler.GetAsync(id, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         group.MapPut("", async (Guid id, SaveThirdTime command, ThirdTimeHandler handler, CancellationToken ct) =>
             await handler.SaveEventAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPost("/purchases", async (Guid id, PurchaseRequest command, ThirdTimeHandler handler, CancellationToken ct) =>
+            await handler.PurchaseAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPost("/transfers", async (Guid id, TransferRequest command, ThirdTimeHandler handler, CancellationToken ct) =>
+            await handler.TransferAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPost("/exclusions", async (Guid id, ExclusionRequest command, ThirdTimeHandler handler, CancellationToken ct) =>
+            await handler.ExcludeAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
+        group.MapPost("/voids", async (Guid id, VoidRequest command, ThirdTimeHandler handler, CancellationToken ct) =>
+            await handler.VoidAsync(id, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         group.MapPost("/guests", async (Guid id, SaveThirdTimeGuest command, ThirdTimeHandler handler, CancellationToken ct) =>
             await handler.SaveGuestAsync(id, null, command, ct) is { } result ? Results.Ok(result) : Results.NotFound());
         group.MapPut("/guests/{guestId:guid}", async (Guid id, Guid guestId, SaveThirdTimeGuest command, ThirdTimeHandler handler, CancellationToken ct) =>

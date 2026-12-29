@@ -1,5 +1,7 @@
 # Arquitectura — Tournament Manager
 
+Slices 25–27. ThirdTimeEvent guarda operaciones inmutables en third_time_entries con la misma versión optimista que las revisiones. EF carga ambos historiales con consultas separadas en una misma instantánea. El dominio reconstruye saldos en centavos, grupos vigentes y sugerencias. El cliente presenta la respuesta sin persistir totales ni alterar TournamentLedger.
+
 Slice 22: `ThirdTimeEvent` conserva revisiones inmutables de evento e invitados,
 sin referencias a cuentas de invitados ni modificaciones deportivas/financieras.
 Application autoriza al organizador propietario antes de consultar; Infrastructure

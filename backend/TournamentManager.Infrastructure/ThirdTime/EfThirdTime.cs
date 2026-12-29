@@ -11,8 +11,15 @@ namespace TournamentManager.Infrastructure.ThirdTime;
 
 internal sealed class EfThirdTime(TournamentDbContext db) : IThirdTimeStore
 {
-    public Task<ThirdTimeEvent?> FindAsync(Guid id, CancellationToken ct) => db.Set<ThirdTimeEvent>()
-        .Include(e => e.Revisions).SingleOrDefaultAsync(e => e.TournamentId == id, ct);
+    public async Task<ThirdTimeEvent?> FindAsync(Guid id, CancellationToken ct)
+    {
+        // Read both histories at the same version without multiplying revisions by entries.
+        await using var snapshot = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        var value = await db.Set<ThirdTimeEvent>().Include(e => e.Revisions).Include(e => e.Entries)
+            .AsSplitQuery().SingleOrDefaultAsync(e => e.TournamentId == id, ct);
+        await snapshot.CommitAsync(ct);
+        return value;
+    }
     public async Task SaveAsync(ThirdTimeEvent value, bool isNew, CancellationToken ct)
     {
         if (isNew) db.Add(value);

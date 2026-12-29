@@ -83,3 +83,53 @@ it('recarga en solo lectura si se deshabilita durante una edición', async () =>
   expect(lost).not.toHaveBeenCalled()
   expect(screen.queryByLabelText('Nombre del invitado')).not.toBeInTheDocument()
 })
+
+const accounts = { total: 12, currency: 'ARS', pending: 0, entries: [],
+  balances: [{ guestId: 'guest', paid: 12, share: 6, balance: 6, received: 0, sent: 0 },
+    { guestId: 'other', paid: 0, share: 6, balance: -6, received: 0, sent: 0 }],
+  suggestions: [{ from: 'other', to: 'guest', amount: 6 }] }
+function setupAccounts(enabled = true) {
+  const data = { ...baseline, enabled, accounts, guests: [guest, { ...guest, guestId: 'other', name: 'Sol' }] }
+  const fetch = vi.fn(async (url: string) => url === '/api/auth/csrf' ? response({ token: 't' }) : response(data))
+  vi.stubGlobal('fetch', fetch)
+  render(<ThirdTime tournamentId="cup" initiallyOpen onAccessLost={vi.fn()} />)
+  return fetch
+}
+
+it('envía una compra con participantes específicos y la versión del evento', async () => {
+  const fetch = setupAccounts()
+  fireEvent.click(await screen.findByText('Compras'))
+  fireEvent.change(screen.getByLabelText('Concepto'), { target: { value: 'Pizza' } })
+  fireEvent.change(screen.getByLabelText('Importe de la compra'), { target: { value: '8.01' } })
+  fireEvent.change(screen.getByLabelText('Quién pagó'), { target: { value: 'guest' } })
+  fireEvent.click(screen.getByLabelText(/Elegir un grupo fijo/))
+  fireEvent.click(screen.getByLabelText('Sol'))
+  fireEvent.click(screen.getByText('Registrar compra'))
+  await screen.findByText('Cambios guardados.')
+  expect(fetch).toHaveBeenCalledWith('/api/tournaments/cup/third-time/purchases', expect.objectContaining({
+    method: 'POST', headers: expect.objectContaining({ 'X-CSRF-TOKEN': 't' }),
+    body: JSON.stringify({ detail: 'Pizza', amount: 8.01, currency: 'ARS', payer: 'guest', participants: ['other'], expectedVersion: 2 }),
+  }))
+})
+
+it('permite cargar una parte de la transferencia sugerida sin enviarla al seleccionarla', async () => {
+  const fetch = setupAccounts()
+  fireEvent.click(await screen.findByText('Saldos'))
+  fireEvent.click(screen.getByText('Cargar Sol → Ana'))
+  expect(fetch).toHaveBeenCalledTimes(1)
+  fireEvent.change(screen.getByLabelText('Importe transferido'), { target: { value: '2' } })
+  fireEvent.click(screen.getByText('Registrar transferencia'))
+  await screen.findByText('Cambios guardados.')
+  expect(fetch).toHaveBeenCalledWith('/api/tournaments/cup/third-time/transfers', expect.objectContaining({
+    body: JSON.stringify({ from: 'other', to: 'guest', amount: 2, expectedVersion: 2 }),
+  }))
+})
+
+it('permite consultar saldos sin acciones de escritura en modo lectura', async () => {
+  setupAccounts(false)
+  fireEvent.click(await screen.findByText('Compras'))
+  expect(screen.queryByText('Registrar compra')).toBeNull()
+  fireEvent.click(screen.getByText('Saldos'))
+  expect(screen.getByText(/Sol · Debe/)).toBeInTheDocument()
+  expect(screen.queryByText('Registrar transferencia')).toBeNull()
+})

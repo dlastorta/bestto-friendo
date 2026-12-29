@@ -1,6 +1,6 @@
 namespace TournamentManager.Domain.ThirdTime;
 
-public sealed class ThirdTimeEvent
+public sealed partial class ThirdTimeEvent
 {
     private readonly List<ThirdTimeRevision> revisions = [];
     private ThirdTimeEvent() { }

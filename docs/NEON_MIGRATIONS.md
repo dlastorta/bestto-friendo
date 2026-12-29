@@ -24,3 +24,7 @@ La creación de `tournament_withdrawals` requiere revisión manual. Antes de
 desplegar la API, revisar y ejecutar [el script del Slice 24](../scripts/neon-slice24.sql)
 sobre la base con `PlanSwissRounds` aplicada. Verificar la migración
 `20261222190238_PlayerWithdrawals` y los permisos SELECT e INSERT del rol de la API.
+
+## Slices 25–27
+
+Revisar [el script de Tercer tiempo](../scripts/neon-slice27.sql) tras aplicar PlayerWithdrawals. La nueva tabla requiere SELECT e INSERT del rol de la API. Verificar el historial antes de desplegar.

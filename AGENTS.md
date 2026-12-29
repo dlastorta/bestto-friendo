@@ -23,6 +23,10 @@ Ver `docs/slices/23-PERMISOS-Y-VALIDACIONES.md`. Plan editable hasta iniciar.
 Mantener el avance manual sin plan, el historial y la confirmación del Top y del cierre.
 Las correcciones no generan rondas.
 
+## Slices 25–27 — Cuentas de Tercer tiempo
+
+Se amplía el Slice 22 con compras, reparto y liquidaciones manuales según docs/slices/25-27-TERCER-TIEMPO.md. Preservar identidad por invitado, historial inmutable, privacidad y separación de Finanzas.
+
 ## Alcance conservado: 22 — Tercer tiempo: evento e invitados
 
 Confirmado el 2026-12-12: evento e invitados primero, módulo independiente y carga

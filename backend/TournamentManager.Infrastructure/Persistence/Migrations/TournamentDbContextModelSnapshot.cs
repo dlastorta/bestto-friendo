@@ -747,6 +747,64 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                     b.ToTable("players", (string)null);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("GuestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<Guid[]>("Participants")
+                        .HasColumnType("uuid[]");
+
+                    b.Property<Guid?>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TournamentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("Voids")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorPlayerId");
+
+                    b.HasIndex("TournamentId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("third_time_entries", (string)null);
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
                 {
                     b.Property<Guid>("TournamentId")
@@ -1702,6 +1760,21 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEntry", b =>
+                {
+                    b.HasOne("TournamentManager.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("ActorPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
                 {
                     b.HasOne("TournamentManager.Domain.Tournaments.Tournament", null)
@@ -1961,6 +2034,8 @@ namespace TournamentManager.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("TournamentManager.Domain.ThirdTime.ThirdTimeEvent", b =>
                 {
+                    b.Navigation("Entries");
+
                     b.Navigation("Revisions");
                 });
 

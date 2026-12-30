@@ -261,3 +261,9 @@ creating the next round, generating the Top 8 bracket or closing the tournament.
 [Compras, reparto y saldos](docs/slices/25-27-TERCER-TIEMPO.md). El organizador registra compras, elige grupos y registra transferencias parciales desde Tercer tiempo.
 
 Organizers can split purchases across attendees or fixed groups, review balances and record partial repayments. No money moves through the app.
+
+### Resultados suizos · Swiss results
+
+Elegí al ganador o tocá Empate para guardar. Para combinar el resultado con un retiro, activá «Resultado con retiro» antes de elegir. «Deshacer» permite corregir con motivo. El récord V-D-E incluye los byes como victorias y los forfeits como victoria y derrota.
+
+Select a winner or draw to save. Use the withdrawal option before reporting a result to record both together. Undo opens an audited correction. Byes count as wins and forfeits as a win and a loss.

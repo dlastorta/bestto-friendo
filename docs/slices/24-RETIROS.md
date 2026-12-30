@@ -5,7 +5,7 @@
 - En Rondas → Retiros, seleccionar un inscripto activo y confirmar. El motivo
   inicial es opcional. Para deshacer, elegir al retirado de la ronda actual y
   completar el motivo. Historial conserva jugador, ronda, acción, actor y fecha.
-- Para retirar a uno o ambos jugadores junto al último resultado, marcarlos
+- Para retirar a uno o ambos jugadores junto al último resultado, activar «Resultado con retiro» antes de elegir el resultado y marcarlos
   en el diálogo de confirmación. Cancelar descarta la selección. El forfeit
   por sí solo no retira a nadie.
 - La tabla privada y la publicada mantienen el puesto y muestran «Retirado en

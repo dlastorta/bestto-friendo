@@ -294,3 +294,7 @@ para cruces y Top. Solo se publica el número de ronda del retiro vigente.
 ### Recuperación y reenvío
 
 Tras CSRF, límites y autorización, la API devuelve 204 y procesa la solicitud de recuperación o reenvío en OnCompleted dentro del alcance del cliente. El envío tiene un plazo de 30 segundos y no es una cola persistente. Si el proceso se interrumpe hay que volver a solicitar el mensaje. La provisión inicial de cuentas invitadas sigue siendo sincrónica y puede fallar antes de la respuesta. Evitar registrar direcciones, tokens o contenido del mensaje.
+
+### Clasificación y carga rápida de resultados
+
+La tabla privada y la publicación incluyen wins, losses y draws calculados en TournamentStandings. El registro rápido suizo usa la versión devuelta por la API para abrir una corrección auditada desde «Deshacer». Los cruces generados se mantienen.

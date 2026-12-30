@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { onRequest } from './functions/api/[[path]].js'
 
@@ -90,4 +91,21 @@ it('limita el dominio propio a la beta y valida el origen en cada escritura', as
   expect((await call('/api/decks?archived=false')).status).toBe(200)
   expect((await call('/api/auth/activate', post)).status).toBe(200)
   expect((await call('/api/registrations')).status).toBe(200)
+})
+
+it('solo reenvía la IP establecida por Cloudflare', async () => {
+  const response = new Response('{}')
+  response.headers.getAll = () => []
+  const fetch = vi.fn(async () => response)
+  vi.stubGlobal('fetch', fetch)
+  const headers = { 'X-Pages-Client-IP': '192.0.2.1', 'CF-Connecting-IP': '2001:db8::1' }
+  await onRequest({ env, request: request('/api/me', { headers }) })
+  expect(fetch.mock.calls[0][1].headers.get('X-Pages-Client-IP')).toBe('2001:db8::1')
+  delete headers['CF-Connecting-IP']
+  await onRequest({ env, request: request('/api/me', { headers }) })
+  expect(fetch.mock.calls[1][1].headers.has('X-Pages-Client-IP')).toBe(false)
+})
+
+it('limita HSTS al dominio actual por un día', () => {
+  expect(readFileSync('public/_headers', 'utf8')).toMatch(/^  Strict-Transport-Security: max-age=86400\r?$/m)
 })

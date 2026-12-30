@@ -12,7 +12,8 @@ public sealed record AccountResult(Guid? AccountId, IReadOnlyDictionary<string, 
 public interface IAccountAccess
 {
     Task<AccountResult> RegisterAsync(string email, string password, Player player, CancellationToken ct);
-    Task<AuthenticatedAccount?> AuthenticateAsync(string email, string password, CancellationToken ct);
+    // A null address is ineligible for login. Perform dummy verification without querying a user.
+    Task<AuthenticatedAccount?> AuthenticateAsync(string? email, string password, CancellationToken ct);
     Task<AuthenticatedAccount?> FindAccountAsync(Guid accountId, CancellationToken ct);
 }
 

@@ -61,9 +61,9 @@ public static class IdentityEndpoints
                 string.IsNullOrEmpty(command.Password) || command.Password.Length > 128)
                 return Results.Unauthorized();
             var pages = context.RequestServices.GetService<PrivatePages>();
-            if (pages is not null && !pages.Invited(command.Email)) return Results.Unauthorized();
-            var account = await accounts.AuthenticateAsync(command.Email, command.Password, ct);
-            if (account is null) return Results.Unauthorized();
+            var allowed = pages is null || pages.Invited(command.Email);
+            var account = await accounts.AuthenticateAsync(allowed ? command.Email : null, command.Password, ct);
+            if (!allowed || account is null) return Results.Unauthorized();
             var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, account.Id.ToString()), new("session-version", account.SecurityStamp) };
             if (pages is not null) claims.Add(new("staging-invite", command.Email.Trim()));
             if (account.CanManageCatalog) claims.Add(new(ClaimTypes.Role, "CatalogAdmin"));

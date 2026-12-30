@@ -126,7 +126,7 @@ La migración `AddGamesCatalog` crea `games` y `game_factions`. El índice de no
 - `Application/Features/Identity`: contratos `IAccountAccess`, `IPlayerProfiles`, `ICurrentAccount`, registro y consulta/edición del perfil autenticado. No se recibe un ID de dueño desde el cuerpo HTTP.
 - `Infrastructure/Identity`: ASP.NET Core Identity con `UserManager`/`SignInManager` para credenciales, normalización, hash y lockout. Cuenta y perfil se registran en una transacción. `TournamentDbContext` deriva de `IdentityDbContext`; toda la persistencia de Identity permanece aquí.
 - La migración `AddPlayerIdentity` agrega tablas de Identity, perfiles e índice único de email. Siembra solo el rol `CatalogAdmin`, sin usuarios ni credenciales. El operador lo asigna mediante `scripts/grant-catalog-admin.sql`.
-- `Api/Features/Identity`: cookies, CSRF y traducción de respuestas. `CurrentAccount` extrae la identidad de la sesión. La cookie se valida consultando existencia, bloqueo y permisos actuales de la cuenta en cada petición. `Program.cs` configura autenticación, política `ManageCatalog` y límite de intentos por IP.
+- `Api/Features/Identity`: cookies, CSRF y traducción de respuestas. `CurrentAccount` extrae la identidad de la sesión. La cookie se valida consultando existencia, email confirmado, sello de seguridad y permisos actuales en cada petición. El bloqueo temporal impide nuevos ingresos, también por Google, y conserva las sesiones válidas. Para credenciales rechazadas antes de comprobar la contraseña se verifica un hash ficticio de Identity dentro de AccountAccess. `Program.cs` configura autenticación, política `ManageCatalog` y límite de intentos por IP.
 - React presenta registro/login/logout/perfil y oculta la creación de juegos sin permiso. El backend vuelve a autorizar cada escritura; ocultar controles no sustituye autorización.
 - No se almacenan credenciales ni tokens de sesión en localStorage. La cookie es HttpOnly y el token CSRF se obtiene antes de escribir, con `credentials: same-origin`.
 
@@ -290,3 +290,7 @@ El primer resultado y los retiros asociados comparten SaveChanges. Solo después
 del commit se intenta avanzar. RoundProgress comprueba cada ronda con el padrón
 vigente para esa ronda. Se calcula la tabla completa antes de filtrar los activos
 para cruces y Top. Solo se publica el número de ronda del retiro vigente.
+
+### Recuperación y reenvío
+
+Tras CSRF, límites y autorización, la API devuelve 204 y procesa la solicitud de recuperación o reenvío en OnCompleted dentro del alcance del cliente. El envío tiene un plazo de 30 segundos y no es una cola persistente. Si el proceso se interrumpe hay que volver a solicitar el mensaje. La provisión inicial de cuentas invitadas sigue siendo sincrónica y puede fallar antes de la respuesta. Evitar registrar direcciones, tokens o contenido del mensaje.

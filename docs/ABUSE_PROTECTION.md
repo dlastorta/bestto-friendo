@@ -44,6 +44,9 @@ sobrecarga. Las ventanas fijas permiten ráfagas cerca del cambio de minuto.
 
 ## Proxy confiable
 
+En modo PrivatePages la función de Cloudflare construye cabeceras nuevas y copia solo la IP de `CF-Connecting-IP` a `X-Pages-Client-IP`. La API usa esa dirección para los cupos únicamente después de autenticar la clave de Pages y validar la ruta. Sin una única dirección válida se conserva la IP de conexión. El límite global del proceso sigue vigente. Los health checks no usan esta vía. Las respuestas de Pages anuncian HSTS por 24 horas solo para el host actual.
+
+
 Por defecto se ignoran cabeceras reenviadas. Configurar solo las IP del proxy
 inmediato controlado en `ReverseProxy__KnownProxies__0`, etc. Se acepta un salto
 de `X-Forwarded-For` y `X-Forwarded-Proto`. No se confía directamente en

@@ -38,7 +38,7 @@ public class HealthSessionTests
         public bool Unavailable { get; set; }
         private readonly Guid id = Guid.NewGuid();
         public Task<AccountResult> RegisterAsync(string email, string password, Player player, CancellationToken ct) => throw new NotSupportedException();
-        public Task<AuthenticatedAccount?> AuthenticateAsync(string email, string password, CancellationToken ct) => Task.FromResult<AuthenticatedAccount?>(new(id, false));
+        public Task<AuthenticatedAccount?> AuthenticateAsync(string? email, string password, CancellationToken ct) => Task.FromResult<AuthenticatedAccount?>(email is null ? null : new(id, false));
         public Task<AuthenticatedAccount?> FindAccountAsync(Guid accountId, CancellationToken ct) => Unavailable ? throw new InvalidOperationException("Simulated account database outage") : Task.FromResult<AuthenticatedAccount?>(new(id, false));
     }
 }

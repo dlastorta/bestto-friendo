@@ -117,8 +117,8 @@ public sealed class IdentityEndpointsTests
                 return Task.FromResult(new AccountResult(null, new Dictionary<string, string[]>(), true));
             return Task.FromResult(new AccountResult(player.AccountId, new Dictionary<string, string[]>()));
         }
-        public Task<AuthenticatedAccount?> AuthenticateAsync(string email, string password, CancellationToken ct) =>
-            Task.FromResult<AuthenticatedAccount?>(players.TryGetValue(email, out var player) && password == "a long password"
+        public Task<AuthenticatedAccount?> AuthenticateAsync(string? email, string password, CancellationToken ct) =>
+            Task.FromResult<AuthenticatedAccount?>(email is not null && players.TryGetValue(email, out var player) && password == "a long password"
                 ? new(player.AccountId!.Value, CatalogAdmin, TournamentOrganizer) : null);
         public Task<AuthenticatedAccount?> FindAccountAsync(Guid accountId, CancellationToken ct) =>
             Task.FromResult<AuthenticatedAccount?>(players.Values.Any(player => player.AccountId == accountId)

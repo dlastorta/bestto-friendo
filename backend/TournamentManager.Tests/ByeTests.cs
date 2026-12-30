@@ -47,6 +47,8 @@ public sealed class ByeTests
         Assert.Equal(new TieBreakerValue(5, 2), a.TieBreakers[0]);
         Assert.Equal(new TieBreakerValue(1, 3), a.TieBreakers[1]);
         Assert.Equal(TieBreakerValue.Zero, a.TieBreakers[2]);
+        var record = rows.Single(r => r.PlayerId == p[1]);
+        Assert.Equal((1, 1, 0), (record.Wins, record.Losses, record.Draws));
         Assert.Equal(2.5m, rows.Single(r => r.PlayerId == p[1]).Points);
         Assert.All(rows.Single(r => r.PlayerId == p[2]).TieBreakers, v => Assert.Equal(TieBreakerValue.Zero, v));
         match.RecordResult(t, "Draw", "Played", "Corrección", 1, t.OrganizerPlayerId, DateTimeOffset.UtcNow);

@@ -1,6 +1,7 @@
 namespace TournamentManager.Domain.Tournaments;
 
-public sealed record Standing(Guid PlayerId, int Position, decimal Points, IReadOnlyList<TieBreakerValue> TieBreakers);
+public sealed record Standing(Guid PlayerId, int Position, decimal Points, IReadOnlyList<TieBreakerValue> TieBreakers,
+    int Wins, int Losses, int Draws);
 
 public static class TournamentStandings
 {
@@ -10,16 +11,31 @@ public static class TournamentStandings
         var totals = participants.Distinct().ToDictionary(id => id, _ => 0m);
         if (rules.TieBreakerFormulaVersion is not (0 or 1))
             throw new TournamentRuleViolationException("Versión de desempates no soportada.");
+        var wins = totals.Keys.ToDictionary(id => id, _ => 0);
+        var losses = totals.Keys.ToDictionary(id => id, _ => 0);
+        var draws = totals.Keys.ToDictionary(id => id, _ => 0);
         var all = matches.Where(m => m.TournamentId == rules.TournamentId && !m.IsSuperseded).ToArray();
         foreach (var bye in (byes ?? []).Where(b => b.TournamentId == rules.TournamentId && !b.IsSuperseded))
         {
             if (rules.ByePolicyVersion != 1)
                 throw new TournamentRuleViolationException("Política histórica de bye no soportada.");
+            wins[bye.PlayerId]++;
             totals[bye.PlayerId] += rules.ByePoints;
         }
         foreach (var match in all)
         {
             if (match.CurrentResult is not { } result) continue;
+            if (result.Outcome == "Draw")
+            {
+                draws[match.PlayerOneId]++;
+                draws[match.PlayerTwoId]++;
+            }
+            else
+            {
+                var firstWon = result.Outcome == "PlayerOneWin";
+                wins[firstWon ? match.PlayerOneId : match.PlayerTwoId]++;
+                losses[firstWon ? match.PlayerTwoId : match.PlayerOneId]++;
+            }
             var points = result.Points(rules);
             totals[match.PlayerOneId] += points.One;
             totals[match.PlayerTwoId] += points.Two;
@@ -72,7 +88,8 @@ public static class TournamentStandings
         for (var i = 0; i < sorted.Length; i++)
         {
             if (i == 0 || Compare(sorted[i], sorted[i - 1]) != 0) position = i + 1;
-            rows.Add(new(sorted[i], position, totals[sorted[i]], values[sorted[i]]));
+            var id = sorted[i];
+            rows.Add(new(id, position, totals[id], values[id], wins[id], losses[id], draws[id]));
         }
         return rows;
     }

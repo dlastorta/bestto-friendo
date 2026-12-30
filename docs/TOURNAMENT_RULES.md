@@ -1,5 +1,9 @@
 # Reglas de dominio — Tournament Manager
 
+## Récord suizo V-D-E
+
+Cada bye vigente suma una victoria. El forfeit registra una victoria y una derrota. Una partida empatada suma un empate a ambos. Solo cuentan resultados vigentes y byes de rondas no anuladas. Los retiros conservan el récord. Este dato descriptivo no interviene en los puntos, puestos, desempates ni cruces. Los byes no crean rivales.
+
 ## Tercer tiempo — Slices 25–27
 
 [Compras, reparto y transferencias](slices/25-27-TERCER-TIEMPO.md). Moneda propia fija desde la primera compra, dos decimales y sobrantes por orden de alta. Reparto general dinámico por asistencia y exclusión, grupos específicos fijos. El pagador conserva su crédito aunque no asista. Transferencias manuales parciales, anulaciones con motivo e historial sin efectos deportivos ni en Finanzas.

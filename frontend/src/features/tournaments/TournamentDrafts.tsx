@@ -96,16 +96,21 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
     ['finanzas', 'Finanzas'], ['tercer-tiempo', 'Tercer tiempo'],
   ]
   const tab = tabs.find(([key]) => key === section)?.[0] ?? 'general'
-  if (detailId) return <section className="tournaments-section">
+  const compact = tab === 'rondas' || tab === 'tabla'
+  if (detailId) return <section className={compact ? 'tournaments-section organizer-live' : 'tournaments-section'}>
     <div className="section-heading">
-      <a href="#torneos">← Volver a mis torneos</a>
-      <button onClick={() => setRetry(value => value + 1)}>Recargar detalle del torneo</button>
+      <a href="#torneos">{compact ? '← Mis torneos' : '← Volver a mis torneos'}</a>
+      <button onClick={() => setRetry(value => value + 1)}>{compact ? 'Actualizar' : 'Recargar detalle del torneo'}</button>
     </div>
     {error ? <ActionError message={error} /> : !selected && <p role="status">Cargando torneo…</p>}
         {selected && <article className="tournament-detail" aria-labelledby="tournament-detail-heading">
-          <h3 id="tournament-detail-heading">Detalle del torneo</h3>
-          <dl><dt>Nombre</dt><dd>{selected.name}</dd><dt>Juego</dt><dd>{games.find(game => game.id === selected.gameId)?.name}</dd>
-            <dt>Estado</dt><dd>{selected.status === 'Draft' ? 'Borrador' : selected.status === 'Finished' ? 'Finalizado' : selected.status === 'Correction' ? 'En corrección' : 'En curso'}</dd><dt>Visibilidad</dt><dd>{selected.publishedAt ? 'Publicado' : 'Privado'}</dd></dl>
+          <h3 id="tournament-detail-heading">{compact ? selected.name : 'Detalle del torneo'}</h3>
+          {compact && <select aria-label="Secciones del torneo" className="section-picker" value={tab}
+            onChange={e => { location.hash = '#torneos/' + detailId + '/' + e.target.value }}>
+            {tabs.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>}
+          {!compact && <dl><dt>Nombre</dt><dd>{selected.name}</dd><dt>Juego</dt><dd>{games.find(game => game.id === selected.gameId)?.name}</dd>
+            <dt>Estado</dt><dd>{selected.status === 'Draft' ? 'Borrador' : selected.status === 'Finished' ? 'Finalizado' : selected.status === 'Correction' ? 'En corrección' : 'En curso'}</dd><dt>Visibilidad</dt><dd>{selected.publishedAt ? 'Publicado' : 'Privado'}</dd></dl>}
           <nav className="tournament-tabs" aria-label="Secciones del torneo">
             {tabs.map(([key, label]) => <a key={key} href={'#torneos/' + detailId + '/' + key}
               aria-current={tab === key ? 'page' : undefined}>{label}</a>)}
@@ -121,12 +126,12 @@ export function TournamentDrafts({ onAccessLost, manualOnly = false, hidePublica
           {tab === 'finanzas' && <TournamentFinance initiallyOpen key={`finance-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {tab === 'tercer-tiempo' && <ThirdTime initiallyOpen key={`third-time-${selected.id}`} tournamentId={selected.id} onAccessLost={onAccessLost} />}
           {(tab === 'rondas' || tab === 'historial') && <>
-            <SwissRounds onWithdrawals={setWithdrawals} onReport={() => setShowCurrent(n => n + 1)} autoLoad historyOnly={tab === 'historial'} limit={selected.format?.swissRounds} locked={selected.hasPlayoff}
-              pending={pending} onGenerated={() => setMatchUpdate(n => n + 1)}
-              status={selected.status} key={`rounds-${selected.id}-${tab}-${roundUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
             <TournamentMatches withdrawals={withdrawals} showCurrent={showCurrent} autoLoad historyOnly={tab === 'historial'} onPending={setPending} locked={selected.hasPlayoff}
               onChange={() => setRoundUpdate(n => n + 1)} key={`matches-${selected.id}-${tab}-${matchUpdate}`}
               status={selected.status} tournamentId={selected.id} onAccessLost={onAccessLost} />
+            <SwissRounds onWithdrawals={setWithdrawals} onReport={() => setShowCurrent(n => n + 1)} autoLoad historyOnly={tab === 'historial'} limit={selected.format?.swissRounds} locked={selected.hasPlayoff}
+              pending={pending} onGenerated={() => setMatchUpdate(n => n + 1)}
+              status={selected.status} key={`rounds-${selected.id}-${tab}-${roundUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
             {tab === 'rondas' && !selected.hasPlayoff && <details><summary>Byes manuales</summary>
               <TournamentByes withdrawals={withdrawals} status={selected.status} key={`byes-${selected.id}-${roundUpdate}-${matchUpdate}`} tournamentId={selected.id} onAccessLost={onAccessLost} />
             </details>}

@@ -31,6 +31,9 @@ public sealed class PostgresStandingsTests
         var resultPath = $"{path}/matches/{match.Id}/result";
         (await owner.PostAsJsonAsync(resultPath, new RecordMatchResult("PlayerOneWin", "Forfeit", null, 0))).EnsureSuccessStatusCode();
         var first = (await player.GetFromJsonAsync<StandingDto[]>(path + "/standings"))!;
+        Assert.Equal(1, first.Single(r => r.PlayerId == seed.OwnerId).Wins);
+        Assert.Equal(1, first.Single(r => r.PlayerId == seed.PlayerId).Losses);
+        Assert.All(first, row => Assert.Equal(0, row.Draws));
         Assert.Equal(3, first.Single(r => r.PlayerId == seed.OwnerId).Points);
         using (var scope = factory.Services.CreateInitialClientScope())
         {
@@ -42,6 +45,7 @@ public sealed class PostgresStandingsTests
         (await owner.PostAsJsonAsync(resultPath, new RecordMatchResult("Draw", "Played", "Corrección", 1))).EnsureSuccessStatusCode();
         var shared = (await player.GetFromJsonAsync<StandingDto[]>(path + "/standings"))!;
         Assert.All(shared, r => { Assert.Equal(1, r.Points); Assert.Equal(1, r.Position); });
+        Assert.All(shared, row => Assert.Equal((0, 0, 1), (row.Wins, row.Losses, row.Draws)));
         var ownerTable = (await owner.GetFromJsonAsync<StandingDto[]>(path + "/standings"))!;
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(shared), System.Text.Json.JsonSerializer.Serialize(ownerTable));
         Assert.All(shared, r => Assert.Equal(1, r.FormulaVersion));

@@ -17,6 +17,8 @@ public sealed class StandingsTests
         a.RecordResult(t, "PlayerOneWin", "Forfeit", null, 0, t.OrganizerPlayerId, DateTimeOffset.UtcNow);
         var initial = TournamentStandings.Calculate(players, [a, b], t.StartedRules!);
         Assert.Equal(3.5m, initial.Single(r => r.PlayerId == players[0]).Points);
+        Assert.All(initial.Where(r => r.PlayerId == players[2] || r.PlayerId == players[3]),
+            row => Assert.Equal((0, 0, 0), (row.Wins, row.Losses, row.Draws)));
         Assert.Equal(3, initial.Count(r => r.Points == 0 && r.Position == 2));
         a.RecordResult(t, "Draw", "Played", "Corrección", 1, t.OrganizerPlayerId, DateTimeOffset.UtcNow);
         var corrected = TournamentStandings.Calculate(players, [a, b], t.StartedRules!);

@@ -14,6 +14,7 @@ export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, lo
     setView(null); setSelected(null)
     heading.current?.focus()
   }, [showCurrent])
+  const [lastSaved, setLastSaved] = useState<Match | null>(null)
   const [notice, setNotice] = useState('')
   const [next, setNext] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -58,13 +59,14 @@ export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, lo
   const current = view ?? rounds[0]
   const visible = matches.filter(m => m.round === current).sort((a, b) => Number(!!a.result) - Number(!!b.result))
   const pending = visible.filter(m => !m.result).length
-  useEffect(() => { if (current && !historyOnly && !busy && !error && !selected) heading.current?.focus() }, [current, historyOnly, busy, error, selected])
+  useEffect(() => { if (current && !historyOnly && !busy && !error && !selected && notice) heading.current?.focus() }, [current, historyOnly, busy, error, selected, notice])
   async function save(m: Match, outcome: string, kind: string, reason = '', withdrawals: string[] = []) {
-    setNotice(''); setNext('')
+    setNotice(''); setNext(''); setLastSaved(null)
     const updated = await tournamentRequest<Match>(`${path}/${m.id}/result`, { outcome, kind, reason, expectedVersion: m.version,
       ...(withdrawals.length ? { withdrawPlayerIds: withdrawals, expectedMatchesVersion: m.matchesVersion } : {}) })
     if (!mounted.current) return
     setSelected(null)
+    setLastSaved(m.version === 0 ? updated : null)
     setMatches(list => list.map(item => item.id === updated.id ? updated : item))
     setNotice(updated.advanceError ? 'Resultado guardado. ' + updated.advanceError + ' Revisá las asignaciones y reintentá solo la generación.'
       : updated.generatedRound ? 'Resultado guardado. Se generó la ronda ' + updated.generatedRound + '.' : 'Resultado guardado.')
@@ -79,28 +81,21 @@ export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, lo
     setSelected(match); setOutcome(match.result?.outcome ?? ''); setKind(match.result?.kind ?? 'Played'); setReason('')
   }
   return <section aria-label="Partidas y resultados">
-    <h4>Partidas y resultados</h4>
+    {(!autoLoad || historyOnly) && <h4>Partidas y resultados</h4>}
+    {busy && !matches.length && <p role="status">Cargando partidas…</p>}
     {error && <p role="alert" ref={alert} tabIndex={-1}>{error}</p>}
-    <fieldset disabled={busy}>
-      <button onClick={() => void run(async () => { await refresh(); if (mounted.current) setSelected(null) })}>Consultar partidas</button>
-      {!locked && !historyOnly && status === 'InProgress' && <details><summary>Crear partida manual</summary><form onSubmit={event => { event.preventDefault(); void run(async () => {
-        const match = await tournamentRequest<Match>(path, { round: Number(round), playerOneId: one, playerTwoId: two })
-        if (mounted.current) { setView(match.round); onChange?.(); setSelected(null); setOne(''); setTwo('') }
-        await refresh()
-      }) }}>
-        <label>Ronda<input type="number" min="1" step="1" required value={round} onChange={e => setRound(e.target.value)} /></label>
-        <label>Jugador 1<select required value={one} onChange={e => setOne(e.target.value)}><option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
-        <label>Jugador 2<select required value={two} onChange={e => setTwo(e.target.value)}><option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
-        <button disabled={!one || !two}>Crear partida</button>
-      </form></details>}
+    <fieldset className="match-controls" disabled={busy}>
       {current && <>
         <h4 id="current-matches" ref={heading} tabIndex={-1}>Ronda {current} · {pending} de {visible.length} pendientes</h4>
-        {notice && <p role="status">{notice}</p>}
+        {notice && !historyOnly && <div className="result-notice">
+          <p role="status">{notice}</p>
+          {lastSaved && !selected && status !== 'Finished' && <button type="button" onClick={() => select(lastSaved)}>Deshacer</button>}
+        </div>}
         {next === 'TopEight' && <a href={'#torneos/' + tournamentId + '/playoffs'}>Generar Top 8</a>}
         {next === 'Finish' && <a href={'#torneos/' + tournamentId + '/general'}>Finalizar torneo</a>}
-        <label>Ver ronda<select value={current} onChange={e => { setSelected(null); setView(Number(e.target.value)); setNotice('') }}>
+        {rounds.length > 1 && <label>Ver ronda<select value={current} onChange={e => { setSelected(null); setView(Number(e.target.value)); setNotice('') }}>
           {rounds.map(n => <option value={n} key={n}>Ronda {n}</option>)}
-        </select></label>
+        </select></label>}
       </>}
       <ul className="match-list">{visible.map(m => <li key={m.id}>
         <strong>{name(m.playerOneId)} vs {name(m.playerTwoId)}</strong>
@@ -112,7 +107,7 @@ export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, lo
             ...(!m.oneWithdrawalRound ? [{ id: m.playerOneId, name: name(m.playerOneId) }] : []),
             ...(!m.twoWithdrawalRound ? [{ id: m.playerTwoId, name: name(m.playerTwoId) }] : []),
           ] : []}
-          draw stage={'la ronda ' + m.round} submit={(value, type, ids) => void run(() => save(m, value, type, '', ids))} />}
+          instant draw stage={'la ronda ' + m.round} submit={(value, type, ids) => void run(() => save(m, value, type, '', ids))} />}
         {(historyOnly || (m.result && status !== 'Finished')) && <button onClick={() => void run(async () => {
           const detail = await tournamentRequest<Match>(`${path}/${m.id}`)
           if (mounted.current) select(detail)
@@ -120,6 +115,8 @@ export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, lo
       </li>)}</ul>
       {selected && <article aria-label="Resultado de partida" tabIndex={-1} ref={editor}>
         <h5>{name(selected.playerOneId)} vs {name(selected.playerTwoId)} · Ronda {selected.round}</h5>
+        {selected.round < rounds[0] && <p>Ya avanzó la ronda. Se conservan los cruces generados.</p>}
+        {lastSaved?.id === selected.id && <p>Elegí el resultado correcto e indicá el motivo. El historial y los retiros se conservan.</p>}
         {selected.result && <p>{resultText(selected, selected.result)}</p>}
         {!historyOnly && status !== 'Finished' && <form onSubmit={event => { event.preventDefault(); void run(async () => {
           await save(selected, outcome, kind, reason)
@@ -136,6 +133,17 @@ export function TournamentMatches({ withdrawals = {}, showCurrent, onPending, lo
           <p>{resultText(selected, r)}</p><p>Registró {name(r.actorPlayerId)} · {new Date(r.recordedAt).toLocaleString()}</p>
         </details>)}
       </article>}
+      <button onClick={() => void run(async () => { await refresh(); if (mounted.current) { setSelected(null); setLastSaved(null); setNotice('') } })}>Consultar partidas</button>
+      {!locked && !historyOnly && status === 'InProgress' && <details><summary>Crear partida manual</summary><form onSubmit={event => { event.preventDefault(); void run(async () => {
+        const match = await tournamentRequest<Match>(path, { round: Number(round), playerOneId: one, playerTwoId: two })
+        if (mounted.current) { setView(match.round); onChange?.(); setSelected(null); setOne(''); setTwo('') }
+        await refresh()
+      }) }}>
+        <label>Ronda<input type="number" min="1" step="1" required value={round} onChange={e => setRound(e.target.value)} /></label>
+        <label>Jugador 1<select required value={one} onChange={e => setOne(e.target.value)}><option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
+        <label>Jugador 2<select required value={two} onChange={e => setTwo(e.target.value)}><option value="">Elegí jugador</option>{players.filter(p => !withdrawals[p.playerId] || withdrawals[p.playerId] >= Number(round)).map(p => <option key={p.playerId} value={p.playerId}>{p.displayName}</option>)}</select></label>
+        <button disabled={!one || !two}>Crear partida</button>
+      </form></details>}
     </fieldset>
   </section>
 }

@@ -61,8 +61,7 @@ y el acceso a los torneos históricos de modalidad manual.
   del torneo, accesible según permisos. Conservar las versiones, el resultado
   anterior y el nuevo, el motivo, el autor y la fecha de cada corrección.
 - En el Top 8 mostrar la fase, el número de partida y los dos jugadores en una
-  fila compacta. Para partidas pendientes, usar la misma selección directa de
-  ganador y confirmación que en el suizo. Por ejemplo, «¿Confirmás que Ariel
+  fila compacta. Para partidas pendientes, usar botones de ganador y conservar la confirmación del Top. Por ejemplo, «¿Confirmás que Ariel
   le ganó a Yajinden en cuartos de final?». Permitir forfeit, sin empates.
 - Para partidas resueltas mostrar el resultado y, cuando corresponda, la acción
   «Corregir resultado». Solo al elegirla abrir los controles de esa partida y
@@ -71,12 +70,11 @@ y el acceso a los torneos históricos de modalidad manual.
 
 ## Carga rápida de resultados y avance automático del suizo
 
-- En cada partida pendiente, reemplazar el desplegable por una casilla junto
-  al nombre de cada jugador. Solo se puede elegir un ganador. Mantener opciones
-  explícitas para empate y victoria por forfeit según las reglas vigentes.
-- Al marcar un ganador, abrir un diálogo como «¿Confirmás que Alex le ganó a
-  Ariel en la ronda 2?». «Confirmar» guarda el resultado una sola vez. «Cancelar»
-  o cerrar el diálogo restaura la selección anterior sin guardar ni avanzar.
+- Al tocar el ganador o Empate se guarda inmediatamente. Para un forfeit se marca
+  primero la opción correspondiente. «Resultado con retiro» abre una confirmación
+  para guardar el resultado y los retiros juntos. Escape cancela ese diálogo.
+- «Deshacer» abre la corrección de esa partida con motivo obligatorio. Conserva
+  el historial, los retiros y los cruces aunque la ronda siguiente ya exista.
 - Al guardar el último resultado pendiente de la ronda actual, generar y mostrar
   automáticamente la siguiente ronda suiza si corresponde. Verificar en el servidor
   que todos estén asignados, incluido el bye cuando corresponda. Evitar duplicados
@@ -118,7 +116,7 @@ y que se pueda completar la corrección usando el teclado.
 
 1. Probar con ancho de 360 px y de escritorio. Estimar 17 y ajustar a tres rondas sin Top.
 2. Con ocho invitados y siete mazos, comprobar el aviso y cargar el faltante desde el enlace.
-3. Iniciar, sortear la primera ronda y cancelar una victoria con Escape. Confirmar después
+3. Iniciar, sortear la primera ronda y cancelar una carga con retiro con Escape. Cargar después
    todos los resultados. Comprobar que se muestra la segunda ronda una sola vez.
 4. Corregir una partida de la primera con motivo. Verificar selección, historial y cruces intactos.
 5. Completar el suizo y comprobar el cierre explícito. Repetir con Top y verificar que el

@@ -1,4 +1,7 @@
 :root {
+  --split-accent: #8de6d4;
+  --split-line: #435a78;
+  --split-gap: 12px;
   font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #e6eefb;
   background: #0b1321;
@@ -211,3 +214,23 @@ button span { margin-right: 6px; font-size: 17px; }
 .withdrawals select { max-width: 100%; min-width: 0; }
 .quick-result .withdraw-options { display: grid; gap: .5rem; min-width: 0; margin-block: 1rem; }
 .withdraw-options label { min-height: 44px; overflow-wrap: anywhere; }
+
+.third-nav { display: flex; gap: 4px; flex-wrap: wrap; margin-block: 16px; }
+.third-nav button { flex: 1; padding-inline: 8px; min-height: 44px; }
+.third-nav [aria-pressed=true] { color: var(--split-accent); border-color: currentColor; }
+.shared-expenses { font-variant-numeric: tabular-nums; min-width: 0; }
+.shared-expenses ul { list-style: none; padding: 0; }
+.shared-expenses li { border-top: 1px solid var(--split-line); padding: var(--split-gap) 0; }
+.shared-expenses small { display: block; line-height: 1.5; }
+.shared-expenses button, .shared-expenses select, .shared-expenses input:not([type=checkbox]),
+.shared-expenses summary, .shared-expenses .split-check { min-height: 44px; }
+.shared-expenses .split-check { display: flex; align-items: center; gap: 8px; margin: 0; }
+.shared-expenses fieldset { min-width: 0; }
+.shared-expenses summary { cursor: pointer; padding-block: var(--split-gap); }
+.shared-expenses button { margin: 4px; }
+.shared-expenses label { font-size: 14px; }
+.shared-expenses .game-form input:not([type=checkbox]) { display: block; margin-top: 8px; font-size: 16px; }
+@media (max-width: 540px) {
+  .shared-expenses .game-form { padding: var(--split-gap); }
+  .shared-expenses button { width: 100%; margin-inline: 0; }
+}

@@ -1,3 +1,4 @@
+import { SharedExpenses, type Accounts } from './SharedExpenses'
 import { ActionError } from '../ActionError'
 import { safeFetch, failureMessage } from '../request'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -5,7 +6,7 @@ import { csrfHeaders } from '../identity/api'
 
 type Revision = { id: string; number: number; guestId: string | null; name: string; place: string;
   scheduledAt: string | null; response: string | null; attended: boolean; reason: string; actorPlayerId: string; at: string }
-type View = { enabled: boolean; version: number; event: Revision | null; guests: Revision[]; history: Revision[] }
+type View = { enabled: boolean; version: number; event: Revision | null; guests: Revision[]; history: Revision[]; accounts?: Accounts }
 const responses: Record<string, string> = { Yes: 'Sí', No: 'No', Unknown: 'No sabe', NoAnswer: 'No contesta' }
 class AccessLost extends Error {}
 class ReadOnly extends Error {}
@@ -13,6 +14,8 @@ class ReadOnly extends Error {}
 export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }: { initiallyOpen?: boolean; tournamentId: string; onAccessLost: () => void }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [view, setView] = useState<View | null>(null)
+  const [page, setPage] = useState('Invitados')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
@@ -55,8 +58,8 @@ export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tournamentId, refresh])
   async function save(path: string, body: object, method: string) {
-    setBusy(true); setError('')
-    try { accept(await request(path, { ...body, expectedVersion: view?.version ?? 0 }, method)); clearGuest(); setEventReason('') }
+    setBusy(true); setError(''); setNotice('')
+    try { accept(await request(path, { ...body, expectedVersion: view?.version ?? 0 }, method)); clearGuest(); setEventReason(''); setNotice('Cambios guardados.') }
     catch (cause) {
       setError((cause as Error).message)
       if (cause instanceof AccessLost) { setView(null); onAccessLost() }
@@ -76,11 +79,21 @@ export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }:
     <button onClick={() => setOpen(value => !value)}>{open ? 'Ocultar tercer tiempo' : 'Ver tercer tiempo'}</button>
     {open && <>
       {error && <ActionError message={error} />}
-      <button disabled={busy} onClick={() => { setError(''); setRefresh(v => v + 1) }}>Recargar evento</button>
+      <button disabled={busy} onClick={() => { setError(''); setNotice(''); setRefresh(v => v + 1) }}>Recargar evento</button>
+      {busy && <p role="status">Procesando…</p>}
+      {notice && <p role="status">{notice}</p>}
       {view && <>
         {!view.enabled && <p>Tercer tiempo en solo lectura. La empresa proveedora administra su habilitación.</p>}
         {view.event ? <p>{view.event.name} · {view.event.place || 'Lugar sin definir'} · {view.event.scheduledAt ? new Date(view.event.scheduledAt).toLocaleString() : 'Fecha sin definir'}</p>
           : <p>No hay un evento de tercer tiempo.</p>}
+        {view.event && view.accounts && <div className="third-nav" role="group" aria-label="Secciones del tercer tiempo">
+          {['Invitados', 'Compras', 'Saldos'].map(label => <button key={label} aria-pressed={page === label}
+            onClick={() => { setPage(label); setNotice('') }}>{label}</button>)}
+        </div>}
+        {page !== 'Invitados' && view.accounts && view.event
+          ? <SharedExpenses key={view.version} accounts={view.accounts} guests={view.guests} purchases={page === 'Compras'}
+              writable={view.enabled} busy={busy} save={(path, body) => save(path, body, 'POST')} />
+          : <>
         {view.enabled && <form className="game-form" onSubmit={saveEvent}>
           <label>Nombre del evento<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
           <label>Lugar<input maxLength={300} value={place} onChange={e => setPlace(e.target.value)} /></label>
@@ -106,6 +119,7 @@ export function ThirdTime({ tournamentId, onAccessLost, initiallyOpen = false }:
         <details><summary>Historial del tercer tiempo</summary><ul>{view.history.map(item => <li key={item.id}>
           #{item.number} · {item.guestId ? 'Invitado' : 'Evento'}: {item.name} · {item.guestId ? `${responses[item.response ?? 'NoAnswer']} · ${item.attended ? 'Asistencia confirmada' : 'Asistencia sin marcar'}` : `${item.place} · ${item.scheduledAt ? new Date(item.scheduledAt).toLocaleString() : 'Fecha sin definir'}`} · {item.reason} · actor {item.actorPlayerId} · {new Date(item.at).toLocaleString()}
         </li>)}</ul></details>
+        </>}
       </>}
     </>}
   </section>

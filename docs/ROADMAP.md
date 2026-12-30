@@ -1,5 +1,14 @@
 # Roadmap — Tournament Manager
 
+## [Slices 25–27 — Tercer tiempo](slices/25-27-TERCER-TIEMPO.md)
+
+- 25. Registrar compras con concepto, importe, pagador e historial de anulaciones.
+- 26. Distribuir el total sin perder centavos y sugerir transferencias que salden las cuentas.
+- 27. Permitir exclusiones generales, grupos por compra y registro manual de liquidaciones.
+
+Solo el organizador propietario puede operar. Conservar el aislamiento por cliente,
+la consulta con el módulo deshabilitado y la independencia de Finanzas.
+
 ## [Slice 24 — Retiros por ronda](slices/24-RETIROS.md)
 
 Registrar en qué ronda se retiró un jugador y mostrarlo en la clasificación.
@@ -124,7 +133,7 @@ Acordado el 2026-11-25 y retomado tras integrar Slice 15: Swagger UI en `/swagge
 
 ## Backlog futuro — Finanzas y tercer tiempo (fuera del MVP)
 
-Estas capacidades no tienen slice asignado ni modifican el orden, alcance o criterios de los slices 00–15. No implementar hasta planificar y aprobar su alcance.
+Las entregas de Finanzas y Tercer tiempo se detallan en los slices 19–22 y 25–27.
 
 - **Gestión económica de torneos:** presupuesto por categoría, estimación de inscripciones pagas, precio sugerido con reserva configurable y ajuste manual, pagos y exenciones, gastos reales con pagador y comprobantes opcionales, ingresos/egresos/resultado, moneda y redondeo por evento.
 - **Tercer tiempo:** evento opcional asociado al torneo, invitados incluso no competidores, respuestas Sí/No/NS/NC, confirmación de asistencia, compras y reparto equitativo, saldos, transferencias sugeridas y liquidaciones. Inscripción y asistencia independientes del torneo.

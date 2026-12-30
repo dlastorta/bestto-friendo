@@ -1,5 +1,9 @@
 # Reglas de dominio — Tournament Manager
 
+## Tercer tiempo — Slices 25–27
+
+[Compras, reparto y transferencias](slices/25-27-TERCER-TIEMPO.md). Moneda propia fija desde la primera compra, dos decimales y sobrantes por orden de alta. Reparto general dinámico por asistencia y exclusión, grupos específicos fijos. El pagador conserva su crédito aunque no asista. Transferencias manuales parciales, anulaciones con motivo e historial sin efectos deportivos ni en Finanzas.
+
 ## Tercer tiempo — Slice 22 (confirmado el 2026-12-12)
 
 Evento e invitados, módulo independiente por cliente y carga manual del organizador

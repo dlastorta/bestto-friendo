@@ -255,3 +255,9 @@ motivo antes de generar nuevos cruces, el Top 8 o cerrar el torneo.
 **EN** · In Rounds, open Withdrawals or select players when confirming the result.
 Withdrawals take effect next round. Record a reason to undo a withdrawal before
 creating the next round, generating the Top 8 bracket or closing the tournament.
+
+### Tercer tiempo · Shared expenses
+
+[Compras, reparto y saldos](docs/slices/25-27-TERCER-TIEMPO.md). El organizador registra compras, elige grupos y registra transferencias parciales desde Tercer tiempo.
+
+Organizers can split purchases across attendees or fixed groups, review balances and record partial repayments. No money moves through the app.

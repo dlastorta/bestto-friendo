@@ -60,6 +60,17 @@ public sealed class PostgresThirdTimeTests
             var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
             Assert.True((await users.AddToRoleAsync((await users.FindByIdAsync(userId.ToString()))!, "TournamentOrganizer")).Succeeded);
         }
+        var purchase = new PurchaseRequest(guestId!.Value, "Pan", 10.01m, "ARS", [guestId.Value], 3);
+        var purchases = path + "/purchases";
+        owner.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(purchases, purchase)).StatusCode);
+        await IdentityTestSupport.SetCsrfAsync(owner);
+        (await owner.PostAsJsonAsync(purchases, purchase)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(purchases, purchase)).StatusCode);
+        var accounts = (await owner.GetFromJsonAsync<ThirdTimeView>(path))!.Accounts!;
+        Assert.Equal(10.01m, Assert.Single(accounts.Balances).Share);
+        Assert.Equal(guestId, Assert.Single(accounts.Entries).Participants!.Single());
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(purchases, purchase)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(path, command)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(path + $"/guests/{guestId}", correction)).StatusCode);
@@ -75,6 +86,8 @@ public sealed class PostgresThirdTimeTests
         var response = await owner.GetAsync(path);
         Assert.True(response.Headers.CacheControl!.NoStore);
         var readOnly = (await response.Content.ReadFromJsonAsync<ThirdTimeView>())!;
+        Assert.Equal(10.01m, readOnly.Accounts!.Total);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync(purchases, purchase with { ExpectedVersion = 4 })).StatusCode);
         Assert.False(readOnly.Enabled); Assert.Equal(3, readOnly.History.Count);
         Assert.Equal("Nombre corregido", Assert.Single(readOnly.Guests).Name);
         Assert.Contains(readOnly.History, r => r.Name == "Invitado sin cuenta" && !r.Attended);

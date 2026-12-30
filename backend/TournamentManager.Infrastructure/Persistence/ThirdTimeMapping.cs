@@ -17,6 +17,18 @@ internal static class ThirdTimeMapping
         value.HasOne<Tournament>().WithOne().HasForeignKey<ThirdTimeEvent>(e => e.TournamentId).OnDelete(DeleteBehavior.Restrict);
         value.HasMany(e => e.Revisions).WithOne().HasForeignKey(r => r.TournamentId).OnDelete(DeleteBehavior.Restrict);
         value.Navigation(e => e.Revisions).HasField("revisions");
+        value.HasMany(e => e.Entries).WithOne().HasForeignKey(e => e.TournamentId).OnDelete(DeleteBehavior.Restrict);
+        value.Navigation(e => e.Entries).HasField("entries");
+        var entry = modelBuilder.Entity<ThirdTimeEntry>();
+        entry.ToTable("third_time_entries");
+        entry.HasKey(e => e.Id);
+        entry.Property(e => e.Id).ValueGeneratedNever();
+        entry.HasIndex(e => new { e.TournamentId, e.Number }).IsUnique();
+        entry.Property(e => e.Amount).HasPrecision(14, 2);
+        entry.Property(e => e.Kind).HasMaxLength(16);
+        entry.Property(e => e.Currency).HasMaxLength(3);
+        entry.Property(e => e.Detail).HasMaxLength(500);
+        entry.HasOne<Player>().WithMany().HasForeignKey(e => e.ActorPlayerId).OnDelete(DeleteBehavior.Restrict);
         var revision = modelBuilder.Entity<ThirdTimeRevision>();
         revision.ToTable("third_time_revisions");
         revision.HasKey(r => r.Id);
